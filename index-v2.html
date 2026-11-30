@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html lang="zh-Hant">
 <head>
+<script src="ship-busy.js"></script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>船舶檢查填報平台 — FPMC</title>
@@ -1950,6 +1951,26 @@ header h1 .ic{width:22px;height:22px;margin-right:6px;vertical-align:-.2em}
   }
   RENDER.bp=render;
   try{const TB=document.querySelector('#tabs button[data-p="bp"]');if(TB)TB.onclick=()=>go("bp");}catch(e){}
+})();
+</script>
+
+
+<style id="bpinpos-css">
+/* 2026-11-27 使用者：船隊優良作法放在「正面評價」裡面（子分頁切換），不另外佔一個選單 */
+#tabs button[data-p="bp"]{display:none!important}
+.posseg{display:inline-flex;border:1.5px solid #c7d3de;border-radius:10px;overflow:hidden;margin:0 0 12px}
+.posseg button{border:0;border-right:1px solid #dde4e8;background:#fff;padding:8px 16px;font-size:14px;font-weight:800;cursor:pointer;font-family:inherit;color:#33475b;white-space:nowrap}
+.posseg button:last-child{border-right:0}.posseg button.on{background:#1a4c75;color:#fff}
+</style>
+<script>
+(function(){
+  if(typeof RENDER==="undefined"||!RENDER.bp)return;
+  const segHtml=k=>`<div class="posseg"><button type="button" class="${k==="pos"?"on":""}" data-pseg="pos">👍 本船正面評價</button><button type="button" class="${k==="bp"?"on":""}" data-pseg="bp">🌟 船隊優良作法</button></div>`;
+  function ensure(){[["p-pos","pos"],["p-bp","bp"]].forEach(([id,k])=>{const sec=document.getElementById(id);if(!sec||sec.querySelector(".posseg"))return;const h=sec.querySelector("h2.pt");const d=document.createElement("div");d.innerHTML=segHtml(k);(h||sec.firstChild).after(d.firstChild);});}
+  ensure();
+  document.addEventListener("click",e=>{const b=e.target.closest("[data-pseg]");if(!b)return;go(b.dataset.pseg);});
+  const _go=go;
+  go=function(p){const r=_go.apply(this,arguments);if(p==="bp"){document.querySelectorAll('#tabs button[data-p="pos"]').forEach(x=>x.classList.add("on"));}return r;};
 })();
 </script>
 

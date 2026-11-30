@@ -143,8 +143,8 @@ async function buildDocBody(r,ctx,replyOf,opts){
       b+=wTbl([2400,12278],[
         lblCell(2400,"No.")+txtCell(12278,String(i+1)),
         lblCell(2400,"分類 Category")+txtCell(12278,x.category),
-        lblCell(2400,"涉及人員姓名")+txtCell(12278,(x.persons&&x.persons.length)?x.persons.map(q=>q.name||"").join("\n"):x.people),
-        lblCell(2400,"職務")+txtCell(12278,(x.persons&&x.persons.length)?x.persons.map(q=>q.rank||"").join("\n"):x.rank),
+        lblCell(2400,x.target==="ship"?"對象":"涉及人員姓名")+txtCell(12278,x.target==="ship"?"船上作法（"+(x.people||"全船")+"）":(x.persons&&x.persons.length)?x.persons.map(q=>q.name||"").join("\n"):x.people),
+        lblCell(2400,"職務")+txtCell(12278,x.target==="ship"?"—":(x.persons&&x.persons.length)?x.persons.map(q=>q.rank||"").join("\n"):x.rank),
         lblCell(2400,"描述 Brief")+txtCell(12278,x.brief),
         lblCell(2400,"案例照片 Photos")+wCell(12278,await P(x.photos,5))
       ])+wPara("",{after:60});

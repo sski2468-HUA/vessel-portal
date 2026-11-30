@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html lang="zh-Hant">
 <head>
+<script src="ship-busy.js"></script>
 <script>/* 2026-11-24 在船舶平台右邊打開時（iframe）：標題區縮小 */try{if(window.top!==window&&window.top.PSplit)document.documentElement.classList.add("ps-emb");}catch(e){}</script>
 <style>html.ps-emb header{padding:8px 14px!important;margin-bottom:8px!important}html.ps-emb header p,html.ps-emb header .badge-draft,html.ps-emb header br{display:none!important}html.ps-emb header h1{font-size:17px!important;margin:0!important}</style>
 <meta charset="UTF-8">
@@ -17,7 +18,7 @@
 }
 *{box-sizing:border-box}
 html,body{margin:0;background:var(--paper);font-family:var(--sans);color:var(--ink)}
-.wrap{max-width:980px;margin:0 auto;padding:0 0 70px}
+.wrap{max-width:1240px;margin:0 auto;padding:0 0 70px}
 header{background:var(--navy);color:#fff;padding:22px 18px;display:flex;justify-content:space-between;align-items:flex-start;gap:16px;flex-wrap:wrap}
 header .headtext{flex:1;min-width:260px}
 .guideLink{flex:none;display:inline-flex;align-items:center;gap:6px;background:rgba(255,255,255,.12);color:#fff;text-decoration:none;font-size:12.5px;font-weight:700;padding:7px 14px;border-radius:20px;border:1px solid rgba(255,255,255,.35);white-space:nowrap}
@@ -2198,5 +2199,846 @@ document.getElementById("fileImportDraft").addEventListener("change", function()
 });
 
 </script>
+<!-- 2026-11-27 缺失明細改版（A＋B 混合）：缺失一列一列像表格；點一列在正下方展開原本的填寫區，再點一下收起。
+     只改排列方式，原本的欄位、分類、照片、草稿、送出邏輯都不動（.defbox 仍照原順序留在 #defList 裡）。 -->
+<style id="afx-css">
+#defList.afx-on{border:1px solid var(--line);border-radius:10px;overflow:hidden;background:#fff}
+.afx-bar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:10px 0 8px}
+.afx-seg{display:inline-flex;border:1.5px solid #c7d3de;border-radius:8px;overflow:hidden}
+.afx-seg button{border:0;border-right:1px solid #dbe3ea;background:#fff;padding:5px 12px;font-weight:700;font-size:13px;cursor:pointer;font-family:inherit;color:#33475b}
+.afx-seg button:last-child{border-right:0}.afx-seg button.on{background:#1a4c75;color:#fff}
+.afx-hint{font-size:12px;color:#6b7c8c;margin-left:auto}
+.afr{display:grid;grid-template-columns:14px 28px 78px minmax(0,1.7fr) 46px 62px minmax(0,1.2fr) 104px 74px;gap:8px;align-items:center;padding:8px 10px;border-top:1px solid #e6ecf1;cursor:pointer;font-size:13.5px;line-height:1.45}
+.afr:first-child{border-top:0}
+.afr.h{background:#eef2f6;color:#3d5266;font-size:12px;font-weight:800;cursor:default;padding:7px 10px}
+.afr:not(.h):hover{background:#f6f9fc}
+.afr.on{background:#e8f0f7;box-shadow:inset 4px 0 0 #d97a2b}
+.afr .dt{width:10px;height:10px;border-radius:50%;background:#c0392b}.afr .dt.ok{background:#2e7d4f}
+.afr .no{font-weight:800;color:#1a4c75;text-align:center}
+.afr .cd{font-weight:700;font-family:Consolas,monospace;word-break:break-all}
+.afr .fd{white-space:pre-line;word-break:break-word}
+.afr .em{color:#a0adb8;font-style:italic}
+.afr .ac{white-space:pre-line;word-break:break-word;max-height:4.4em;overflow:hidden;color:#33475b}
+.afr .rk{display:inline-block;width:22px;height:22px;border-radius:50%;text-align:center;line-height:22px;font-weight:800;color:#fff;font-size:12px;background:#b8c4ce}
+.afr .rk.r1{background:#5aa077}.afr .rk.r2{background:#d4a017}.afr .rk.r3{background:#c0392b}
+.afr .pg{font-size:12px;font-weight:700;color:#c0392b}.afr .pg.ok{color:#2e7d4f}
+.afr .op{border:1.5px solid #c7d3de;background:#fff;border-radius:7px;padding:4px 8px;font-weight:800;font-size:12.5px;color:#1a4c75;cursor:pointer;font-family:inherit;white-space:nowrap}
+.afr.on .op{background:#1a4c75;color:#fff;border-color:#1a4c75}
+#defList.afx-on .defbox{margin:0;border:0;border-top:1px solid #c9d8e5;border-radius:0;border-left:4px solid #d97a2b;box-shadow:none;background:#f7fafc;padding:12px 14px}
+#defList.afx-on .defbox .dhead{margin-bottom:8px}
+#defList.afx-on .defbox textarea{min-height:66px}
+@media(min-width:1000px){
+ #defList.afx-on .defbox .grid.two{grid-template-columns:repeat(3,minmax(0,1fr))}
+ #defList.afx-on .defbox .grid.two>label:has(.d-corrective),#defList.afx-on .defbox .grid.two>label:has(.d-rootCause),#defList.afx-on .defbox .grid.two>label:has(.d-preventive){grid-column:span 1}
+ #defList.afx-on .defbox .grid.two>label:has(.peopleWrap){grid-column:span 2}}
+#defList.afx-on .defbox .subgrid div.full{grid-column:1/-1}
+@media(min-width:560px){#defList.afx-on .defbox .grid.two>label:has(.d-corrective),#defList.afx-on .defbox .grid.two>label:has(.d-rootCause),#defList.afx-on .defbox .grid.two>label:has(.d-preventive){grid-column:span 1}}
+@media(min-width:560px) and (max-width:999px){#defList.afx-on .defbox .grid.two{grid-template-columns:repeat(3,minmax(0,1fr))}#defList.afx-on .defbox .grid.two>label:has(.peopleWrap){grid-column:span 2}}
+/* 2026-11-27 實際情況跟缺失詳情一樣自己一整列；改善措施、根本原因、預防措施三格一列 */
+#defList.afx-on .defbox .grid.two>label:has(.d-actual){grid-column:1/-1}
+@media(min-width:760px){
+ #defList.afx-on .defbox .subgrid{grid-template-columns:170px repeat(5,minmax(0,1fr));gap:8px 12px}
+ #defList.afx-on .defbox .subgrid>.classify-area>label:has(.d-eqLeaf-box),#defList.afx-on .defbox .subgrid>.classify-area>label:has(.d-opLeaf-box){grid-column:2/-1}
+ #defList.afx-on .defbox .subgrid>.classify-area>label:has(.d-eqLeaf-box) span,#defList.afx-on .defbox .subgrid>.classify-area>label:has(.d-opLeaf-box) span{padding-top:2px!important}}
+.afx-foot{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:12px;padding-top:10px;border-top:1px dashed #c9d8e5}
+.afx-foot .sp{flex:1}
+.afx-foot button{border:1.5px solid #b9c6d2;background:#fff;border-radius:8px;padding:7px 14px;font-weight:700;cursor:pointer;font-family:inherit;font-size:13px}
+.afx-foot button.pri{background:#1a4c75;border-color:#1a4c75;color:#fff}
+@media(max-width:999px){.afr{grid-template-columns:14px 26px 70px minmax(0,1fr) 40px 96px 70px}.afr .c-imp,.afr .c-ac{display:none}}
+@media(max-width:640px){
+ .afr{grid-template-columns:14px 26px minmax(0,1fr) auto;row-gap:4px}
+ .afr.h{display:none}.afr .c-rk{display:none}.afr .c-pg{grid-column:3}.afr .fd{grid-column:2/-1}
+ .afx-hint{margin-left:0}}
+</style>
+<script>
+(function(){
+  const LIST=document.getElementById("defList");if(!LIST||typeof addDefectRow!=="function")return;
+  const ST={open:null,flt:"all",init:false};
+  LIST.classList.add("afx-on");
+  const tb=document.getElementById("tabBar");
+  if(tb){tb.style.display="none";}
+  const bar=document.createElement("div");bar.className="afx-bar";bar.id="afxBar";LIST.before(bar);
+  try{const s=document.querySelector("#stepPanel2 p.sub");if(s)s.textContent="缺失一列一列排在下面：點一列就在正下方展開填寫，再點一下收起。紅點＝還沒填完，綠點＝已填完。";}catch(e){}
+  const boxes=()=>[...LIST.querySelectorAll(".defbox")];
+  const datas=()=>{try{return collectPayload().defects||[];}catch(e){return [];}};
+  const isPsc=()=>{try{return isPSCItype();}catch(e){return false;}};
+  function foot(b){if(b.querySelector(".afx-foot"))return;b.insertAdjacentHTML("beforeend",`<div class="afx-foot"><button type="button" data-afx="copy" title="同類缺失不用重打：複製這筆的文字到新的一筆（不含照片）">⧉ 複製成新的一筆</button><span class="sp"></span><button type="button" data-afx="close">收起</button><button type="button" class="pri" data-afx="next" title="Ctrl+Enter">💾 存檔，下一筆 ›</button></div>`);}
+  function sync(){
+    const bs=boxes(),ds=datas(),psc=isPsc();
+    [...LIST.querySelectorAll(".afr:not(.h)")].forEach(r=>{const n=r.nextElementSibling;if(!n||!n.classList.contains("defbox")||n.dataset.id!==r.dataset.for)r.remove();});
+    if(ST.open&&!bs.some(b=>b.dataset.id===ST.open))ST.open=null;
+    const st=bs.map((b,i)=>{const d=ds[i]||{},miss=typeof defMissingFields==="function"?defMissingFields(d,psc):[];return {b,d,miss,ok:!miss.length};});
+    if(!ST.init&&bs.length){ST.init=true;const f=st.find(x=>!x.ok);if(f&&!ST.open)ST.open=f.b.dataset.id;}
+    let h=LIST.querySelector(".afr.h");
+    if(!h){h=document.createElement("div");h.className="afr h";h.innerHTML=`<span></span><span>#</span><span>CODE</span><span>缺失詳情</span><span class="c-rk">風險</span><span class="c-imp">重要程度</span><span class="c-ac">實際情況</span><span class="c-pg">進度</span><span></span>`;LIST.prepend(h);}
+    h.style.display=bs.length?"":"none";
+    st.forEach((x,i)=>{const b=x.b,id=b.dataset.id,on=ST.open===id;
+      let r=b.previousElementSibling;
+      if(!r||!r.classList.contains("afr")||r.classList.contains("h")||r.dataset.for!==id){r=document.createElement("div");r.className="afr";r.dataset.for=id;b.before(r);}
+      const d=x.d;
+      r.innerHTML=`<span class="dt ${x.ok?"ok":""}"></span><span class="no">${i+1}</span><span class="cd">${esc(d.code||"—")}</span>
+        <span class="fd">${d.detail?esc(d.detail):'<span class="em">尚未填寫缺失詳情</span>'}</span>
+        <span class="c-rk">${d.risk?`<span class="rk r${esc(d.risk)}">${esc(d.risk)}</span>`:'<span class="rk">–</span>'}</span>
+        <span class="c-imp">${esc(d.ncImp||"—")}</span>
+        <span class="c-ac">${d.actual?`<div class="ac">${esc(d.actual)}</div>`:'<span class="em">尚未填寫</span>'}</span>
+        <span class="c-pg"><span class="pg ${x.ok?"ok":""}" title="${x.ok?"":esc("還缺："+x.miss.join("、"))}">${x.ok?"✓ 已填完":"還缺 "+x.miss.length+" 項"}</span></span>
+        <span><button type="button" class="op">${on?"▴ 收起":"✎ 填寫"}</button></span>`;
+      r.classList.toggle("on",on);
+      const hide=!on&&((ST.flt==="todo"&&x.ok)||(ST.flt==="ok"&&!x.ok));
+      r.style.display=hide?"none":"";b.style.display=on?"":"none";
+      if(on)foot(b);
+    });
+    const nAll=st.length,nOk=st.filter(x=>x.ok).length;
+    bar.innerHTML=`<span class="afx-seg">${[["all","全部 "+nAll],["todo","未填完 "+(nAll-nOk)],["ok","已填完 "+nOk]].map(([v,t])=>`<button type="button" data-flt="${v}" class="${ST.flt===v?"on":""}">${t}</button>`).join("")}</span><span class="afx-hint">點一列展開／再點一下收起　·　Ctrl+Enter＝存檔，下一筆</span>`;
+  }
+  function open(id,scroll){ST.open=id;activeTab=id?{kind:"def",id}:{kind:"all"};sync();
+    if(id&&scroll!==false){const r=LIST.querySelector(`.afr[data-for="${id}"]`);if(r)setTimeout(()=>r.scrollIntoView({block:"start",behavior:"smooth"}),30);}}
+  function saveNext(){
+    try{saveDraft();}catch(e){}
+    const bs=boxes(),i=bs.findIndex(b=>b.dataset.id===ST.open);
+    const nx=bs.slice(i+1).find(b=>{const r=b.previousElementSibling;return !r||r.style.display!=="none";})||null;
+    try{notify(nx?"✓ 已存檔，接著填下一筆":"✓ 已存檔，這是最後一筆了","ok2");}catch(e){}
+    open(nx?nx.dataset.id:null);
+  }
+  /* 換掉原本的分頁籤（#1 #2…）顯示方式 */
+  renderTabs=function(){sync();};
+  switchTab=function(tab){activeTab=tab;if(tab&&tab.kind==="def")ST.open=tab.id;sync();};
+  const _add=addDefectRow;
+  addDefectRow=function(data){const r=_add.apply(this,arguments);if(!data){const bs=boxes();if(bs.length)open(bs[bs.length-1].dataset.id);}return r;};
+  LIST.addEventListener("click",e=>{
+    const a=e.target.closest("[data-afx]");
+    if(a){const k=a.dataset.afx;
+      if(k==="next")saveNext();
+      else if(k==="close")open(null,false);
+      else if(k==="copy"){const bs=boxes(),i=bs.findIndex(b=>b.dataset.id===ST.open),d=datas()[i];if(!d)return;
+        const c=JSON.parse(JSON.stringify(d));c.photosBefore=[];c.photosAfter=[];
+        _add(c);const nb=boxes();open(nb[nb.length-1].dataset.id);try{scheduleAutoSave();notify("⧉ 已複製成新的一筆（第 "+nb.length+" 筆），照片沒有複製","ok2");}catch(e){}}
+      return;}
+    const r=e.target.closest(".afr:not(.h)");if(r){const id=r.dataset.for;open(ST.open===id?null:id,ST.open!==id);}
+  });
+  bar.addEventListener("click",e=>{const b=e.target.closest("[data-flt]");if(!b)return;ST.flt=b.dataset.flt;sync();});
+  let t=0;const later=()=>{clearTimeout(t);t=setTimeout(sync,350);};
+  LIST.addEventListener("input",later);LIST.addEventListener("change",later);
+  document.addEventListener("keydown",e=>{if(e.ctrlKey&&e.key==="Enter"&&ST.open&&typeof currentStep!=="undefined"&&currentStep===2){e.preventDefault();saveNext();}});
+  sync();
+})();
+</script>
+
+<!-- 2026-11-27 根因分類：改成下拉式多選清單，依筆畫順序排列（可打字搜尋；選完一樣自動帶出三要素） -->
+<style id="rootdd-css">
+.rdd{position:relative;display:flex;flex-direction:column;gap:6px;width:100%}
+.rdd-btn{display:flex;align-items:center;gap:8px;width:100%;max-width:460px;border:1.5px solid #c7d3de;border-radius:7px;background:#fff;padding:7px 10px;font-size:13.5px;font-family:inherit;cursor:pointer;text-align:left;color:#33475b}
+.rdd-btn b{flex:1;font-weight:400}.rdd-btn i{font-style:normal;color:#6b7c8c}
+.rdd-btn:disabled{background:#f1f4f7;cursor:not-allowed}
+.rdd-tags{display:flex;flex-wrap:wrap;gap:5px}
+.rdd-tags span{display:inline-flex;align-items:center;gap:4px;background:#c2621a;color:#fff;border-radius:12px;padding:2px 4px 2px 10px;font-size:12.5px}
+.rdd-tags span small{opacity:.85}
+.rdd-tags button{border:0;background:rgba(255,255,255,.25);color:#fff;border-radius:50%;width:18px;height:18px;line-height:16px;cursor:pointer;font-size:13px;padding:0}
+.rdd-pop{position:absolute;top:40px;left:0;z-index:30;width:min(460px,100%);background:#fff;border:1px solid #c7d3de;border-radius:10px;box-shadow:0 8px 24px rgba(20,40,60,.18);padding:8px}
+.rdd-pop input[type=search]{width:100%;border:1.5px solid #c7d3de;border-radius:7px;padding:6px 8px;font-size:13px;font-family:inherit;margin-bottom:6px}
+.rdd-list{max-height:260px;overflow:auto}
+.rdd-list label{display:flex!important;flex-direction:row!important;justify-content:flex-start!important;text-align:left;align-items:center!important;gap:8px;padding:6px 8px;border-radius:6px;font-weight:400!important;font-size:13.5px;cursor:pointer;margin:0!important}
+.rdd-list label:hover{background:#f3f6f9}
+.rdd-list label.on{background:#fdf1e6}
+.rdd-list label small{margin-left:auto;color:#8195a0;font-size:12px}
+.rdd-g{position:sticky;top:0;z-index:1;background:#eef2f6;color:#1a4c75;font-weight:800;font-size:12.5px;padding:5px 8px;border-radius:6px;margin:6px 0 2px;display:flex;align-items:center;gap:6px}.rdd-g:first-child{margin-top:0}.rdd-g small{color:#6b7c8c;font-weight:400}
+.rdd-list input{width:16px!important;height:16px!important;margin:0!important;flex:none!important;padding:0!important}
+.rdd-foot{display:flex;justify-content:space-between;align-items:center;margin-top:6px;font-size:12px;color:#6b7c8c}
+.rdd-foot button{border:0;background:#1a4c75;color:#fff;border-radius:7px;padding:5px 14px;font-weight:700;cursor:pointer;font-family:inherit}
+</style>
+<script>
+(function(){
+  if(typeof renderClassifyBlock!=="function")return;
+  let coll;try{coll=new Intl.Collator("zh-Hant-TW-u-co-stroke");}catch(e){coll=new Intl.Collator("zh-TW");}
+  const sorted=()=>ROOT_CAUSE.slice().sort((a,b)=>coll.compare(a[0],b[0]));
+  const _r=renderClassifyBlock;
+  renderClassifyBlock=function(div){
+    _r.apply(this,arguments);
+    try{build(div);}catch(e){console.warn("rootdd",e);}
+  };
+  /* 依三要素分組（人員→設備→系統），組內再依筆畫排序 */
+  const GORD=["人員","設備","系統"];
+  function grouped(list,c){const gs=[...new Set(list.map(x=>x[1]))].sort((a,b)=>{const i=GORD.indexOf(a),j=GORD.indexOf(b);return (i<0?99:i)-(j<0?99:j)||coll.compare(a,b);});
+    return gs.map(g=>`<div class="rdd-g">${esc(g)}<small>${list.filter(x=>x[1]===g).length}</small></div>`+list.filter(x=>x[1]===g).map(([n])=>`<label class="${c.root.includes(n)?"on":""}"><input type="checkbox" value="${esc(n)}" ${c.root.includes(n)?"checked":""}>${esc(n)}</label>`).join("")).join("");}
+  function build(div){
+    const box=div.querySelector(".d-root-box");if(!box||!ROOT_CAUSE.length)return;
+    const c=div._classify,st=div._rdd||(div._rdd={open:false,q:"",top:0});
+    const locked=!!(div.querySelector(".d-eqMain")||{}).disabled;
+    const elemOf=n=>{const r=ROOT_CAUSE.find(x=>x[0]===n);return r?r[1]:"";};
+    const q=st.q.trim().toLowerCase();
+    const list=sorted().filter(([n,e])=>!q||(n+e).toLowerCase().includes(q));
+    box.style.display="block";
+    box.innerHTML=`<div class="rdd">
+      <button type="button" class="rdd-btn" ${locked?"disabled":""}><b>${c.root.length?`已選 ${c.root.length} 項`:"請選擇根因（可多選）"}</b><i>${st.open?"▴":"▾"}</i></button>
+      ${c.root.length?`<div class="rdd-tags">${c.root.map(n=>`<span>${esc(n)} <small>（${esc(elemOf(n))}）</small><button type="button" data-rm="${esc(n)}" title="移除" ${locked?"disabled":""}>×</button></span>`).join("")}</div>`:""}
+      ${st.open&&!locked?`<div class="rdd-pop"><input type="search" placeholder="打字搜尋根因…" value="${esc(st.q)}">
+        <div class="rdd-list">${grouped(list,c)||'<div style="padding:8px;color:#8195a0;font-size:12.5px">找不到符合的根因</div>'}</div>
+        <div class="rdd-foot"><span>依人員／設備／系統分組・組內依筆畫排序 · 已選 ${c.root.length} 項</span><button type="button" data-done="1">完成</button></div></div>`:""}
+    </div>`;
+    const lst=box.querySelector(".rdd-list");if(lst)lst.scrollTop=st.top;
+    box.querySelector(".rdd-btn").onclick=e=>{e.preventDefault();st.open=!st.open;st.q="";st.top=0;build(div);if(st.open){const s=box.querySelector("input[type=search]");if(s)s.focus();}};
+    box.querySelectorAll("[data-rm]").forEach(b=>b.onclick=e=>{e.preventDefault();const i=c.root.indexOf(b.dataset.rm);if(i>=0)c.root.splice(i,1);renderClassifyBlock(div);syncClassifyToData(div);});
+    const s=box.querySelector("input[type=search]");
+    if(s)s.oninput=()=>{st.q=s.value;st.top=0;const p=s.selectionStart;build(div);const n=box.querySelector("input[type=search]");n.focus();n.setSelectionRange(p,p);};
+    box.querySelectorAll(".rdd-list input").forEach(cb=>cb.onchange=()=>{st.top=lst?lst.scrollTop:0;const v=cb.value,i=c.root.indexOf(v);if(i>=0)c.root.splice(i,1);else c.root.push(v);renderClassifyBlock(div);syncClassifyToData(div);});
+    const dn=box.querySelector("[data-done]");if(dn)dn.onclick=e=>{e.preventDefault();st.open=false;build(div);};
+  }
+  /* 點清單外面就收起 */
+  document.addEventListener("mousedown",e=>{if(e.target.closest(".rdd"))return;document.querySelectorAll(".defbox").forEach(d=>{if(d._rdd&&d._rdd.open){d._rdd.open=false;build(d);}});});
+  document.querySelectorAll(".defbox").forEach(d=>{try{renderClassifyBlock(d);}catch(e){}});
+})();
+</script>
+
+<!-- 2026-11-27 正面評論比照缺失明細（一列一列、點列展開、再點收起）＋基本資料排版緊湊 -->
+<style id="afxp-css">
+#posList.afx-on{border:1px solid var(--line);border-radius:10px;overflow:hidden;background:#fff;margin-bottom:10px}
+#posList.afx-on:empty{display:none}
+.afr.p{grid-template-columns:14px 28px 70px minmax(0,1fr) minmax(0,1.4fr) 150px 96px 74px}
+#posList.afx-on .posbox{margin:0;border:0;border-top:1px solid #cfe3d8;border-radius:0;border-left:4px solid #2e7d4f;box-shadow:none;background:#f6fbf8;padding:12px 14px}
+#posList.afx-on .posbox textarea{min-height:66px}
+.afr .pp{font-size:12.5px;color:#33475b;line-height:1.5}
+@media(min-width:560px){
+ #posList.afx-on .posbox .grid.two{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+ #posList.afx-on .posbox .grid.two>label:has(.p-item),#posList.afx-on .posbox .grid.two>label:has(.p-comment){grid-column:span 1}}
+@media(min-width:1000px){
+ #posList.afx-on .posbox .grid.two{grid-template-columns:200px minmax(0,1fr) minmax(0,1fr)}
+ #posList.afx-on .posbox .grid.two>label:has(.peopleWrap){grid-column:2/-1}}
+@media(max-width:999px){.afr.p{grid-template-columns:14px 26px 60px minmax(0,1fr) 90px 70px}.afr.p .c-item,.afr.p .c-pp{display:none}}
+@media(max-width:640px){.afr.p{grid-template-columns:14px 26px minmax(0,1fr) auto}.afr.p .c-pg{grid-column:3}.afr.p .fd{grid-column:2/-1}}
+
+/* ── 基本資料：緊湊排版 ── */
+#stepPanel1 h2{margin-bottom:4px}
+#stepPanel1>p.sub{font-size:12.5px;margin:0 0 8px;line-height:1.5}
+#stepPanel1 .afb-tip{background:#fff8e6;border:1px solid #f0d58a;color:#6b4a00;border-radius:8px;padding:6px 12px;margin:0 0 10px;font-size:13px;line-height:1.5}
+#stepPanel1 .afb-tip b{color:#c0392b}
+#stepPanel1 .grid.two{gap:10px 14px}
+#stepPanel1 .grid.two label{font-size:12.5px}
+#stepPanel1 .grid.two input,#stepPanel1 .grid.two select{height:38px;padding:6px 9px;font-size:14px}
+@media(min-width:900px){#stepPanel1 .grid.two{grid-template-columns:repeat(4,minmax(0,1fr))}}
+#stepPanel1 .afb-num{display:flex;align-items:stretch;border:1.5px solid #c7d3de;border-radius:7px;overflow:hidden;height:38px;background:#fff;margin-top:4px}
+#stepPanel1 .afb-num button{border:0;background:#f1f4f7;width:34px;font-size:17px;font-weight:800;color:#1a4c75;cursor:pointer;flex:none}
+#stepPanel1 .afb-num input{border:0!important;height:100%!important;text-align:center;font-weight:800;margin:0!important;min-width:0;flex:1;box-shadow:none!important}
+#stepPanel1 .afb-num input::-webkit-inner-spin-button{display:none}
+@media(max-width:559px){#stepPanel1 .grid.two{grid-template-columns:1fr 1fr;gap:8px 10px;grid-auto-flow:row dense}#stepPanel1 .grid.two>label:has(#f-ship),#stepPanel1 .grid.two>label:has(#f-itype-sel),#stepPanel1 .grid.two>label:has(#f-place),#stepPanel1 .grid.two>label:has(#f-oilco-sel),#stepPanel1 .grid.two>label:has(#f-inspector),#stepPanel1 .grid.two>div:has(#f-ndef){grid-column:1/-1}}
+</style>
+<script>
+(function(){
+  /* ───────── 正面評論 ───────── */
+  const LIST=document.getElementById("posList");
+  if(LIST&&typeof addPosRow==="function"){
+    const ST={open:null,flt:"all"};
+    LIST.classList.add("afx-on");
+    const bar=document.createElement("div");bar.className="afx-bar";bar.id="afxpBar";LIST.before(bar);
+    try{const s=document.querySelector("#stepPanel3 p.sub");if(s)s.textContent="有被檢查員稱讚的正向評論在這裡新增，一則一列：點一列展開填寫，再點一下收起。沒有的話直接按「下一步」略過。";}catch(e){}
+    const boxes=()=>[...LIST.querySelectorAll(".posbox")];
+    const datas=()=>{try{return collectPayload().posComments||[];}catch(e){return [];}};
+    const missOf=p=>{const m=typeof posMissingFields==="function"?posMissingFields(p).slice():[];if(!p.comment)m.unshift("正向評論內容");return m;};
+    function foot(b){if(b.querySelector(".afx-foot"))return;b.insertAdjacentHTML("beforeend",`<div class="afx-foot"><button type="button" data-afxp="copy" title="複製這則的內容到新的一則">⧉ 複製成新的一則</button><span class="sp"></span><button type="button" data-afxp="close">收起</button><button type="button" class="pri" data-afxp="next" title="Ctrl+Enter">💾 存檔，下一則 ›</button></div>`);}
+    function sync(){
+      const bs=boxes(),ds=datas();
+      [...LIST.querySelectorAll(".afr:not(.h)")].forEach(r=>{const n=r.nextElementSibling;if(!n||!n.classList.contains("posbox")||n.dataset.id!==r.dataset.for)r.remove();});
+      if(ST.open&&!bs.some(b=>b.dataset.id===ST.open))ST.open=null;
+      const st=bs.map((b,i)=>{const p=ds[i]||{},miss=missOf(p);return {b,p,miss,ok:!miss.length};});
+      let h=LIST.querySelector(".afr.h");
+      if(!h){h=document.createElement("div");h.className="afr p h";h.innerHTML=`<span></span><span>#</span><span>CODE</span><span class="c-item">評論項目</span><span>正向評論內容</span><span class="c-pp">相關人員</span><span class="c-pg">進度</span><span></span>`;LIST.prepend(h);}
+      h.style.display=bs.length?"":"none";
+      st.forEach((x,i)=>{const b=x.b,id=b.dataset.id,on=ST.open===id,p=x.p;
+        let r=b.previousElementSibling;
+        if(!r||!r.classList.contains("afr")||r.classList.contains("h")||r.dataset.for!==id){r=document.createElement("div");r.className="afr p";r.dataset.for=id;b.before(r);}
+        const ppl=(p.people||[]).map(q=>esc((q.rank?q.rank+" ":"")+(q.person||""))).join("<br>");
+        r.innerHTML=`<span class="dt ${x.ok?"ok":""}"></span><span class="no">${i+1}</span><span class="cd">${esc(p.code||"—")}</span>
+          <span class="c-item fd">${p.item?esc(p.item):'<span class="em">—</span>'}</span>
+          <span class="fd">${p.comment?esc(p.comment):'<span class="em">尚未填寫評論內容</span>'}</span>
+          <span class="c-pp pp">${ppl||'<span class="em">尚未填寫</span>'}</span>
+          <span class="c-pg"><span class="pg ${x.ok?"ok":""}" title="${x.ok?"":esc("還缺："+x.miss.join("、"))}">${x.ok?"✓ 已填完":"還缺 "+x.miss.length+" 項"}</span></span>
+          <span><button type="button" class="op">${on?"▴ 收起":"✎ 填寫"}</button></span>`;
+        r.classList.toggle("on",on);
+        const hide=!on&&((ST.flt==="todo"&&x.ok)||(ST.flt==="ok"&&!x.ok));
+        r.style.display=hide?"none":"";b.style.display=on?"":"none";
+        if(on)foot(b);
+      });
+      const nAll=st.length,nOk=st.filter(x=>x.ok).length;
+      bar.style.display=nAll?"":"none";
+      bar.innerHTML=`<span class="afx-seg">${[["all","全部 "+nAll],["todo","未填完 "+(nAll-nOk)],["ok","已填完 "+nOk]].map(([v,t])=>`<button type="button" data-flt="${v}" class="${ST.flt===v?"on":""}">${t}</button>`).join("")}</span><span class="afx-hint">點一列展開／再點一下收起　·　Ctrl+Enter＝存檔，下一則</span>`;
+    }
+    function open(id,scroll){ST.open=id;sync();
+      if(id&&scroll!==false){const r=LIST.querySelector(`.afr[data-for="${id}"]`);if(r)setTimeout(()=>r.scrollIntoView({block:"start",behavior:"smooth"}),30);}}
+    function saveNext(){
+      try{saveDraft();}catch(e){}
+      const bs=boxes(),i=bs.findIndex(b=>b.dataset.id===ST.open);
+      const nx=bs.slice(i+1).find(b=>{const r=b.previousElementSibling;return !r||r.style.display!=="none";})||null;
+      try{notify(nx?"✓ 已存檔，接著填下一則":"✓ 已存檔，這是最後一則了","ok2");}catch(e){}
+      open(nx?nx.dataset.id:null);
+    }
+    const _upd=updatePosCount;updatePosCount=function(){const r=_upd.apply(this,arguments);try{sync();}catch(e){}return r;};
+    const _add=addPosRow;
+    addPosRow=function(data){const r=_add.apply(this,arguments);if(!data){const bs=boxes();if(bs.length)open(bs[bs.length-1].dataset.id);}else sync();return r;};
+    LIST.addEventListener("click",e=>{
+      const a=e.target.closest("[data-afxp]");
+      if(a){const k=a.dataset.afxp;
+        if(k==="next")saveNext();
+        else if(k==="close")open(null,false);
+        else if(k==="copy"){const bs=boxes(),i=bs.findIndex(b=>b.dataset.id===ST.open),p=datas()[i];if(!p)return;
+          _add(JSON.parse(JSON.stringify(p)));const nb=boxes();open(nb[nb.length-1].dataset.id);try{scheduleAutoSave();notify("⧉ 已複製成新的一則（第 "+nb.length+" 則）","ok2");}catch(e){}}
+        return;}
+      const r=e.target.closest(".afr:not(.h)");if(r){const id=r.dataset.for;open(ST.open===id?null:id,ST.open!==id);}
+    });
+    bar.addEventListener("click",e=>{const b=e.target.closest("[data-flt]");if(!b)return;ST.flt=b.dataset.flt;sync();});
+    let t=0;const later=()=>{clearTimeout(t);t=setTimeout(sync,350);};
+    LIST.addEventListener("input",later);LIST.addEventListener("change",later);
+    document.addEventListener("keydown",e=>{if(e.ctrlKey&&e.key==="Enter"&&ST.open&&typeof currentStep!=="undefined"&&currentStep===3){e.preventDefault();saveNext();}});
+    /* 一開始有草稿時，打開第一則還沒填完的 */
+    const st0=boxes(),ds0=datas(),f=st0.find((b,i)=>missOf(ds0[i]||{}).length);if(f)ST.open=f.dataset.id;
+    sync();
+  }
+
+  /* ───────── 基本資料：緊湊排版 ───────── */
+  const P1=document.getElementById("stepPanel1");
+  if(P1){
+    const tip=[...P1.children].find(el=>el.tagName==="DIV"&&/零缺失也要填報/.test(el.textContent));
+    if(tip){tip.removeAttribute("style");tip.className="afb-tip";tip.innerHTML="📌 每次外部檢查（PSC、SIRE、CDI、FLAG…）結束都要填報，<b>零缺失也要填報</b>：缺失數填 0 直接送出即可。";}
+    const sub=P1.querySelector(":scope>p.sub");if(sub)sub.textContent="船名、檢查來源、油公司／單位、地點都連到系統最新清單；選單裡沒有的檢查來源請聯絡海技組，油公司／單位可選「自訂」。";
+    const ph={"f-place":"例：Kaohsiung（打英文選港口）","f-inspector":"打字選姓名，或直接輸入"};
+    Object.keys(ph).forEach(id=>{const el=document.getElementById(id);if(el){el.title=el.placeholder;el.placeholder=ph[id];}});
+    /* 「開啟草稿檔案」大按鈕＋一大段說明 → 收進上方暫存列的小按鈕 */
+    try{const sb=document.getElementById("savebar"),db=document.querySelector(".draftbar"),btn=document.getElementById("btnImportDraft");
+      if(sb&&db&&btn){btn.className="";btn.style.cssText="border:1px solid #b9c6d2;background:#fff;color:#1a4c75;border-radius:12px;padding:2px 10px;font-size:12px;font-weight:700;cursor:pointer;margin-left:6px;font-family:inherit";
+        btn.title="沒有網路或還沒填完：先在最後一步「暫時不送出，先匯出草稿存檔」存成 .json 檔，之後按這裡選回同一份檔案接續編輯（Excel／Word 只能看，無法接續編輯）。";
+        sb.appendChild(btn);const fi=document.getElementById("fileImportDraft");if(fi)sb.appendChild(fi);db.style.display="none";
+        const hp=db.nextElementSibling;if(hp&&hp.tagName==="P"&&/開啟草稿檔案/.test(hp.textContent))hp.style.display="none";}}catch(e){}
+    /* 缺失數、正面評論數：加上 ＋－ 按鈕 */
+    ["f-ndef","f-npos"].forEach(id=>{const inp=document.getElementById(id);if(!inp||inp.parentElement.classList.contains("afb-num"))return;
+      const lb=inp.closest("label");if(lb)lb.htmlFor=id; /* 點標題字不要誤觸到 －／＋ 按鈕 */
+      const w=document.createElement("span");w.className="afb-num";inp.before(w);
+      w.innerHTML=`<button type="button" data-d="-1" aria-label="減少">－</button>`;w.appendChild(inp);w.insertAdjacentHTML("beforeend",`<button type="button" data-d="1" aria-label="增加">＋</button>`);
+      w.addEventListener("click",e=>{const b=e.target.closest("button[data-d]");if(!b)return;e.preventDefault();
+        inp.value=Math.max(0,(+inp.value||0)+(+b.dataset.d));inp.dispatchEvent(new Event("change",{bubbles:true}));});
+    });
+  }
+})();
+</script>
+
+<!-- 2026-11-27 重要程度、風險：直接列出 低／中／高 用點選的，不用下拉（原本的下拉藏起來，資料照舊存在下拉裡） -->
+<style id="afxseg-css">
+.afs{display:flex;border:1.5px solid #c7d3de;border-radius:8px;overflow:hidden;margin-top:4px;background:#fff;max-width:260px}
+.afs button{flex:1;border:0;border-right:1px solid #dbe3ea;background:#fff;padding:8px 6px;font-weight:800;font-size:14px;cursor:pointer;font-family:inherit;color:#33475b;min-width:56px}
+.afs button:last-child{border-right:0}
+.afs button:hover{background:#f3f6f9}
+.afs button.on.l{background:#2e7d4f;color:#fff}.afs button.on.m{background:#d4a017;color:#fff}.afs button.on.h{background:#c0392b;color:#fff}
+.afs button small{font-weight:400;opacity:.85;margin-right:3px}
+select.afs-src{display:none!important}
+@media(min-width:760px){#defList.afx-on .defbox .subgrid>label:has(.d-ncImp),#defList.afx-on .defbox .subgrid>label:has(.d-risk){grid-column:span 2}}
+</style>
+<script>
+(function(){
+  if(typeof addDefectRow!=="function")return;
+  const OPT={".d-ncImp":[["低","低","l"],["中","中","m"],["高","高","h"]],".d-risk":[["1","低","l",1],["2","中","m",2],["3","高","h",3]],
+    ".d-ncOpinion":[["none","無","n"],["inspector_opinion","檢查員個人意見","n"],["best_practice","Best Practice","n"]]};
+  function seg(box){
+    Object.keys(OPT).forEach(cls=>{
+      const sel=box.querySelector(cls);if(!sel)return;
+      let w=sel.nextElementSibling&&sel.nextElementSibling.classList.contains("afs")?sel.nextElementSibling:null;
+      if(!w){
+        sel.classList.add("afs-src");
+        w=document.createElement("div");w.className="afs";w.setAttribute("role","radiogroup");
+        w.innerHTML=OPT[cls].map(([v,t,c,n])=>`<button type="button" data-v="${v}" class="${c}" role="radio">${n?`<small>${n}</small>`:""}${t}</button>`).join("");
+        if(cls===".d-ncOpinion")w.classList.add("keep","wide"); /* 缺失性質一定要有值（預設「無」），再點不會取消 */
+        sel.after(w);
+        w.addEventListener("click",e=>{const b=e.target.closest("button[data-v]");if(!b)return;e.preventDefault();
+          sel.value=(sel.value===b.dataset.v&&!w.classList.contains("keep"))?"":b.dataset.v; /* 再點一次同一個＝取消 */
+          sel.dispatchEvent(new Event("change",{bubbles:true}));paint(sel,w);});
+        const lb=sel.closest("label");if(lb)lb.addEventListener("click",e=>{if(!e.target.closest(".afs")&&e.target!==sel)e.preventDefault();});
+      }
+      paint(sel,w);
+    });
+  }
+  function paint(sel,w){w.querySelectorAll("button").forEach(b=>{const on=b.dataset.v===sel.value;b.classList.toggle("on",on);b.setAttribute("aria-checked",on?"true":"false");});}
+  const _add=addDefectRow;
+  addDefectRow=function(){const r=_add.apply(this,arguments);document.querySelectorAll(".defbox").forEach(seg);return r;};
+  document.querySelectorAll(".defbox").forEach(seg);
+  /* 複製成新的一筆等其他途徑新增的也補上 */
+  const L=document.getElementById("defList");if(L&&window.MutationObserver)new MutationObserver(ms=>ms.forEach(m=>m.addedNodes.forEach(n=>{if(n.nodeType===1&&n.classList.contains("defbox"))seg(n);}))).observe(L,{childList:true});
+  /* 匯入草稿等整批還原後也補上 */
+  if(typeof applyPayloadToForm==="function"){const _ap=applyPayloadToForm;applyPayloadToForm=function(){const r=_ap.apply(this,arguments);document.querySelectorAll(".defbox").forEach(seg);return r;};}
+})();
+</script>
+
+<!-- 2026-11-27 文字框改成「預設一行、打多少字就自動長多高」（像對外回覆的表格填寫），展開的那一筆不會一開始就很長 -->
+<style id="afxgrow-css">
+#defList.afx-on .defbox textarea,#posList.afx-on .posbox textarea{min-height:40px!important;height:40px;resize:none;overflow:hidden;line-height:1.5;padding-top:8px;padding-bottom:8px}
+</style>
+<script>
+(function(){
+  const SEL="#defList.afx-on .defbox textarea,#posList.afx-on .posbox textarea";
+  function grow(t){if(!t||!t.offsetParent)return;t.style.height="auto";t.style.height=Math.max(40,t.scrollHeight+2)+"px";}
+  function growAll(){document.querySelectorAll(SEL).forEach(t=>{if(t.rows!==1)t.rows=1;grow(t);});}
+  /* 太長的提示字只留重點，完整說明放在滑鼠提示 */
+  function tidy(){document.querySelectorAll(".defbox .d-actual").forEach(t=>{if(t.dataset.g)return;t.dataset.g=1;t.title=t.placeholder;t.placeholder="怎麼發生的、船上哪裡沒做到位、正確做法是什麼";});}
+  document.addEventListener("input",e=>{if(e.target.matches&&e.target.matches(SEL))grow(e.target);});
+  /* 展開、切換步驟、新增、還原草稿後都重新量一次 */
+  document.addEventListener("click",()=>setTimeout(()=>{tidy();growAll();},60),true);
+  addEventListener("resize",()=>growAll());
+  /* 不是點擊造成的展開（新增一筆、還原草稿、程式切換）也要量 */
+  let tm=0;const later=()=>{clearTimeout(tm);tm=setTimeout(()=>{tidy();growAll();},60);};
+  if(window.MutationObserver)["defList","posList"].forEach(id=>{const el=document.getElementById(id);if(el)new MutationObserver(ms=>{if(ms.some(m=>m.target.tagName!=="TEXTAREA"))later();}).observe(el,{childList:true,subtree:true,attributes:true,attributeFilter:["style"]});});
+  setTimeout(()=>{tidy();growAll();},300);
+})();
+</script>
+
+<!-- 2026-11-27 設備具體、作業具體：也改成下拉式多選（跟根因分類一樣，選好的顯示成標籤，可打字搜尋，依筆畫排序） -->
+<style id="leafdd-css">
+.rdd.lf .rdd-tags span{background:#1a4c75}
+.rdd.lf.op .rdd-tags span{background:#6a3d99}
+.rdd.lf .rdd-list label.on{background:#e8f0f7}
+@media(max-width:759px){#defList.afx-on .defbox .subgrid>label:has(.d-ncImp),#defList.afx-on .defbox .subgrid>label:has(.d-risk){grid-column:1/-1}#defList.afx-on .defbox .afs{max-width:none}}
+</style>
+<script>
+(function(){
+  if(typeof renderClassifyBlock!=="function")return;
+  let coll;try{coll=new Intl.Collator("zh-Hans-u-co-stroke");}catch(e){coll=new Intl.Collator("zh");}
+  const KINDS=[{k:"eq",box:".d-eqLeaf-box",main:"eqMain",arr:"eqLeaves",name:"設備具體"},{k:"op",box:".d-opLeaf-box",main:"opMain",arr:"opLeaves",name:"作業具體"}];
+  const _r=renderClassifyBlock;
+  renderClassifyBlock=function(div){_r.apply(this,arguments);try{KINDS.forEach(K=>build(div,K));}catch(e){console.warn("leafdd",e);}};
+  function build(div,K){
+    const box=div.querySelector(K.box);if(!box)return;
+    const c=div._classify,st=(div._ldd=div._ldd||{})[K.k]||(div._ldd[K.k]={open:false,q:"",top:0});
+    const locked=!!(div.querySelector(".d-eqMain")||{}).disabled;
+    const main=c[K.main],sel=c[K.arr];
+    const all=main?((typeof NCDB_LEAF!=="undefined"&&NCDB_LEAF[main])||[]).slice().sort((a,b)=>coll.compare(a,b)):[];
+    const q=st.q.trim().toLowerCase(),list=all.filter(n=>!q||n.toLowerCase().includes(q));
+    box.style.display="block";
+    if(!main){box.innerHTML=`<div class="rdd lf ${K.k}"><button type="button" class="rdd-btn" disabled><b>請先選大類</b><i>▾</i></button></div>`;return;}
+    box.innerHTML=`<div class="rdd lf ${K.k}">
+      <button type="button" class="rdd-btn" ${locked?"disabled":""}><b>${sel.length?`已選 ${sel.length} 項`:`請選擇${K.name}（可多選）`}</b><i>${st.open?"▴":"▾"}</i></button>
+      ${sel.length?`<div class="rdd-tags">${sel.map(n=>`<span>${esc(n)}<button type="button" data-rm="${esc(n)}" title="移除" ${locked?"disabled":""}>×</button></span>`).join("")}</div>`:""}
+      ${st.open&&!locked?`<div class="rdd-pop">${all.length>8?`<input type="search" placeholder="打字搜尋…" value="${esc(st.q)}">`:""}
+        <div class="rdd-list">${list.map(n=>`<label class="${sel.includes(n)?"on":""}"><input type="checkbox" value="${esc(n)}" ${sel.includes(n)?"checked":""}>${esc(n)}</label>`).join("")||'<div style="padding:8px;color:#8195a0;font-size:12.5px">找不到符合的項目</div>'}</div>
+        <div class="rdd-foot"><span>${esc(main)}・依筆畫排序 · 已選 ${sel.length} 項</span><button type="button" data-done="1">完成</button></div></div>`:""}
+    </div>`;
+    const lst=box.querySelector(".rdd-list");if(lst)lst.scrollTop=st.top;
+    const re=()=>{renderClassifyBlock(div);syncClassifyToData(div);};
+    box.querySelector(".rdd-btn").onclick=e=>{e.preventDefault();const o=!st.open;closeAll();st.open=o;st.q="";st.top=0;build(div,K);if(st.open){const s=box.querySelector("input[type=search]");if(s)s.focus();}};
+    box.querySelectorAll("[data-rm]").forEach(b=>b.onclick=e=>{e.preventDefault();const i=sel.indexOf(b.dataset.rm);if(i>=0)sel.splice(i,1);re();});
+    const s=box.querySelector("input[type=search]");
+    if(s)s.oninput=()=>{st.q=s.value;st.top=0;const p=s.selectionStart;build(div,K);const n=box.querySelector("input[type=search]");n.focus();n.setSelectionRange(p,p);};
+    box.querySelectorAll(".rdd-list input").forEach(cb=>cb.onchange=()=>{st.top=lst?lst.scrollTop:0;const v=cb.value,i=sel.indexOf(v);if(i>=0)sel.splice(i,1);else sel.push(v);re();});
+    const dn=box.querySelector("[data-done]");if(dn)dn.onclick=e=>{e.preventDefault();st.open=false;build(div,K);};
+  }
+  function closeAll(){document.querySelectorAll(".defbox").forEach(d=>{if(!d._ldd)return;KINDS.forEach(K=>{const st=d._ldd[K.k];if(st&&st.open){st.open=false;build(d,K);}});});}
+  /* 點清單外面就收起 */
+  document.addEventListener("mousedown",e=>{if(e.target.closest(".rdd.lf"))return;closeAll();});
+  document.querySelectorAll(".defbox").forEach(d=>{try{renderClassifyBlock(d);}catch(e){}});
+})();
+</script>
+
+<!-- 2026-11-27 展開的缺失：標題在左、框在右（像對外回覆那樣一欄一列往下排）；CODE 跟責任人員縮小排同一列，「＋」放在旁邊 -->
+<style id="afxside-css">
+@media(min-width:560px){
+ #defList.afx-on .defbox .grid.two{grid-template-columns:minmax(0,.8fr) minmax(0,1.6fr)!important;gap:8px 18px}
+ #defList.afx-on .defbox .grid.two>label:not([style*="none"]){grid-column:1/-1!important;display:grid!important;grid-template-columns:112px minmax(0,1fr);column-gap:10px;align-items:start;margin:0}
+ #defList.afx-on .defbox .grid.two>label>textarea,#defList.afx-on .defbox .grid.two>label>input{margin-top:0!important}
+ #defList.afx-on .defbox .grid.two>label{padding-top:0}
+ #defList.afx-on .defbox .grid.two>label>.afl{padding-top:9px;line-height:1.35;font-size:12.5px;font-weight:800;color:#4a5d70}
+ /* CODE、責任人員：同一列，各自窄一點 */
+ #defList.afx-on .defbox .grid.two>label:has(.d-code){grid-column:1!important;grid-template-columns:56px minmax(0,1fr)}
+ #defList.afx-on .defbox .grid.two>label:has(.peopleWrap){grid-column:2!important;grid-template-columns:72px minmax(0,1fr) auto}
+ #defList.afx-on .defbox .grid.two>label:has(.peopleWrap)>.peopleWrap{grid-column:2}
+ #defList.afx-on .defbox .grid.two>label:has(.peopleWrap)>button[data-act="addPerson"]{grid-column:3;grid-row:1;margin-top:0!important;padding:6px 10px!important;font-size:12.5px!important;width:auto!important;white-space:nowrap;align-self:start}
+ #defList.afx-on .defbox .peopleWrap:empty{display:flex;align-items:center;min-height:38px;color:#9aa8b2;font-size:12.5px}
+ #defList.afx-on .defbox .peopleWrap:empty:before{content:"（尚未新增，按右邊 ＋）"}
+ #defList.afx-on .defbox .people-row{display:flex;gap:6px;align-items:center;margin-bottom:4px}
+ #defList.afx-on .defbox .people-row select{flex:0 0 46%;min-width:0;height:38px;padding:4px 8px!important;line-height:1.3}
+ #defList.afx-on .defbox .people-row input{flex:1;min-width:0;height:38px}
+ #defList.afx-on .defbox .d-code{height:38px}
+ #defList.afx-on .defbox .grid.two>label.d-psc-wrap{grid-template-columns:112px minmax(0,1fr)}
+}
+@media(max-width:999px) and (min-width:560px){
+ #defList.afx-on .defbox .grid.two>label:has(.d-code),#defList.afx-on .defbox .grid.two>label:has(.peopleWrap){grid-column:1/-1!important}
+}
+</style>
+<script>
+(function(){
+  /* 把每個欄位標題的文字包成一格（放左邊），框放右邊 */
+  function wrapLabels(box){
+    box.querySelectorAll(".grid.two>label").forEach(lb=>{
+      if(lb.querySelector(":scope>.afl"))return;
+      const tn=[...lb.childNodes].filter(n=>n.nodeType===3&&n.textContent.trim());
+      if(!tn.length)return;
+      const s=document.createElement("span");s.className="afl";s.textContent=tn.map(n=>n.textContent.trim()).join(" ");if(lb.querySelector(".peopleWrap")){s.textContent="責任人員";s.title="可新增多位";}
+      tn.forEach(n=>n.remove());lb.prepend(s);
+      lb.htmlFor="";
+    });
+    const ab=box.querySelector('button[data-act="addPerson"]');if(ab&&!ab.dataset.afx){ab.dataset.afx=1;ab.textContent="＋ 新增";ab.title="新增一位責任人員";}
+  }
+  const L=document.getElementById("defList");if(!L)return;
+  L.querySelectorAll(".defbox").forEach(wrapLabels);
+  if(window.MutationObserver)new MutationObserver(ms=>ms.forEach(m=>m.addedNodes.forEach(n=>{if(n.nodeType===1&&n.classList.contains("defbox"))wrapLabels(n);}))).observe(L,{childList:true});
+})();
+</script>
+
+<!-- 2026-11-27 分類區也改成「標題在左、框在右」：設備大類＋具體一列、作業大類＋具體一列、根因一列、重要程度／風險／缺失性質一列
+     只搬動原本的下拉與按鈕（不重做），原本的分類邏輯、存檔都不變 -->
+<style id="afxcls-css">
+.afc{display:flex;flex-direction:column;gap:8px;grid-column:1/-1;margin:2px 0 4px}
+.afc-r{display:grid;grid-template-columns:112px minmax(0,1fr);column-gap:10px;align-items:start}
+.afc-r>.afl{padding-top:9px;line-height:1.35;font-size:12.5px;font-weight:800;color:#4a5d70}
+.afc-v{display:flex;gap:8px;align-items:flex-start;flex-wrap:wrap;min-width:0}
+.afc-v>select{flex:0 0 210px;max-width:100%;height:38px;padding:4px 10px!important;line-height:1.3;width:auto!important;margin:0!important}
+.afc-v>.d-eqLeaf-box,.afc-v>.d-opLeaf-box,.afc-v>.d-root-box{flex:1 1 260px;min-width:0;padding:0!important}
+.afc-v .rdd-btn{max-width:none}
+.afc-f{flex-basis:100%;font-size:12px;color:#667;margin-top:-2px}
+.afc-g{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.afc-g>.afl{font-size:12.5px;font-weight:800;color:#4a5d70;white-space:nowrap}
+.afc-g .afs{margin-top:0;min-width:200px}
+.afc-g>select{height:38px;min-width:120px;width:auto!important;padding:4px 10px!important;line-height:1.3;margin:0!important}
+.afc-g.fc{display:flex!important;flex-direction:row!important;align-items:center!important;font-size:13px;font-weight:700;color:#33475b;gap:6px;cursor:pointer;margin:0!important}.afc-g.fc input{width:18px;height:18px;margin:0}
+.afc-row4 .afc-v{gap:10px 22px;align-items:center}
+.afc-hide{display:none!important}
+.afs.wide{max-width:none;width:auto;flex:0 0 auto}.afs.wide button{flex:0 0 auto;padding:8px 14px;white-space:nowrap;min-width:64px}
+.afs button.on.n{background:#1a4c75;color:#fff}
+.afs.yn{min-width:130px;max-width:150px}.afs.yn button.on.h{background:#d97a2b;color:#fff}
+.afc-row4 .afc-v{gap:10px 28px}
+.afc-row4 .afc-k2{min-width:62px;text-align:right}
+@media(max-width:559px){.afc-row4 .afc-k2{text-align:left}.afs.wide{flex-wrap:wrap;width:100%}.afs.wide button{flex:1 1 auto;border-bottom:1px solid #dbe3ea}}
+@media(max-width:559px){
+ .afc-r{grid-template-columns:1fr;row-gap:4px}.afc-r>.afl{padding-top:0}
+ .afc-v>select{flex:1 1 100%}
+ .afc-g{flex-basis:100%}.afc-g .afs{flex:1}
+}
+</style>
+<script>
+(function(){
+  const L=document.getElementById("defList");if(!L)return;
+  const mk=(t,cls)=>{const r=document.createElement("div");r.className="afc-r"+(cls?" "+cls:"");r.innerHTML=`<span class="afl">${t}</span><div class="afc-v"></div>`;return r;};
+  function moveSel(sel,to){if(!sel)return;const nx=sel.nextElementSibling&&sel.nextElementSibling.classList.contains("afs")?sel.nextElementSibling:null;to.appendChild(sel);if(nx)to.appendChild(nx);}
+  function restruct(box){
+    const sub=box.querySelector(".subgrid");if(!sub||sub.querySelector(".afc"))return;
+    const q=s=>box.querySelector(s),lab=el=>el&&el.closest("label");
+    const eqM=q(".d-eqMain"),eqL=q(".d-eqLeaf-box"),opM=q(".d-opMain"),opL=q(".d-opLeaf-box"),rt=q(".d-root-box"),fd=q(".d-factor-display");
+    const imp=q(".d-ncImp"),rk=q(".d-risk"),opn=q(".d-ncOpinion");
+    if(!eqM||!opM||!rt||!imp||!rk)return;
+    const hint=[...sub.querySelectorAll("div.full")].find(d=>/請依缺失內容判斷/.test(d.textContent));
+    const old=[lab(eqM),lab(eqL),lab(opM),lab(opL),lab(rt),fd&&fd.closest("div.full"),lab(imp),lab(rk),lab(opn),hint].filter(Boolean);
+    const box1=document.createElement("div");box1.className="afc";
+    const r1=mk("設備大類／具體");r1.title=hint?hint.textContent.trim():"";const v1=r1.lastChild;v1.appendChild(eqM);if(eqL)v1.appendChild(eqL);
+    const r2=mk("作業大類／具體");r2.title=r1.title;const v2=r2.lastChild;v2.appendChild(opM);if(opL)v2.appendChild(opL);
+    const r3=mk("根因分類 <span style='color:#c0392b'>*</span>");const v3=r3.lastChild;v3.appendChild(rt);
+    if(fd){const f=document.createElement("div");f.className="afc-f";f.append("三要素：",fd);v3.appendChild(f);}
+    /* 2026-11-27 整理：第一列「重要程度｜風險」，第二列「缺失性質判定」，全部按鈕點選（重點關注船上不顯示） */
+    const r4=mk("重要程度 <span style='color:#c0392b'>*</span>","afc-row4");const v4=r4.lastChild;
+    const g1=document.createElement("div");g1.className="afc-g";moveSel(imp,g1);v4.appendChild(g1);
+    const g2=document.createElement("div");g2.className="afc-g";g2.innerHTML="<span class='afl afc-k2'>風險 <span style='color:#c0392b'>*</span></span>";moveSel(rk,g2);v4.appendChild(g2);
+    const r5=mk("缺失性質判定","afc-row4");const v5=r5.lastChild;
+    if(opn){const g3=document.createElement("div");g3.className="afc-g";moveSel(opn,g3);v5.appendChild(g3);}
+    const fc=q(".d-ncFocus");
+    /* 2026-11-27 使用者：重點關注由岸上督導／海技標註，船上不用選——不顯示，保留原值（海技標過的不會被洗掉） */
+    if(fc){const fr0=fc.closest(".flag-row");if(fr0)fr0.classList.add("afc-hide");}
+    if(fc&&false){const fr=fc.closest(".flag-row");const g4=document.createElement("div");g4.className="afc-g";
+      g4.innerHTML="<span class='afl afc-k2'>重點關注</span><div class='afs yn' role='radiogroup'><button type='button' data-v='1' class='h' role='radio'>是</button><button type='button' data-v='0' class='n' role='radio'>否</button></div>";
+      fc.style.display="none";g4.appendChild(fc);v5.appendChild(g4);if(fr)fr.classList.add("afc-hide");
+      const yn=g4.querySelector(".afs"),pt=()=>yn.querySelectorAll("button").forEach(b=>{const on=(b.dataset.v==="1")===fc.checked;b.classList.toggle("on",on);b.setAttribute("aria-checked",on?"true":"false");});
+      yn.addEventListener("click",e=>{const b=e.target.closest("button[data-v]");if(!b)return;e.preventDefault();fc.checked=b.dataset.v==="1";fc.dispatchEvent(new Event("change",{bubbles:true}));pt();});
+      fc.addEventListener("change",pt);pt();}
+    box1.append(r1,r2,r3,r4,r5);
+    const banner=sub.querySelector(".d-sync-banner");
+    if(banner)banner.after(box1);else sub.prepend(box1);
+    old.forEach(el=>el.classList.add("afc-hide"));
+    sub.style.display="block";
+  }
+  L.querySelectorAll(".defbox").forEach(restruct);
+  if(window.MutationObserver)new MutationObserver(ms=>ms.forEach(m=>m.addedNodes.forEach(n=>{if(n.nodeType===1&&n.classList.contains("defbox"))setTimeout(()=>restruct(n),0);}))).observe(L,{childList:true});
+})();
+</script>
+
+<!-- 2026-11-27 展開的缺失分成五個框：①缺失內容 ②責任人員 ③本船說明 ④分類 ⑤附件；正面評論也分框。
+     另外在基本資料加「檢查報告（PDF）」上傳，存在 payload.basic.reports（[{name,url,type,size}]）。只搬動原本的欄位，存檔邏輯不變。 -->
+<style id="afxsec-css">
+.afx-sec{background:#fff;border:1px solid #dbe3ea;border-radius:10px;padding:10px 12px 12px;margin:0 0 10px}
+.afx-sec>h4{margin:0 0 10px;font-size:13.5px;color:#1a4c75;display:flex;align-items:center;gap:8px}
+.afx-sec>h4 i{font-style:normal;display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;border-radius:50%;background:#1a4c75;color:#fff;font-size:12px}
+.afx-sec>h4 small{font-weight:400;color:#6b7c8c;font-size:12px}
+.afx-sec .grid.two{margin:0}
+.afx-sec .flag-row{padding:6px 0 0}
+#defList.afx-on .defbox{background:#eef3f7}
+@media(min-width:560px){
+ #defList.afx-on .afx-sec.s1 .grid.two>label:has(.d-code){grid-column:1!important}
+ #defList.afx-on .afx-sec.s1 .afc-in{grid-column:2;display:flex;gap:10px 22px;flex-wrap:wrap;align-items:center}
+ #defList.afx-on .afx-sec.s2 .grid.two>label:has(.peopleWrap){grid-column:1/-1!important;grid-template-columns:112px minmax(0,1fr) auto}
+}
+@media(max-width:999px) and (min-width:560px){#defList.afx-on .afx-sec.s1 .afc-in{grid-column:1/-1}}
+@media(max-width:559px){.afx-sec .afc-in{display:flex;flex-direction:column;gap:8px;align-items:stretch}}
+.afx-sec.s5 .photoSec .lbl{font-weight:800;color:#4a5d70}
+#posList.afx-on .posbox{background:#eef6f1}
+@media(min-width:560px){
+ #posList.afx-on .posbox .grid.two{grid-template-columns:minmax(0,1fr)!important;gap:8px}
+ #posList.afx-on .posbox .grid.two>label:not([style*="none"]){grid-column:1/-1!important;display:grid!important;grid-template-columns:112px minmax(0,1fr);column-gap:10px;align-items:start;margin:0}
+ #posList.afx-on .posbox .grid.two>label>.afl{padding-top:9px;line-height:1.35;font-size:12.5px;font-weight:800;color:#4a5d70}
+ #posList.afx-on .posbox .grid.two>label>textarea,#posList.afx-on .posbox .grid.two>label>input{margin-top:0!important}
+ #posList.afx-on .posbox .p-code{max-width:240px}
+ #posList.afx-on .posbox .p-code-hint{grid-column:2}
+ #posList.afx-on .posbox .grid.two>label:has(.peopleWrap){grid-template-columns:112px minmax(0,1fr) auto!important}
+ #posList.afx-on .posbox .grid.two>label:has(.peopleWrap)>.peopleWrap{grid-column:2}
+ #posList.afx-on .posbox .grid.two>label:has(.peopleWrap)>button[data-act="addPersonPos"]{grid-column:3;grid-row:1;margin-top:0!important;padding:6px 10px!important;font-size:12.5px!important;width:auto!important;white-space:nowrap}
+ #posList.afx-on .posbox .people-row{display:flex;gap:6px;align-items:center;margin-bottom:4px}
+ #posList.afx-on .posbox .people-row select{flex:0 0 46%;min-width:0;height:38px;padding:4px 8px!important}
+ #posList.afx-on .posbox .people-row input{flex:1;min-width:0;height:38px}
+ #posList.afx-on .posbox .peopleWrap:empty{display:flex;align-items:center;min-height:38px;color:#9aa8b2;font-size:12.5px}
+ #posList.afx-on .posbox .peopleWrap:empty:before{content:"（尚未新增，按右邊 ＋）"}
+}
+/* 基本資料：檢查報告 */
+.afr-rep{margin-top:12px;border:1px dashed #b9c6d2;border-radius:10px;padding:10px 12px;background:#fbfcfd}
+.afr-rep h4{margin:0 0 6px;font-size:13.5px;color:#1a4c75}
+.afr-rep h4 small{font-weight:400;color:#6b7c8c;font-size:12px;margin-left:6px}
+.afr-rep ul{list-style:none;margin:0 0 8px;padding:0;display:flex;flex-direction:column;gap:6px}
+.afr-rep li{display:flex;align-items:center;gap:8px;background:#fff;border:1px solid #dbe3ea;border-radius:8px;padding:6px 10px;font-size:13px}
+.afr-rep li a{color:#1a4c75;font-weight:700;text-decoration:none;flex:1;min-width:0;overflow-wrap:anywhere}
+.afr-rep li small{color:#6b7c8c}
+.afr-rep li button{border:0;background:none;color:#c0392b;cursor:pointer;font-size:15px}
+.afr-rep .up{border:1.5px solid #1a4c75;background:#fff;color:#1a4c75;border-radius:8px;padding:6px 14px;font-weight:800;cursor:pointer;font-family:inherit}
+</style>
+<script>
+(function(){
+  const sec=(n,title,sub,cls)=>{const s=document.createElement("div");s.className="afx-sec "+(cls||"");s.innerHTML=`<h4><i>${n}</i>${title}${sub?`<small>${sub}</small>`:""}</h4>`;return s;};
+  const grid=()=>{const g=document.createElement("div");g.className="grid two";return g;};
+  /* ── 缺失 ── */
+  function doDef(box){
+    if(box.querySelector(".afx-sec"))return;
+    const q=s=>box.querySelector(s),lab=el=>el&&el.closest("label");
+    const code=lab(q(".d-code")),people=lab(q(".peopleWrap")),psc=q(".d-psc-wrap"),detail=lab(q(".d-detail")),
+          actual=lab(q(".d-actual")),opc=lab(q(".d-opComment")),imc=lab(q(".d-immediateCause")),cor=lab(q(".d-corrective")),root=lab(q(".d-rootCause")),pre=lab(q(".d-preventive"));
+    const afc=q(".afc");if(!code||!detail||!actual||!afc)return;
+    const oldGrid=code.parentElement,sub=q(".subgrid"),photos=q(".photoSec")?q(".photoSec").parentElement:null,head=q(".dhead");
+    /* ① 缺失內容：CODE＋重要程度／風險同一列，下面缺失詳情 */
+    const s1=sec(1,"缺失內容","",'s1'),g1=grid();g1.appendChild(code);
+    const r4=afc.querySelector(".afc-row4");
+    if(r4){const inl=document.createElement("div");inl.className="afc-in";const gs=[...r4.querySelectorAll(":scope>.afc-v>.afc-g")];
+      gs.forEach((g,i)=>{if(i===0&&!g.querySelector(".afl")){const l=document.createElement("span");l.className="afl afc-k2";l.innerHTML="重要程度 <span style='color:#c0392b'>*</span>";g.prepend(l);}inl.appendChild(g);});
+      g1.appendChild(inl);r4.remove();}
+    if(psc)g1.appendChild(psc);g1.appendChild(detail);s1.appendChild(g1);
+    /* ② 責任人員 */
+    const s2=sec(2,"責任人員","可新增多位",'s2'),g2=grid();if(people)g2.appendChild(people);s2.appendChild(g2);
+    /* ③ 本船說明 */
+    const s3=sec(3,"本船說明","實際情況必填，其餘有就填",'s3'),g3=grid();[actual,cor,root,pre,opc,imc].forEach(l=>{if(l)g3.appendChild(l);});s3.appendChild(g3);
+    /* ④ 分類（含缺失性質、重點關注、內控） */
+    const s4=sec(4,"分類","大類選一個，具體、根因可多選",'s4');
+    const ban=q(".d-sync-banner");if(ban)s4.appendChild(ban);
+    s4.appendChild(afc);const ic=q(".d-internalControl-wrap");if(ic)s4.appendChild(ic);
+    /* ⑤ 附件 */
+    const s5=sec(5,"附件","相關證據、矯正前／後照片（可放 PDF）",'s5');if(photos){photos.style.marginTop="0";s5.appendChild(photos);}
+    const anchor=head||box.firstChild;
+    const frag=document.createDocumentFragment();frag.append(s1,s2,s3,s4,s5);
+    if(anchor&&anchor.nextSibling)box.insertBefore(frag,anchor.nextSibling);else box.prepend(frag);
+    if(oldGrid&&!oldGrid.querySelector("label:not(.afc-hide)"))oldGrid.style.display="none";
+    if(sub)sub.style.display="none";
+    box.querySelectorAll(":scope>.flag-row").forEach(f=>{if(!f.querySelector("input:not([style*='none'])")||f.classList.contains("afc-hide"))f.style.display="none";});
+  }
+  /* ── 正面評論 ── */
+  function doPos(box){
+    if(box.querySelector(".afx-sec"))return;
+    const q=s=>box.querySelector(s),lab=el=>el&&el.closest("label");
+    const code=lab(q(".p-code")),item=lab(q(".p-item")),cm=lab(q(".p-comment")),pp=lab(q(".peopleWrap"));if(!code||!cm)return;
+    const old=code.parentElement,head=q(".dhead");
+    /* 2026-11-27 比照缺失明細：標題在左、框在右，一個項目一列（CODE → 評論項目 → 評論內容 → 受評人員） */
+    const NM=new Map([[code,"CODE（章節）"],[item,"評論項目"],[cm,"評論內容"],[pp,"受評人員 <span style='color:#c0392b'>*</span>"]]);
+    NM.forEach((t,lb)=>{if(!lb||lb.querySelector(":scope>.afl"))return;[...lb.childNodes].filter(n=>n.nodeType===3&&n.textContent.trim()).forEach(n=>n.remove());
+      const s=document.createElement("span");s.className="afl";s.innerHTML=t;lb.prepend(s);});
+    const ab=q('[data-act="addPersonPos"]');if(ab){ab.textContent="＋ 新增";ab.title="新增一位受評人員";}
+    const s1=sec(1,"評論內容","",'s1'),g1=grid();[code,item,cm].forEach(l=>{if(l)g1.appendChild(l);});s1.appendChild(g1);
+    const s2=sec(2,"受評人員","至少一位",'s2'),g2=grid();if(pp)g2.appendChild(pp);s2.appendChild(g2);
+    const frag=document.createDocumentFragment();frag.append(s1,s2);
+    if(head&&head.nextSibling)box.insertBefore(frag,head.nextSibling);else box.prepend(frag);
+    if(old&&!old.children.length)old.style.display="none";
+  }
+  const run=()=>{document.querySelectorAll("#defList .defbox").forEach(doDef);document.querySelectorAll("#posList .posbox").forEach(doPos);};
+  run();
+  ["defList","posList"].forEach(id=>{const el=document.getElementById(id);if(el&&window.MutationObserver)new MutationObserver(ms=>{if(ms.some(m=>[...m.addedNodes].some(n=>n.nodeType===1&&(n.classList.contains("defbox")||n.classList.contains("posbox")))))setTimeout(run,30);}).observe(el,{childList:true});});
+
+  /* ── 基本資料：檢查報告（PDF） ── */
+  const P1=document.getElementById("stepPanel1");
+  window.AF_REPORTS=window.AF_REPORTS||[];
+  const fmt=n=>{n=+n||0;return n>=1048576?(n/1048576).toFixed(1)+" MB":Math.max(1,Math.round(n/1024))+" KB";};
+  let busy=0;
+  function drawRep(){
+    const w=document.getElementById("afrRep");if(!w)return;
+    const L=window.AF_REPORTS;
+    w.querySelector("ul").innerHTML=L.map((f,i)=>`<li>📄 ${f.url?`<a href="${esc(f.url)}" target="_blank" rel="noopener">${esc(f.name||"報告.pdf")}</a>`:`<span style="flex:1">${esc(f.name||"報告.pdf")}</span>`}<small>${fmt(f.size)}${f.preview?"・預覽不會上傳":""}</small><button type="button" data-rm="${i}" title="移除">✕</button></li>`).join("")+(busy?`<li><small>上傳中…（${busy} 個）</small></li>`:"");
+    w.querySelector("ul").style.display=(L.length||busy)?"":"none";
+  }
+  if(P1&&!document.getElementById("afrRep")){
+    const w=document.createElement("div");w.className="afr-rep";w.id="afrRep";
+    w.innerHTML=`<h4>📎 檢查報告（PDF）<small>檢查員給的報告、Observation 清單等，可上傳多個，單檔 10MB 以內</small></h4><ul></ul><button type="button" class="up">＋ 上傳報告</button><input type="file" accept="application/pdf,.pdf" multiple style="display:none">`;
+    const g=P1.querySelector(".grid.two");(g&&g.parentElement===P1?g:P1.lastElementChild).after(w);
+    const inp=w.querySelector("input");w.querySelector(".up").onclick=()=>inp.click();
+    inp.onchange=async()=>{const files=[...inp.files];inp.value="";
+      for(const f of files){
+        if(!/\.pdf$/i.test(f.name)&&f.type!=="application/pdf"){try{notify(`⚠「${f.name}」不是 PDF`,"err");}catch(e){}continue;}
+        if(f.size>10*1048576){try{notify(`⚠「${f.name}」超過 10MB，請壓縮或拆檔`,"err");}catch(e){}continue;}
+        if(typeof AF_PREVIEW!=="undefined"&&AF_PREVIEW){window.AF_REPORTS.push({name:f.name,size:f.size,type:"application/pdf",preview:true});drawRep();continue;}
+        busy++;drawRep();
+        try{window.AF_REPORTS.push(await uploadPdfToStorage(f));try{notify(`✓「${f.name}」已上傳`,"ok2");}catch(e){}}
+        catch(e){try{notify(`⚠「${f.name}」沒有上傳成功：${e.message||e}（請確認網路後再試）`,"err");}catch(_){}}
+        finally{busy--;drawRep();try{scheduleAutoSave();}catch(e){}}
+      }};
+    w.querySelector("ul").addEventListener("click",e=>{const b=e.target.closest("[data-rm]");if(!b)return;const i=+b.dataset.rm,f=window.AF_REPORTS[i];if(!f)return;
+      if(!confirm(`移除「${f.name}」？`))return;window.AF_REPORTS.splice(i,1);drawRep();try{scheduleAutoSave();}catch(e){}});
+    drawRep();
+  }
+  /* 存草稿／送出時帶上報告；開草稿、修訂時還原 */
+  if(typeof collectPayload==="function"){const _c=collectPayload;collectPayload=function(){const p=_c.apply(this,arguments);try{if(p&&p.basic)p.basic.reports=(window.AF_REPORTS||[]).filter(f=>f.url).map(f=>({name:f.name,url:f.url,type:f.type||"application/pdf",size:f.size||0}));}catch(e){}return p;};}
+  if(typeof applyPayloadToForm==="function"){const _a=applyPayloadToForm;applyPayloadToForm=function(d,opts){const r=_a.apply(this,arguments);try{const L=d&&d.basic&&Array.isArray(d.basic.reports)?d.basic.reports:null;if(L||(opts&&opts.reset)){window.AF_REPORTS=(L||[]).slice();drawRep();}}catch(e){}return r;};}
+  try{const raw=localStorage.getItem(typeof LS_KEY!=="undefined"?LS_KEY:"");if(raw){const d=JSON.parse(raw);if(d&&d.basic&&Array.isArray(d.basic.reports)&&!window.AF_REPORTS.length){window.AF_REPORTS=d.basic.reports.slice();drawRep();}}}catch(e){}
+})();
+</script>
+
+<!-- 2026-11-27 ⑤附件改成「1. 報告上傳（PDF）」「2. 證據上傳（矯正前／後）」，每筆缺失各自上傳（defects[i].reports）；
+     ＋ 改成小按鈕；欄位標題的「（英＋中）」這類補充說明換到下一行；基本資料那個報告區拿掉 -->
+<style id="afxatt-css">
+#afrRep{display:none!important}
+.afl small{display:block;font-weight:400;color:#8195a0;font-size:11.5px;margin-top:1px}
+.afx-sec.s5 .ar{display:grid;grid-template-columns:112px minmax(0,1fr);column-gap:10px;align-items:start;padding:6px 0}
+.afx-sec.s5 .ar+.ar{border-top:1px dashed #e3e9ee}
+.afx-sec.s5 .ar>.afl{padding-top:6px;font-size:12.5px;font-weight:800;color:#4a5d70}
+.afx-sec.s5 .ar .grid.two{display:flex!important;flex-wrap:wrap;gap:10px 24px;margin:0}
+.afx-sec.s5 .photoSec{margin:0}
+.afx-sec.s5 .photoSec .lbl{font-size:12px;font-weight:700;color:#4a5d70;margin-bottom:4px}
+.afx-sec.s5 .photoThumb,.afx-sec.s5 .pdfTile{width:56px!important;height:56px!important}
+.afx-sec.s5 .photoGrid{gap:6px;align-items:center}
+.afx-sec.s5 .photoAddBtn{width:auto!important;height:32px!important;padding:0 12px;font-size:13px!important;font-weight:800;color:#1a4c75!important;border:1.5px solid #b9c6d2!important;border-radius:8px;background:#fff!important}
+.afx-sec.s5 .photoAddBtn:after{content:" 上傳";font-size:12.5px}
+.afx-rp ul{list-style:none;margin:0 0 6px;padding:0;display:flex;flex-direction:column;gap:4px}
+.afx-rp ul:empty{display:none}
+.afx-rp li{display:flex;align-items:center;gap:8px;background:#fff;border:1px solid #dbe3ea;border-radius:7px;padding:5px 9px;font-size:12.5px}
+.afx-rp li a,.afx-rp li span.n{flex:1;min-width:0;color:#1a4c75;font-weight:700;text-decoration:none;overflow-wrap:anywhere}
+.afx-rp li small{color:#6b7c8c}
+.afx-rp li button{border:0;background:none;color:#c0392b;cursor:pointer;font-size:14px}
+.afx-rp .up{border:1.5px solid #b9c6d2;background:#fff;color:#1a4c75;border-radius:8px;padding:5px 12px;font-weight:800;font-size:13px;cursor:pointer;font-family:inherit}
+.afx-rp .hint2{font-size:11.5px;color:#8195a0;margin-left:6px}
+@media(max-width:559px){.afx-sec.s5 .ar{grid-template-columns:1fr;row-gap:4px}.afx-sec.s5 .ar>.afl{padding-top:0}}
+</style>
+<script>
+(function(){
+  const L=document.getElementById("defList");if(!L||typeof addDefectRow!=="function")return;
+  const E=s=>typeof esc==="function"?esc(s):String(s==null?"":s);
+  const fmt=n=>{n=+n||0;return n>=1048576?(n/1048576).toFixed(1)+" MB":Math.max(1,Math.round(n/1024))+" KB";};
+  /* 標題補充說明換行 */
+  function splitAfl(root){(root||document).querySelectorAll("#defList .afl,#posList .afl").forEach(a=>{if(a.dataset.sp||a.children.length)return;a.dataset.sp=1;
+    const m=/^(.+?)\s*([（(][^（(]*[)）])\s*$/.exec(a.textContent.trim());if(m)a.innerHTML=`${E(m[1])}<small>${E(m[2])}</small>`;});}
+  /* 新增／還原時記住這筆的報告 */
+  const _ad=addDefectRow;
+  addDefectRow=function(data){const r=_ad.apply(this,arguments);const bs=L.querySelectorAll(".defbox"),nb=bs[bs.length-1];if(nb&&!nb._reports)nb._reports=((data&&data.reports)||[]).slice();return r;};
+  function draw(box){const w=box.querySelector(".afx-rp");if(!w)return;const R=box._reports||[];
+    w.querySelector("ul").innerHTML=R.map((f,i)=>`<li>📄 ${f.url?`<a href="${E(f.url)}" target="_blank" rel="noopener">${E(f.name||"報告.pdf")}</a>`:`<span class="n">${E(f.name||"報告.pdf")}</span>`}<small>${fmt(f.size)}${f.preview?"・預覽不會上傳":""}</small><button type="button" data-rm="${i}" title="移除">✕</button></li>`).join("")+(box._rpBusy?`<li><small>上傳中…</small></li>`:"");}
+  function s5(box){
+    const s=box.querySelector(".afx-sec.s5");if(!s||s.dataset.att)return;s.dataset.att=1;box._reports=box._reports||[];
+    const h=s.querySelector("h4 small");if(h)h.textContent="報告、相關證據、矯正前／後照片";
+    const photos=[...s.children].find(c=>c.querySelector&&c.querySelector(".photoSec"));
+    const r1=document.createElement("div");r1.className="ar";r1.innerHTML=`<span class="afl">1. 報告上傳<small>PDF，可多個</small></span><div class="afx-rp"><ul></ul><button type="button" class="up">＋ 上傳報告</button><span class="hint2">單檔 10MB 以內</span><input type="file" accept="application/pdf,.pdf" multiple style="display:none"></div>`;
+    const r2=document.createElement("div");r2.className="ar";r2.innerHTML=`<span class="afl">2. 證據上傳<small>矯正前／後，可放照片或 PDF</small></span><div class="ev"></div>`;
+    if(photos)r2.querySelector(".ev").appendChild(photos);
+    s.append(r1,r2);
+    s.querySelectorAll(".photoSec .lbl").forEach(l=>{const c=l.querySelector(".photoCount");const t=/後/.test(l.textContent)?"矯正後":"矯正前";l.textContent=t;if(c)l.appendChild(c);});
+    const inp=r1.querySelector("input");r1.querySelector(".up").onclick=()=>inp.click();
+    inp.onchange=async()=>{const files=[...inp.files];inp.value="";
+      for(const f of files){
+        if(!/\.pdf$/i.test(f.name)&&f.type!=="application/pdf"){try{notify(`⚠「${f.name}」不是 PDF`,"err");}catch(e){}continue;}
+        if(f.size>10*1048576){try{notify(`⚠「${f.name}」超過 10MB，請壓縮或拆檔`,"err");}catch(e){}continue;}
+        if(typeof AF_PREVIEW!=="undefined"&&AF_PREVIEW){box._reports.push({name:f.name,size:f.size,type:"application/pdf",preview:true});draw(box);continue;}
+        box._rpBusy=(box._rpBusy||0)+1;draw(box);
+        try{box._reports.push(await uploadPdfToStorage(f));try{notify(`✓「${f.name}」已上傳`,"ok2");}catch(e){}}
+        catch(e){try{notify(`⚠「${f.name}」沒有上傳成功：${e.message||e}（請確認網路後再試）`,"err");}catch(_){}}
+        finally{box._rpBusy--;draw(box);try{scheduleAutoSave();}catch(e){}}
+      }};
+    r1.querySelector("ul").addEventListener("click",e=>{const b=e.target.closest("[data-rm]");if(!b)return;const i=+b.dataset.rm,f=box._reports[i];if(!f)return;
+      if(!confirm(`移除「${f.name}」？`))return;box._reports.splice(i,1);draw(box);try{scheduleAutoSave();}catch(e){}});
+    draw(box);
+  }
+  const run=()=>{L.querySelectorAll(".defbox").forEach(s5);splitAfl();};
+  run();setTimeout(run,100);
+  ["defList","posList"].forEach(id=>{const el=document.getElementById(id);if(el&&window.MutationObserver)new MutationObserver(ms=>{if(ms.some(m=>m.addedNodes.length))setTimeout(run,80);}).observe(el,{childList:true});});
+  /* 存草稿／送出時帶上每筆的報告 */
+  if(typeof collectPayload==="function"){const _c=collectPayload;collectPayload=function(){const p=_c.apply(this,arguments);try{const bs=[...L.querySelectorAll(".defbox")];(p.defects||[]).forEach((d,i)=>{const R=(bs[i]&&bs[i]._reports)||[];d.reports=R.filter(f=>f.url).map(f=>({name:f.name,url:f.url,type:f.type||"application/pdf",size:f.size||0}));});}catch(e){}return p;};}
+})();
+</script>
+
+<!-- 2026-11-27 缺失明細／正面評論改成「左邊清單、右邊填寫」：左邊列出每一筆（紅綠點、編號、CODE、開頭），點哪筆右邊就顯示那筆；
+     清單由原本的表格列（.afr）產生，展開／存檔下一筆／複製等功能都沿用 -->
+<style id="afxmd-css">
+.afx-md{display:grid;grid-template-columns:230px minmax(0,1fr);gap:12px;align-items:start}
+.afx-md>.afx-nav{position:sticky;top:8px;background:#fff;border:1px solid #dbe3ea;border-radius:10px;overflow:hidden;max-height:calc(100vh - 24px);display:flex;flex-direction:column}
+.afx-nav .nl{overflow:auto;flex:1}
+.afx-nav .ni{display:flex;align-items:flex-start;gap:7px;padding:9px 10px;border-bottom:1px solid #eef2f5;cursor:pointer;font-size:13px;line-height:1.4}
+.afx-nav .ni:hover{background:#f6f9fc}
+.afx-nav .ni.on{background:#e8f0f7;box-shadow:inset 4px 0 0 #1a4c75}
+.afx-nav .ni .d{width:9px;height:9px;border-radius:50%;background:#c0392b;flex:none;margin-top:5px}.afx-nav .ni .d.ok{background:#2e7d4f}
+.afx-nav .ni .no{font-weight:800;color:#1a4c75;flex:none;min-width:16px}
+.afx-nav .ni .tx{min-width:0;flex:1}
+.afx-nav .ni .tx b{font-family:Consolas,monospace;font-size:12.5px;color:#1f2d3a;margin-right:4px}
+.afx-nav .ni .tx span{color:#4a5a66;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.afx-nav .ni .tx i{font-style:normal;color:#a0adb8}
+.afx-nav .add{border:0;border-top:1px solid #dbe3ea;background:#fbfcfd;padding:10px;font-weight:800;color:#1a4c75;cursor:pointer;font-family:inherit;font-size:13px}
+.afx-nav .add:hover{background:#eef4f9}
+.afx-nav .empty{padding:14px 10px;color:#8195a0;font-size:12.5px}
+.afx-md #defList>.afr,.afx-md #posList>.afr{display:none!important}
+.afx-md #defList,.afx-md #posList{border:0!important;background:transparent!important;overflow:visible!important}
+.afx-md #defList .defbox,.afx-md #posList .posbox{border:1px solid #dbe3ea!important;border-radius:10px!important;border-left:4px solid #d97a2b!important}
+.afx-md #posList .posbox{border-left-color:#2e7d4f!important}
+.afx-md [data-afx="close"],.afx-md [data-afxp="close"]{display:none!important}
+.afx-md .afx-cur{font-size:14px;font-weight:800;color:#1a4c75;margin:0 0 8px}
+.afx-md .afx-cur small{font-weight:400;color:#c0392b;margin-left:8px;font-size:12.5px}.afx-md .afx-cur small.ok{color:#2e7d4f}
+.afx-md .dhead .idx{display:none!important}
+.afx-md .dhead .afx-pos{font-size:14px;font-weight:800;color:#1a4c75}
+.afx-md .dhead .afx-pos small{font-weight:400;color:#c0392b;margin-left:8px;font-size:12.5px}.afx-md .dhead .afx-pos small.ok{color:#2e7d4f}
+.afx-md #defList .defbox,.afx-md #posList .posbox{margin-top:0!important}
+.afx-md .afx-none{background:#fff;border:1px dashed #c7d3de;border-radius:10px;padding:30px;text-align:center;color:#8195a0}
+.afx-hidebtn{display:none!important}
+.afx-hint{display:none!important}
+@media(max-width:759px){
+ .afx-md{grid-template-columns:1fr}
+ .afx-md>.afx-nav{position:static;max-height:none}
+ .afx-nav .nl{display:flex;overflow-x:auto;gap:0}
+ .afx-nav .ni{flex:0 0 auto;max-width:200px;border-bottom:0;border-right:1px solid #eef2f5}
+ .afx-nav .ni .tx span{display:none}
+ .afx-nav .ni.on{box-shadow:inset 0 -3px 0 #1a4c75}
+}
+</style>
+<script>
+(function(){
+  const E=s=>typeof esc==="function"?esc(s):String(s==null?"":s);
+  function setup(listId,addBtnId,label,boxCls){
+    const L=document.getElementById(listId);if(!L||L.parentElement.classList.contains("afx-md"))return;
+    const md=document.createElement("div");md.className="afx-md";
+    const nav=document.createElement("div");nav.className="afx-nav";
+    nav.innerHTML=`<div class="nl"></div><button type="button" class="add">＋ 新增${label}</button>`;
+    L.before(md);const right=document.createElement("div");right.style.minWidth="0";md.append(nav,right);
+    const head=document.createElement("div");head.className="afx-cur";right.append(head,L);
+    const ab=document.getElementById(addBtnId);if(ab){ab.classList.add("afx-hidebtn");nav.querySelector(".add").onclick=()=>ab.click();}
+    const rows=()=>[...L.querySelectorAll(":scope>.afr:not(.h)")];
+    function build(){
+      const R=rows(),nl=nav.querySelector(".nl");
+      let cur=-1;
+      nl.innerHTML=R.map((r,i)=>{const on=r.classList.contains("on");if(on)cur=i;const hid=r.style.display==="none"&&!on;
+        const ok=r.querySelector(".dt")&&r.querySelector(".dt").classList.contains("ok");
+        const code=(r.querySelector(".cd")||{}).textContent||"";const fd=r.querySelector(".fd");const tx=fd&&!fd.querySelector(".em")?fd.textContent.trim():"";
+        return `<div class="ni ${on?"on":""}" data-i="${i}" ${hid?'style="display:none"':""}><span class="d ${ok?"ok":""}"></span><span class="no">${i+1}</span><span class="tx">${code&&code!=="—"?`<b>${E(code)}</b>`:'<i>（未填 CODE）</i>'}${tx?`<span>${E(tx)}</span>`:""}</span></div>`;}).join("")||`<div class="empty">還沒有${label}，按下面「＋ 新增${label}」</div>`;
+      /* 右邊標題：第幾筆、還缺幾項 */
+      /* 2026-11-27「缺失 3／5 還缺 N 項」放進右邊框的標題列（取代「缺失 #3」），左右兩邊框頂端才會切齊 */
+      if(cur>=0){const r=R[cur],pg=r.querySelector(".pg"),bx=r.nextElementSibling,dh=bx&&bx.querySelector(".dhead");head.style.display="none";
+        if(dh){let t=dh.querySelector(".afx-pos");if(!t){t=document.createElement("span");t.className="afx-pos";dh.prepend(t);}
+          t.innerHTML=`${label} ${cur+1} / ${R.length}${pg?`<small class="${pg.classList.contains("ok")?"ok":""}">${E(pg.textContent)}</small>`:""}`;}}
+      else{head.style.display=R.length?"":"none";head.innerHTML=R.length?`<div class="afx-none">← 從左邊點一筆開始填寫</div>`:"";}
+      /* 永遠有一筆是打開的 */
+      if(cur<0&&R.length&&!build._opening){build._opening=1;setTimeout(()=>{build._opening=0;const f=rows().find(r=>r.style.display!=="none")||rows()[0];if(f&&!f.classList.contains("on"))f.click();},0);}
+    }
+    nav.querySelector(".nl").addEventListener("click",e=>{const it=e.target.closest(".ni");if(!it)return;const r=rows()[+it.dataset.i];if(r&&!r.classList.contains("on")){r.click();setTimeout(()=>{const t=md.getBoundingClientRect().top;if(t<0||t>innerHeight*0.6)md.scrollIntoView({block:"start",behavior:"smooth"});},40);}});
+    let t=0;const later=()=>{clearTimeout(t);t=setTimeout(build,60);};
+    new MutationObserver(ms=>{if(ms.some(m=>{const n=m.target;return n===L||(n.closest&&n.closest(".afr"))||(m.type==="attributes"&&n.parentElement===L);}))later();}).observe(L,{childList:true,subtree:true,attributes:true,attributeFilter:["class","style"]});
+    build();
+  }
+  setup("defList","btnAddDef","缺失",".defbox");
+  setup("posList","btnAddPos","正面評論",".posbox");
+})();
+</script>
+
+<style id="af-nofocus-css">/* 重點關注由岸上標註，船上填單不顯示（2026-11-27） */.defbox .flag-row:has(.d-ncFocus){display:none!important}</style>
 </body>
 </html>

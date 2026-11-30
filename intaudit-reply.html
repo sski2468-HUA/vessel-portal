@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html lang="zh-Hant">
 <head>
+<script src="ship-busy.js"></script>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>內部檢查改善回報 — FPMC</title>
@@ -755,6 +756,8 @@ body.ia3-dmode #stepPanel3 #bar{padding-bottom:6px}
 .ia3r textarea[data-f="action"]{min-height:64px;height:64px}.ia3r textarea[data-f="evidence"]{min-height:38px!important}
 .ia3r .ph,.ia3r .ph img,.ia3r .phadd{width:64px!important;height:64px!important}.ia3r .phadd{font-size:10.5px}
 @media(min-width:1000px){.ia3r .row{grid-template-columns:minmax(0,1fr) minmax(0,1.2fr)}.ia3r .rl{border-right:1px dashed var(--line);border-bottom:0}}
+/* 2026-11-27 缺失內容太長時：左（缺失）右（填寫）各自捲動，填寫欄位一直看得到，不會整頁一起捲 */
+@media(min-width:1000px){.ia3d.fit .ia3r{overflow:hidden}.ia3d.fit .ia3r .row{min-height:0;grid-template-rows:minmax(0,1fr);overflow:hidden}.ia3d.fit .ia3r .rl,.ia3d.fit .ia3r .rr{overflow:auto;min-height:0;overscroll-behavior:contain}}
 .ia3-pos{display:flex;align-items:center;gap:6px;margin:0 0 8px;font-size:13px;color:var(--ink-2);flex-wrap:wrap}
 .ia3-pos button{border:1.5px solid var(--line-2);background:#fff;border-radius:7px;padding:3px 11px;cursor:pointer;font-weight:800;font-family:inherit}
 .ia3-pos .mb{display:none}
@@ -920,6 +923,9 @@ body.ia3-dmode #stepPanel3 #bar{padding-bottom:6px}
     const top=dd.getBoundingClientRect().top+window.scrollY,sb=$q("#ia3Send"),h=window.innerHeight-(top-window.scrollY)-(sb?sb.offsetHeight:0)-10;
     if(h<260){dd.classList.remove("fit");dd.style.height="";return;}
     dd.classList.add("fit");dd.style.height=h+"px";}
+  /* 2026-11-27 量完再校正：整個頁面（含嵌在平台裡時）不能再出現外層捲軸，只讓欄位自己捲 */
+  function fitFix(){const dd=$q("#ia3d");if(!dd||!dd.classList.contains("fit"))return;const over=document.documentElement.scrollHeight-window.innerHeight;if(over>0){const h=parseInt(dd.style.height)-over-2;if(h>=260)dd.style.height=h+"px";}}
+  const _fitD0=fitD;fitD=function(){_fitD0();fitFix();setTimeout(()=>{_fitD0();fitFix();},180);};
   addEventListener("resize",()=>{if(currentStep===3&&S3.view==="d")fitD();});
   function redrawLeft(){const l=$q("#ia3l");if(!l)return;const st=l.scrollTop,qq=$q("#ia3Q"),had=qq&&document.activeElement===qq,p=had?qq.selectionStart:0;l.innerHTML=leftHtml();l.scrollTop=st;if(had){const n=$q("#ia3Q");n.focus();n.setSelectionRange(p,p);}}
   function redrawRight(){const r=$q("#ia3r");if(!r)return;r.innerHTML=rightHtml();r.scrollTop=0;const d=byUid(S3.cur);if(d)enhance(document.getElementById("def-"+d.uid),d);}
@@ -1028,6 +1034,61 @@ body.ia3-dmode #stepPanel3 #bar{padding-bottom:6px}
   /* 已開著的頁面（例如先打開清單）直接套用 */
   try{if(typeof shipRows!=="undefined"&&shipRows.length&&$q("#shipPage").style.display!=="none")renderShip();}catch(e){}
   try{if(rec&&currentStep===2)renderFlowStep();if(rec&&currentStep===3)renderSysStep();}catch(e){}
+})();
+</script>
+
+<style id="ia3rpt-css">
+/* 改善單清單「👁 瀏覽報告」：右側分割畫面，唯讀（2026-11-27） */
+#ia3Rpt{position:fixed;top:0;right:0;bottom:0;width:min(780px,56vw);background:#f1f4f7;z-index:99999;box-shadow:-8px 0 28px rgba(20,35,50,.28);display:flex;flex-direction:column}
+#ia3Rpt .rh{display:flex;align-items:center;gap:8px;padding:10px 14px;background:#1a4c75;color:#fff;flex-wrap:wrap}#ia3Rpt .rh b{font-size:15px}#ia3Rpt .rh .sp{flex:1}
+#ia3Rpt .rb{flex:1;overflow:auto;padding:14px}
+#ia3Rpt .pp{background:#fff;border-radius:10px;box-shadow:0 2px 10px rgba(0,0,0,.12);padding:22px 24px;font-size:14px;line-height:1.6;color:#15262f}
+#ia3Rpt h1{text-align:center;font-size:18px;margin:0;color:#1a4c75}#ia3Rpt .en{text-align:center;font-size:12px;color:#667;margin:2px 0 12px}
+#ia3Rpt h2{font-size:14.5px;margin:16px 0 6px;padding:3px 8px;background:#1a4c75;color:#fff;border-radius:3px}
+#ia3Rpt table{width:100%;border-collapse:collapse;font-size:13.5px}#ia3Rpt td,#ia3Rpt th{border:1px solid #c3ced5;padding:5px 8px;vertical-align:top;text-align:left}#ia3Rpt th{background:#eef3f7;white-space:nowrap}
+#ia3Rpt .pre{white-space:pre-line}
+#ia3Rpt .t4{position:relative;line-height:0;border:1px solid #c3ced5;border-radius:6px;overflow:hidden}#ia3Rpt .t4 img{width:100%;height:auto;display:block}
+#ia3Rpt .t4 span{position:absolute;transform:translate(-50%,-50%);display:inline-flex;align-items:center;gap:4px;background:rgba(255,255,255,.94);color:#1f2d3a;font-weight:700;font-size:12px;line-height:1.2;padding:2px 7px;border-radius:5px;border:1px solid rgba(31,45,58,.2);white-space:nowrap}
+#ia3Rpt .t4 span:before{content:"";width:6px;height:6px;border-radius:50%;background:var(--c)}#ia3Rpt .t4 span small{font-weight:400;color:#4a5a66}
+#ia3Rpt .phs{display:flex;flex-wrap:wrap;gap:5px;margin-top:5px}#ia3Rpt .phs img{width:84px;height:64px;object-fit:cover;border-radius:4px;border:1px solid #c3ced5;cursor:zoom-in}
+#ia3Rpt .note{font-size:12.5px;color:#7a5200;background:#fff8e6;border:1px dashed #e0b860;border-radius:6px;padding:6px 10px;margin-top:8px}
+@media(max-width:900px){#ia3Rpt{width:100%}#ia3Rpt .pp{padding:14px 12px}}
+@media print{body>*:not(#ia3Rpt){display:none!important}#ia3Rpt{position:static;width:auto;box-shadow:none;background:#fff}#ia3Rpt .rh{display:none}#ia3Rpt .rb{overflow:visible;padding:0}#ia3Rpt .pp{box-shadow:none}}
+</style>
+<script>
+/* ══ 改善單清單：「👁 瀏覽報告」右側分割畫面（唯讀，內容跟「給船上版 Word」一樣：缺失只列 FLOW）══ */
+(function(){
+  const $q=s=>document.querySelector(s);
+  const T4C=r=>/^(船長|大副|輪機長|大管輪)$/.test(r)?"#1a4c75":/督導|檢查人/.test(r)?"#2e7d4f":"#8a97a3";
+  const isPdf=p=>typeof PhotoCloud!=="undefined"&&PhotoCloud.isPdf&&PhotoCloud.isPdf(p);
+  const imgs=L=>(L||[]).filter(p=>!isPdf(p));
+  const phs=L=>imgs(L).length?`<div class="phs">${imgs(L).map(p=>`<img src="${PhotoCloud.src(p)}" onclick="openLightbox(this.src)">`).join("")}</div>`:"";
+  window.ia3Report=async function(id){
+    const it=(typeof shipRows!=="undefined"?shipRows:[]).find(x=>x.r.id===id);if(!it)return;const r=it.r;
+    try{await loadShips();}catch(e){}
+    let v=$q("#ia3Rpt");if(!v){v=document.createElement("div");v.id="ia3Rpt";document.body.appendChild(v);}
+    const flow=(r.defs||[]).filter(d=>d.closeMode==="FLOW"),best=r.best||[],good=(r.goodCrew||[]).filter(c=>c&&(c.name||c.brief));
+    const t4=(r.top4&&imgs(r.top4.photos)[0])||null,tags=(r.top4&&r.top4.tags)||[];
+    v.innerHTML=`<div class="rh"><b>👁 檢查報告</b><span>${esc(dateText(r))}</span><span class="sp"></span>
+        ${flow.length?`<button class="btn" onclick="listWord(${r.id},this)">⬇ Word</button>`:""}<button class="btn" onclick="window.print()">🖨 列印</button><button class="btn" onclick="document.getElementById('ia3Rpt').remove()">✕ 關閉</button></div>
+      <div class="rb"><div class="pp">
+        <h1>內部檢查報告</h1><div class="en">Internal Inspection Report｜給船上版</div>
+        <h2>基本資料</h2><table><tr><th>船名</th><td>${esc(shipLabel(r.ship))}</td><th>檢查日期</th><td>${esc(dateText(r))}</td></tr>
+          <tr><th>檢查種類</th><td>${esc(typeLabels(r))}</td><th>檢查人</th><td>${esc(r.inspector||"")}</td></tr>
+          <tr><th>地點</th><td colspan="3">${esc(r.psn||"")}</td></tr></table>
+        ${t4?`<h2>TOP4 合照</h2><div class="t4"><img src="${PhotoCloud.src(t4)}" alt="TOP4">${tags.map(t=>`<span style="left:${t.x}%;top:${t.y}%;--c:${T4C(t.r)}">${esc(t.r)}<small>${esc(t.n)}</small></span>`).join("")}</div>${r.top4.cap?`<div class="hint" style="margin-top:4px">${esc(r.top4.cap)}</div>`:""}`:""}
+        ${r.overall?`<h2>總體評價</h2><div class="pre">${esc(r.overall)}</div>`:""}
+        ${good.length?`<h2>表現亮眼船員</h2><table>${good.map(c=>`<tr><th style="width:150px">${esc(c.name||"")}${c.rank?`<br><span style="font-weight:400">${esc(c.rank)}</span>`:""}</th><td class="pre">${esc(c.brief||"")}</td></tr>`).join("")}</table>`:""}
+        <h2>優良案例（${best.length} 項）</h2>${best.length?`<table>${best.map((b,i)=>`<tr><th style="width:30px">${i+1}</th><td><b>${esc(b.category||"")}</b>　<span class="hint">${b.target==="ship"?"船上作法（"+esc(b.dept||"全船")+"）":esc(b.people||"")}</span><div class="pre">${esc(b.brief||"")}</div>${phs(b.photos)}</td></tr>`).join("")}</table>`:"<p class='hint'>—</p>"}
+        <h2>FLOW 缺失（${flow.length} 項）</h2>${flow.length?`<table>${flow.map((d,i)=>`<tr><th style="width:30px">${i+1}</th><td><b>${esc(d.category||"")}</b>${d.risk?`　<span class="hint">風險 ${esc(d.risk)}</span>`:""}<div class="pre">${esc(d.finding||"")}</div>${d.regRef?`<div class="hint">法規：${esc(d.regRef)}</div>`:""}${phs(d.photos)}</td></tr>`).join("")}</table>`:"<p class='hint'>這次檢查沒有 FLOW 缺失。</p>"}
+        <div class="note">需要船上改善的內控／系統內結案項目（${it.n} 項），請按清單上的「${it.closed?"查看":"開啟填寫"}」填寫回報。</div>
+      </div></div>`;
+  };
+  /* 清單上加「👁 瀏覽報告」按鈕（接在 Word 前面） */
+  const _rs=window.renderShip;
+  if(typeof _rs==="function"){window.renderShip=renderShip=function(){_rs.apply(this,arguments);
+    document.querySelectorAll('#shipList button[onclick^="listWord("]').forEach(b=>{if(b.previousElementSibling&&b.previousElementSibling.dataset&&b.previousElementSibling.dataset.rpt)return;const id=+(b.getAttribute("onclick").match(/listWord\((\d+)/)||[])[1];if(!id)return;
+      const x=document.createElement("button");x.className="btn";x.dataset.rpt="1";x.textContent="👁 瀏覽報告";x.onclick=()=>ia3Report(id);b.before(x);b.before(document.createTextNode(" "));});};}
 })();
 </script>
 
