@@ -379,7 +379,7 @@ table.eo td.cur,table.eo th.cur{background:#fff8ec}
     <h2 class="pt">📋 檢查紀錄 <span class="hint">本船歷次接受的外部／內部檢查</span></h2>
     <div class="subtabs noprint">
       <button type="button" class="on" data-s="list" onclick="inspSub('list')">📋 檢查紀錄</button>
-      <button type="button" data-s="exec" onclick="inspSub('exec')">📅 內部檢查執行情形一覽表</button>
+      <button type="button" data-s="exec" onclick="inspSub('exec')">📅 檢查執行情形一覽表</button>
     </div>
     <div id="insp-sub-list">
     <div class="flt">
@@ -395,7 +395,7 @@ table.eo td.cur,table.eo th.cur{background:#fff8ec}
     </div>
     <!-- 子頁籤：內部檢查執行情形一覽表 -->
     <div id="insp-sub-exec" style="display:none">
-      <div class="hint" style="margin-bottom:8px">本船內稽、訪船、交叉訪船、隨船、ISPS 的實際執行月份</div>
+      <div class="hint" style="margin-bottom:8px">本船各項檢查的實際執行月份；可選擇顯示內部檢查、外部檢查（滑鼠停在格子上看詳細）</div>
       <div class="flt"><select id="eYear"></select><button class="btn sm noprint" onclick="window.print()">🖨 列印</button></div>
       <div class="chips" id="eSum" style="margin-bottom:10px"></div>
       <div class="tbwrap"><table class="tb eo" id="eTb"></table></div>
@@ -1032,24 +1032,38 @@ function renderPos(){
   $("#pList").innerHTML=rows.map(r=>`<div class="pos"><div><span class="who">${esc(r.person||(r.rank==="公司"?"公司":"本船"))}</span>　<span class="src">${esc(r.rank||"")}</span>${r.item?`　<span class="pill ok">${esc(r.item)}</span>`:""}</div><div class="meta">${esc((pd(r.date)||{}).txt||r.date||"")}　${r.itype&&r.itype!=="—"?`${ioTag(r.itype)}<b style="color:var(--ink)">${esc(r.itype)}</b>`:"—"}</div><div class="c">${esc(r.comment||r.content||"")}</div></div>`).join("")||`<div class="empty">沒有符合條件的正面評價</div>`;
 }
 
-/* ════════ 執行情形一覽表（本船） ════════ */
-const EO_TYPES=[{k:"audit",t:"內稽",it:"INTERNALAUDIT"},{k:"visit",t:"訪船",it:"ONBOARDVISIT"},{k:"cross",t:"交叉訪船",it:"CROSSSHIPVISIT"},{k:"accompany",t:"隨船",it:"ACCOMPANYINGSHIP"},{k:"isps",t:"ISPS",it:"ISPSAUDIT"}];
+/* ════════ 執行情形一覽表（本船） ════════
+   2026-11-30 外部檢查也放進來：船上可勾「內部檢查」「外部檢查」自行選擇要看哪些（記在這台電腦）。 */
+const EO_TYPES=[{k:"audit",t:"內稽",it:"INTERNALAUDIT"},{k:"visit",t:"訪船",it:"ONBOARDVISIT"},{k:"cross",t:"交叉訪船",it:"CROSSSHIPVISIT"},{k:"accompany",t:"隨船",it:"ACCOMPANYINGSHIP"},{k:"isps",t:"ISPS",it:"ISPSAUDIT"},
+  {k:"psc",t:"PSC",ext:1},{k:"sire",t:"SIRE",ext:1},{k:"cdi",t:"CDI",ext:1},{k:"rs",t:"RightShip",ext:1},{k:"flag",t:"FLAG",ext:1},{k:"term",t:"Terminal",ext:1},{k:"oext",t:"其他外部",ext:1}];
 const normIt=t=>String(t||"").toUpperCase().replace(/[^A-Z0-9]/g,"");
+const EO_SHOW={int:true,ext:false};try{const s=JSON.parse(localStorage.getItem("ship_eo_show")||"null");if(s){EO_SHOW.int=s.int!==false;EO_SHOW.ext=!!s.ext;}}catch(e){}
+function eoToggle(g){EO_SHOW[g]=!EO_SHOW[g];if(!EO_SHOW.int&&!EO_SHOW.ext)EO_SHOW[g==="int"?"ext":"int"]=true;try{localStorage.setItem("ship_eo_show",JSON.stringify(EO_SHOW));}catch(e){}renderExec();}
+function eoExtKey(it){const n=normIt(it),s=String(it||"");
+  if(/^PSC/.test(n))return "psc";if(/^SIRE/.test(n))return "sire";if(/^CDI/.test(n))return "cdi";if(/^RIGHTSHIP/.test(n))return "rs";if(/^FLAG/.test(n))return "flag";if(/^TERMINAL/.test(n))return "term";
+  if(/MCC|P&I|租家|CHARTER|LRIT|IHM|船級|CLASS/i.test(s))return "oext";return null;}
 function eoEvents(){
-  const map={ISPSINTERNALAUDIT:"isps"};EO_TYPES.forEach(t=>map[t.it]=t.k);
-  return D.insp.map(r=>{const k=map[normIt(r.itype)]||(/交叉訪船/.test(r.itype||"")?"cross":undefined);const d=pd(r.date);if(!k||!d)return null;return Object.assign({k,insp:r.inspector||"",loc:r.loc||"",range:dateRange(r)},d);}).filter(Boolean);
+  const map={ISPSINTERNALAUDIT:"isps"};EO_TYPES.forEach(t=>{if(t.it)map[t.it]=t.k;});
+  return D.insp.map(r=>{let k=map[normIt(r.itype)]||(/交叉訪船/.test(r.itype||"")?"cross":undefined);if(!k)k=eoExtKey(r.itype);const d=pd(r.date);if(!k||!d)return null;
+    const ext=!!(EO_TYPES.find(t=>t.k===k)||{}).ext;
+    return Object.assign({k,ext,src:r.itype||"",nd:+r.ndef||0,insp:r.inspector||"",loc:r.loc||"",range:dateRange(r)},d);}).filter(Boolean);
 }
 function renderExec(){
   const ev=eoEvents(),y=+($("#eYear").value||new Date().getFullYear());
-  const es=ev.filter(e=>e.y===y).sort((a,b)=>a.iso.localeCompare(b.iso));
-  const tl=k=>EO_TYPES.find(t=>t.k===k).t;
+  const es=ev.filter(e=>e.y===y&&(e.ext?EO_SHOW.ext:EO_SHOW.int)).sort((a,b)=>a.iso.localeCompare(b.iso));
+  const tl=k=>EO_TYPES.find(t=>t.k===k).t,lab=e=>e.k==="oext"?String(e.src).replace(/^the\s+/i,"").replace(/\s+group$/i,""):({rs:"RS",term:"Term",cross:"交叉"}[e.k]||tl(e.k));
   const now=new Date(),curM=now.getFullYear()===y?now.getMonth()+1:0;
   const lastIA=ev.filter(e=>e.k==="audit").map(e=>e.iso).sort().pop();
-  const hasIA=es.some(e=>e.k==="audit");
-  $("#eSum").innerHTML=`<span class="chip">${y} 年度</span>`+EO_TYPES.map(t=>`<span class="chip">${t.t} <b>${es.filter(e=>e.k===t.k).length}</b> 次</span>`).join("")+`<span class="chip">最近一次內稽 <b>${lastIA?lastIA.replace(/-/g,"/"):"—"}</b></span>`+(hasIA?"":`<span class="chip" style="border-color:var(--bad);color:var(--bad)">本年度尚未內稽</span>`);
+  const hasIA=ev.some(e=>e.y===y&&e.k==="audit");
+  /* 顯示選擇 */
+  let sw=document.getElementById("eShow");if(!sw){sw=document.createElement("span");sw.id="eShow";sw.className="eshow noprint";const fl=$("#eYear").parentElement;fl.insertBefore(sw,$("#eYear").nextSibling);}
+  sw.innerHTML=`<span class="hint">顯示：</span><button type="button" class="${EO_SHOW.int?"on":""}" onclick="eoToggle('int')">${EO_SHOW.int?"✓ ":""}內部檢查</button><button type="button" class="${EO_SHOW.ext?"on":""}" onclick="eoToggle('ext')">${EO_SHOW.ext?"✓ ":""}外部檢查</button>`;
+  const T=EO_TYPES.filter(t=>t.ext?EO_SHOW.ext:EO_SHOW.int).filter(t=>t.k!=="oext"||es.some(e=>e.k==="oext"));
+  $("#eSum").innerHTML=`<span class="chip">${y} 年度</span>`+T.map(t=>`<span class="chip">${t.t} <b>${es.filter(e=>e.k===t.k).length}</b> 次</span>`).join("")+(EO_SHOW.int?`<span class="chip">最近一次內稽 <b>${lastIA?lastIA.replace(/-/g,"/"):"—"}</b></span>`+(hasIA?"":`<span class="chip" style="border-color:var(--bad);color:var(--bad)">本年度尚未內稽</span>`):"");
+  const tip=e=>`${e.ext?e.src:tl(e.k)}｜${e.iso}｜${e.ext?(e.nd?"缺失 "+e.nd+" 項":"零缺失"):e.insp}${e.loc?"｜"+e.loc:""}`;
   $("#eTb").innerHTML=`<thead><tr>${Array.from({length:12},(_,i)=>`<th class="${i+1===curM?"cur":""}">${i+1}月</th>`).join("")}</tr></thead><tbody><tr>`+
-    Array.from({length:12},(_,i)=>`<td class="${i+1===curM?"cur":""}">${es.filter(e=>e.m===i+1).map(e=>`<span class="eoe ${e.k}" title="${esc(tl(e.k)+"｜"+e.iso+"｜"+e.insp)}"><b>${tl(e.k)}</b><br>${e.m}/${e.d}</span>`).join("")}</td>`).join("")+`</tr></tbody>`;
-  $("#eList").innerHTML=es.length?`<table class="tb"><thead><tr><th>日期</th><th>類別</th><th>檢查人</th><th>地點</th></tr></thead><tbody>${es.map(e=>`<tr><td class="d">${e.range}</td><td><span class="eoe ${e.k}" style="display:inline-block;padding:1px 8px">${tl(e.k)}</span></td><td>${esc(e.insp||"—")}</td><td>${esc(e.loc)}</td></tr>`).join("")}</tbody></table>`:`<div class="hint">${y} 年度目前沒有內稽／訪船／隨船／ISPS 紀錄。</div>`;
+    Array.from({length:12},(_,i)=>`<td class="${i+1===curM?"cur":""}">${es.filter(e=>e.m===i+1).map(e=>`<span class="eoe ${e.k}${e.ext?" ext":""}" title="${esc(tip(e))}"><b>${esc(lab(e))}</b><br>${e.m}/${e.d}${e.ext&&e.nd?'<i class="eo-dot"></i>':""}</span>`).join("")}</td>`).join("")+`</tr></tbody>`;
+  $("#eList").innerHTML=es.length?`<table class="tb"><thead><tr><th>日期</th><th>類別</th><th>檢查人／缺失</th><th>地點</th></tr></thead><tbody>${es.map(e=>`<tr><td class="d">${e.range}</td><td><span class="eoe ${e.k}" style="display:inline-block;padding:1px 8px">${esc(e.ext?e.src:tl(e.k))}</span></td><td>${e.ext?(e.nd?`<b style="color:var(--bad)">缺失 ${e.nd} 項</b>`:'<span style="color:#2e7d4f">零缺失</span>'):esc(e.insp||"—")}</td><td>${esc(e.loc)}</td></tr>`).join("")}</tbody></table>`:`<div class="hint">${y} 年度目前沒有符合的檢查紀錄。</div>`;
 }
 
 /* ════════ 船隊通報單 ════════ */
@@ -1996,4 +2010,13 @@ details.rb2 .rb-s{font-size:12.5px;color:#8d4a43;margin-top:4px}
 details.rb2 .rb-x{margin-top:6px;background:#fff;border:1px solid #efc2bc;border-radius:6px;padding:8px 10px;font-size:13px;line-height:1.7;color:#4a1a14}
 details.fn2{display:block}
 details.fn2[open]>summary{margin-bottom:6px}
+</style>
+
+<style id="eo-ext-css">/* 2026-11-30 執行情形一覽表：外部檢查 */
+.eshow{display:inline-flex;align-items:center;gap:6px;margin-left:6px}
+.eshow button{border:1.5px solid #c3ced5;background:#fff;border-radius:999px;padding:4px 12px;font-size:13px;font-weight:700;cursor:pointer;font-family:inherit;color:#33475b}
+.eshow button.on{background:#1a4c75;border-color:#1a4c75;color:#fff}
+.eoe.psc{background:#e3f1f3;color:#1e7f8c}.eoe.sire{background:#f1eaf8;color:#7b4fa3}.eoe.cdi{background:#faf3df;color:#8a5f00}.eoe.rs{background:#fbeae7;color:#c0392b}.eoe.flag{background:#e7f0fa;color:#2e6db4}.eoe.term{background:#eef4e7;color:#5b7c3f}.eoe.oext{background:#eef2f4;color:#52656f}
+.eoe.ext{border-left:3px solid currentColor;position:relative}
+.eoe .eo-dot{position:absolute;top:4px;right:4px;width:6px;height:6px;border-radius:50%;background:#c0392b}
 </style>
