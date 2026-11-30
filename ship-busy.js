@@ -1,8 +1,8 @@
 /* ════ 跳轉中／儲存中 提示（2026-11-30）════
    點了之後要等一下的動作，畫面中間跳出「‧‧‧ 跳轉中 🚢 ‧‧‧」，避免以為沒反應。自動偵測三種情況：
-   ① 點擊後，畫面上的 iframe（右邊分割、嵌入頁面）開始載入 → 「跳轉中」，載完收起
-   ② 點擊後送出的雲端寫入（POST／PATCH／DELETE）超過 0.4 秒 → 「儲存中」
-   ③ 點擊後讀取雲端資料超過 0.6 秒 → 「載入中」
+   ① 點擊後，畫面上的 iframe（右邊分割、嵌入頁面）載入超過 0.8 秒 → 「跳轉中」，載完收起
+   ② 點擊後送出的雲端寫入（POST／PATCH／DELETE）超過 0.8 秒 → 「儲存中」
+   ③ 點擊後讀取雲端資料超過 1 秒 → 「載入中」
    背景自動同步（不是使用者剛點的）不會跳出來。其他程式也可以直接用 ShipBusy.show("文字")／ShipBusy.hide()。
    主系統、內部檢查登錄、船舶平台共用同一份（兩個 repo 各放一份，內容要一致）。 */
 (function(){
@@ -31,30 +31,47 @@
     const d=`<span class="sb-dots">${"<i></i>".repeat(6)}</span>`;
     el.innerHTML=`<div class="sb-card"><div class="sb-row">${d}<span class="sb-t">跳轉中</span>${SHIP}${d.replace("sb-dots","sb-dots r")}</div><div class="sb-sub"></div></div>`;
     root.appendChild(el);return el;}
-  function show(msg,sub){const e=ensure();if(!e)return;clearTimeout(hideT);e.classList.remove("ok");e.querySelector(".sb-t").textContent=msg||"跳轉中";e.querySelector(".sb-sub").textContent=sub||"請稍候";e.classList.add("on");
+  /* 2026-11-30 防閃爍：① 很快完成的動作（<0.8 秒）完全不跳；② 一旦跳出至少停 0.6 秒；③ 收起前等 0.3 秒，接連的動作不會一開一關 */
+  const DELAY_NAV=800,DELAY_READ=1000,DELAY_SAVE=800,MIN_ON=600,GRACE=300;
+  let shownAt=0,graceT=null;
+  const isOn=()=>!!(el&&el.classList.contains("on"));
+  function show(msg,sub){const e=ensure();if(!e)return;clearTimeout(hideT);clearTimeout(graceT);graceT=null;e.classList.remove("ok");e.querySelector(".sb-t").textContent=msg||"跳轉中";e.querySelector(".sb-sub").textContent=sub||"請稍候";if(!isOn())shownAt=Date.now();e.classList.add("on");
     hideT=setTimeout(hide,25000);} // 最多 25 秒，避免卡住
-  function hide(){clearTimeout(showT);clearTimeout(hideT);showT=null;if(el)el.classList.remove("on","ok");}
+  function hide(){clearTimeout(showT);clearTimeout(hideT);clearTimeout(graceT);showT=null;graceT=null;if(el)el.classList.remove("on","ok");}
+  /* 柔性收起：至少顯示 MIN_ON，再多等 GRACE，期間有新動作就不收 */
+  function softHide(){clearTimeout(showT);showT=null;if(!isOn())return;clearTimeout(graceT);
+    const wait=Math.max(GRACE,MIN_ON-(Date.now()-shownAt));graceT=setTimeout(()=>{graceT=null;if(!cnt&&!(el&&el.classList.contains("ok")))hide();},wait);}
   /* 2026-11-30 完成狀態：綠色 ✓，1.8 秒後自動收起 */
   function ok(msg,sub){show(msg||"已完整儲存",sub||"");if(!el)return;el.classList.add("ok");clearTimeout(hideT);hideT=setTimeout(hide,1800);}
+  /* 很快就存好的：不蓋住畫面，只在下方小小提示一下 */
+  let tEl=null,tT=null;
+  function toast(msg){const root=document.body||document.documentElement;if(!root)return;
+    if(!tEl){tEl=document.createElement("div");tEl.id="shipBusyToast";tEl.setAttribute("role","status");
+      tEl.style.cssText="position:fixed;left:50%;bottom:22px;transform:translateX(-50%);z-index:2147483000;background:#2e7d4f;color:#fff;font:700 13px/1.2 'Microsoft JhengHei','PingFang TC',sans-serif;padding:8px 16px;border-radius:999px;box-shadow:0 6px 18px rgba(20,40,60,.22);pointer-events:none;opacity:0;transition:opacity .2s";root.appendChild(tEl);}
+    tEl.textContent="✓ "+(msg||"已完整儲存");tEl.style.opacity="1";clearTimeout(tT);tT=setTimeout(()=>{tEl.style.opacity="0";},1500);}
   /* 延遲顯示：很快就完成的動作不閃一下 */
-  function later(msg,ms){cnt++;if(!showT&&!(el&&el.classList.contains("on")))showT=setTimeout(()=>{showT=null;if(cnt>0)show(msg);},ms);}
-  function done(){cnt=Math.max(0,cnt-1);if(!cnt&&!(el&&el.classList.contains("ok")))hide();}
+  function later(msg,ms){cnt++;clearTimeout(graceT);graceT=null;if(!showT&&!isOn())showT=setTimeout(()=>{showT=null;if(cnt>0)show(msg);},ms);}
+  function done(){cnt=Math.max(0,cnt-1);if(cnt)return;if(SV&&SV.vis)return;if(isOn())softHide();else{clearTimeout(showT);showT=null;}}
   /* ════ 2026-11-30 按了「儲存／送出」類按鈕：真的開始存（本機存檔或雲端寫入）才跳「儲存中」，
      全部寫完顯示「✓ 已完整儲存」；寫入失敗或其實沒有存（驗證沒過、只是打開視窗）就直接收起。
      主系統另外註冊 ShipBusy.flusher（把待上傳的資料立刻推到雲端），等它完成才算「完整儲存」。 ════ */
   let SV=null;
   const SAVE_RE=/儲存|存檔|送出|存入|提交|Save|Submit/i,NOT_RE=/取消|另存|儲存此篩選|不儲存|不存|離開/;
-  function svStart(){if(!SV||SV.shown)return;SV.shown=true;clearTimeout(showT);showT=null;show("儲存中","資料存檔中，請稍候");}
+  /* 開始存：先不跳，超過 DELAY_SAVE 還沒存完才跳「儲存中」 */
+  function svStart(){const c=SV;if(!c||c.shown)return;c.shown=true;
+    c.vt=setTimeout(()=>{if(SV===c&&!c.fin){c.vis=true;clearTimeout(showT);showT=null;show("儲存中","資料存檔中，請稍候");}},DELAY_SAVE);}
+  function svEnd(c,good){c.fin=true;clearTimeout(c.vt);if(SV===c)SV=null;
+    if(!good){if(c.vis)hide();return;}
+    if(c.vis)ok("已完整儲存","資料已存好，雲端已同步");else toast("已完整儲存");}
   async function svCheck(){const c=SV;if(!c||c.pend>0||c.checking)return;c.checking=true;
     await new Promise(r=>setTimeout(r,350)); // 等一下看還有沒有接著的寫入
     if(SV!==c||c.pend>0){c.checking=false;return;}
-    if(c.fail){SV=null;hide();return;}
+    if(c.fail){svEnd(c,false);return;}
     if(!c.shown){SV=null;return;}
-    try{if(c.local&&typeof window.ShipBusy.flusher==="function")await window.ShipBusy.flusher();}catch(e){SV=null;hide();return;}
+    try{if(c.local&&typeof window.ShipBusy.flusher==="function")await window.ShipBusy.flusher();}catch(e){svEnd(c,false);return;}
     if(SV!==c){return;}
-    if(c.fail){SV=null;hide();return;}
-    const wait=Math.max(0,700-(Date.now()-c.t));if(wait)await new Promise(r=>setTimeout(r,wait));
-    SV=null;ok("已完整儲存","資料已存好，雲端已同步");}
+    if(c.fail){svEnd(c,false);return;}
+    svEnd(c,true);}
   function saveClick(e){const b=e.target&&e.target.closest?e.target.closest("button,[role=button],input[type=button],input[type=submit],a.btn"):null;if(!b)return;
     const t=(b.textContent||b.value||"").replace(/\s+/g,"");if(!t||!SAVE_RE.test(t)||NOT_RE.test(t))return;
     SV={t:Date.now(),pend:0,shown:false,local:false,fail:false};const me=SV;
@@ -64,7 +81,7 @@
     async wrap(p,msg){show(msg);try{return await p;}finally{hide();}},
     /* 主系統的本機存檔（App.saveAll）呼叫這個，讓上面判斷「有存」 */
     touch(){if(SV&&Date.now()-SV.t<4000){SV.local=true;svStart();svCheck();}}};
-  const recent=()=>Date.now()-lastClick<2500;
+  const recent=()=>Date.now()-lastClick<1500;
   document.addEventListener("pointerdown",()=>{lastClick=Date.now();},true);
   document.addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===" ")lastClick=Date.now();},true);
   /* ② ③ 雲端讀寫 */
@@ -76,13 +93,13 @@
       p.then(res=>{if(res&&res.ok===false)c.fail=true;c.pend--;svCheck();},()=>{c.fail=true;c.pend--;svCheck();});
       return p;}
     if(!recent())return of.apply(this,arguments);
-    later(w?"儲存中":"載入中",w?400:600);
+    later(w?"儲存中":"載入中",w?DELAY_SAVE:DELAY_READ);
     const p=of.apply(this,arguments);p.then(done,done);return p;};
   /* ① iframe 開始載入 */
   function watchFrame(f){if(!recent())return;
     setTimeout(()=>{if(!f.isConnected||f.offsetWidth<120||f.offsetHeight<80)return; // 列印、背景用的小 iframe 不算
       let fin=false;const end=()=>{if(fin)return;fin=true;f.removeEventListener("load",end);done();};
-      f.addEventListener("load",end);later("跳轉中",250);setTimeout(end,20000);},30);}
+      f.addEventListener("load",end);later("跳轉中",DELAY_NAV);setTimeout(end,20000);},30);}
   new MutationObserver(ms=>ms.forEach(m=>{
     if(m.type==="attributes"&&m.target.tagName==="IFRAME"&&m.target.getAttribute("src"))watchFrame(m.target);
     else if(m.type==="childList")m.addedNodes.forEach(n=>{if(n.nodeType!==1)return;(n.tagName==="IFRAME"?[n]:n.querySelectorAll?[...n.querySelectorAll("iframe[src]")]:[]).forEach(f=>{if(f.getAttribute("src"))watchFrame(f);});});
