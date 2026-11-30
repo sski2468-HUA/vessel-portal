@@ -363,14 +363,14 @@ table.eo td.cur,table.eo th.cur{background:#fff8ec}
     </div>
     <h2 class="pt" style="margin-top:22px">📌 待辦事項 <span class="hint" id="homeTodoSub">公司發給本船、需要處理的事項</span></h2>
     <div class="todolist" id="homeEntries"><div class="loading">載入中…</div></div>
-    <div class="flownote" style="margin:22px 0 0">
-      <b>⚠ 請注意：在本平台填報，不能取代公司 FLOW 系統</b>
+    <details class="flownote fn2" style="margin:22px 0 0">
+      <summary><b>⚠ 請注意：在本平台填報，不能取代公司 FLOW 系統</b><span class="rb-more">詳細 ▾</span></summary>
       <div>以下項目除了在本平台填報外，<b>一樣要填報公司 FLOW 系統的 DMP-FM01</b>：</div>
       <ul>
         <li>外部檢查（SIRE、CDI、PSC、RightShip、FLAG、BVIQ、Terminal、第三方檢查）、內部檢查（訪船、內稽、隨船、交叉訪船）中<b>指定填入 FLOW 的項目</b></li>
         <li>及其他異常項目<b>依 DMP 規定執行</b></li>
       </ul>
-    </div>
+    </details>
   </section>
 
 
@@ -1159,13 +1159,14 @@ function riskBannerHtml(code){
   const rk=RISK&&RISK.ships&&RISK.ships[code];
   if(!rk||rk.tmou!=="HRS")return "";
   const win=rk.winFrom||rk.winTo?`；檢查窗口 ${esc(rk.winFrom||"")} ～ ${esc(rk.winTo||"")}${rk.prio?`（${esc(rk.prio==="無優先級"?"No Priority":rk.prio)}）`:""}`:"";
-  return `<div class="riskban" role="alert"><div class="rb-t">⚠ 注意！本輪目前列為 Tokyo MOU 高風險船（HRS, High Risk Ship）</div>
-    <div class="rb-d">在 Tokyo MOU 區域港口被 PSC 檢查的機率較高${win}。請各部門落實日常保養，文件、證書與演練紀錄隨時備檢。</div>
+  /* 2026-11-30 高風險船提醒：預設只顯示一行，按「詳細」往下展開說明 */
+  const winS=rk.winFrom||rk.winTo?`・檢查窗口 ${esc(rk.winFrom||"")} ～ ${esc(rk.winTo||"")}${rk.prio?`（${esc(rk.prio==="無優先級"?"No Priority":rk.prio)}）`:""}`:"";
+  return `<details class="riskban rb2" role="alert"><summary><span class="rb-t">⚠ 注意！本輪目前列為 Tokyo MOU 高風險船（HRS）${winS}</span><span class="rb-more">詳細 ▾</span></summary>
+    <div class="rb-body"><div class="rb-d">在 Tokyo MOU 區域港口被 PSC 檢查的機率較高${win}。請各部門落實日常保養，文件、證書與演練紀錄隨時備檢。</div>
     <div class="rb-s">公司依 Tokyo MOU APCIS 查詢結果更新${rk.checked?`，查詢日期：${esc(rk.checked)}`:""}</div>
-    <details class="rb-i"><summary title="點一下看說明">ⓘ 什麼是高風險船、檢查窗口？</summary>
-      <div>高風險船（HRS）在 Tokyo MOU 區域每 <b>2～4 個月</b>就會排入下一次 PSC 檢查（標準風險 5～8 個月、低風險 9～18 個月），這段期間就是「檢查窗口」。<br>
+    <div class="rb-x"><b>什麼是高風險船、檢查窗口？</b><br>高風險船（HRS）在 Tokyo MOU 區域每 <b>2～4 個月</b>就會排入下一次 PSC 檢查（標準風險 5～8 個月、低風險 9～18 個月），這段期間就是「檢查窗口」。<br>
       <b>No Priority</b>：還沒到窗口期；<b>Priority II</b>：已進入窗口期，隨時可能被登輪檢查；<b>Priority I</b>：已超過窗口期，下一個港口幾乎一定會被檢查。<br>
-      被檢舉、發生事故等情況，不論優先級都可能直接被檢查。</div></details></div>`;
+      被檢舉、發生事故等情況，不論優先級都可能直接被檢查。</div></div></details>`;
 }
 const NTF_TARGET="船舶檢查填報平台－緊急通報名單";
 async function loadNtf(){
@@ -1982,3 +1983,17 @@ header h1 .ic{width:22px;height:22px;margin-right:6px;vertical-align:-.2em}
 <script>(function(){/* 若停在優良作法頁（例：舊連結 tab=bp），改回本船正面評價 */
   function fix(){var bp=document.getElementById("p-bp"),pos=document.getElementById("p-pos");if(bp&&pos&&bp.classList.contains("on")){var b=document.querySelector('[data-p="pos"]');if(b)b.click();}}
   setTimeout(fix,800);})();</script>
+
+<style id="home-collapse-css">/* 2026-11-30 首頁提醒預設一行，點開看詳細 */
+details.rb2{display:block;padding:8px 14px}
+details.rb2>summary,details.fn2>summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+details.rb2>summary::-webkit-details-marker,details.fn2>summary::-webkit-details-marker{display:none}
+details.rb2 .rb-t{font-size:15px;font-weight:800;color:#b3261e;flex:1;min-width:0}
+.rb-more{margin-left:auto;font-size:12.5px;font-weight:700;color:#8d4a43;white-space:nowrap;border:1px solid #e8b4ad;border-radius:999px;padding:1px 10px;background:#fff}
+details[open]>summary .rb-more{font-size:0}details[open]>summary .rb-more::after{content:"收起 ▴";font-size:12.5px}
+details.rb2 .rb-body{margin-top:6px;font-size:14px;line-height:1.6}
+details.rb2 .rb-s{font-size:12.5px;color:#8d4a43;margin-top:4px}
+details.rb2 .rb-x{margin-top:6px;background:#fff;border:1px solid #efc2bc;border-radius:6px;padding:8px 10px;font-size:13px;line-height:1.7;color:#4a1a14}
+details.fn2{display:block}
+details.fn2[open]>summary{margin-bottom:6px}
+</style>
