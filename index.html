@@ -1976,3 +1976,9 @@ header h1 .ic{width:22px;height:22px;margin-right:6px;vertical-align:-.2em}
 
 </body>
 </html>
+<style id="bp-off-css">/* 2026-11-30 使用者：「船隊優良作法」先取消、之後重新規劃 → 正面評價的子分頁切換和優良作法頁都不顯示（程式保留，刪掉這段即恢復） */
+.posseg,#p-bp,[data-p="bp"]{display:none!important}
+</style>
+<script>(function(){/* 若停在優良作法頁（例：舊連結 tab=bp），改回本船正面評價 */
+  function fix(){var bp=document.getElementById("p-bp"),pos=document.getElementById("p-pos");if(bp&&pos&&bp.classList.contains("on")){var b=document.querySelector('[data-p="pos"]');if(b)b.click();}}
+  setTimeout(fix,800);})();</script>
