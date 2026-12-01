@@ -653,7 +653,9 @@ async function loadAll(code){
     // 緊急通報名單：開站就算好「有沒有更新沒列印」，頁籤／首頁卡片／跑馬燈才能提示
     loadNtf().then(()=>ntfBadge()).catch(()=>{}),
     // 參考文件下載：清單＋本船下載過的版本（頁籤／首頁卡片／跑馬燈的「有新版」提示）
-    loadRef(code).then(()=>refBadge()).catch(()=>{})
+    loadRef(code).then(()=>refBadge()).catch(()=>{}),
+    // 2026-12-01 Follow Up 追蹤（主系統海技維護 app_db fu_open）：本船追蹤中的項目數，首頁待辦／跑馬燈提示補傳證據
+    getKey("fu_open").then(p=>{D.fu=((p&&p.ships&&p.ships[code])||[]);}).catch(()=>{D.fu=[];})
   ];
   await Promise.all(tasks.map(p=>p.catch(e=>console.warn(e))));
 }
@@ -708,6 +710,7 @@ function renderMarquee(){
     campOverdue().length?`⏰ 分享缺失自查：${campOverdue().length} 項發佈超過 1 個月仍未送出，請儘速填寫`:"",
     openCamps?`🔍 分享缺失自查：${openCamps} 項尚未送出`:"",
     trk?`⚠ 分享缺失自查：${trk} 項需追蹤未結案`:"",
+    (D.fu||[]).filter(x=>x.status!=="closed").length?`🔖 Follow Up 追蹤：${(D.fu||[]).filter(x=>x.status!=="closed").length} 項追蹤中，改善有進度請補傳證據`:"",
     ntfNeedsPrint()?"🔔 緊急通報名單已更新，請重新列印":"",
     refPending().filter(d=>d.marquee!==false).length?`📋 其他資訊：${refPending().filter(d=>d.marquee!==false).map(d=>d.title).join("、")}`:"" /* 「顯示在跑馬燈」沒勾的（例：LISCR 彙整）只靠紅點提醒 */
   ].filter(Boolean);
@@ -741,6 +744,10 @@ function renderHome(){
     {ic:"⚠️",t:"分享缺失自查・需追蹤結案",has:trk>0,
      st:trk?`${trk} 項未結案`:"✓ 沒有未結案項目",
      d:"答「有，需處理／未完成」的項目，改善完成後請回到該自查勾「已完成改善（結案）」再送出一次。",go:"camp",b:"前往結案"},
+    {ic:"🔖",t:"Follow Up 追蹤・補傳證據",has:(D.fu||[]).filter(x=>x.status!=="closed").length>0,
+     st:(D.fu||[]).filter(x=>x.status!=="closed").length?`${(D.fu||[]).filter(x=>x.status!=="closed").length} 項追蹤中`:"✓ 目前沒有追蹤中的項目",
+     d:"海技組列為 Follow Up 追蹤的缺失（例如等待備品、待修）。改善有進度時，請寫說明並上傳照片或 PDF 證據。",
+     href:`${base}submit-followup.html?ship=${encodeURIComponent(D.ship)}`,b:"前往補傳"},
     {ic:"📋",t:"其他資訊",has:refN>0,
      st:refN?`${refN} 份新的／有更新，請下載或閱讀`:(refVisible().length?"✓ 都已下載／閱讀":"目前沒有文件"),
      d:"公司分享給船隊的文件與訊息（例如 IMO SOPEP 聯絡清單、LISCR Marine Advisory、檢查要求）。",go:"refinfo",b:"前往查閱"},
@@ -1727,7 +1734,7 @@ header h1 .ic{width:22px;height:22px;margin-right:6px;vertical-align:-.2em}
 <script>
 (function(){
   const main=document.querySelector("main");if(!main||typeof go!=="function"||typeof RENDER==="undefined")return;
-  const PAGES={"intaudit-reply.html":["🛠 內部檢查改善單","ia"]}; /* 2026-11-27 線上填單改回「線上填單紀錄」頁右邊分割（PSplit），不走整頁內嵌 */ /* 2026-11-27 分享缺失自查、專案自查恢復原本的跳轉（開新視窗），不內嵌 */
+  const PAGES={"intaudit-reply.html":["🛠 內部檢查改善單","ia"],"submit-followup.html":["🔖 Follow Up 補傳證據","home"]}; /* 2026-11-27 線上填單改回「線上填單紀錄」頁右邊分割（PSplit），不走整頁內嵌 */ /* 2026-11-27 分享缺失自查、專案自查恢復原本的跳轉（開新視窗），不內嵌 */
   const HINT={"intaudit-reply.html":"本船歷次內部檢查改善單，填寫改善回報","submit-airform.html":"外部檢查結束後填寫檢查結果與缺失","submit-selfcheck-share.html":"依公司分享的缺失做自查並回報","submit-selfcheck.html":"專案自查任務"};
   let loads=0;
   const sec=document.createElement("section");sec.className="page";sec.id="p-emb";
