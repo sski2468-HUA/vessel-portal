@@ -31,6 +31,25 @@
     const d=`<span class="sb-dots">${"<i></i>".repeat(6)}</span>`;
     el.innerHTML=`<div class="sb-card"><div class="sb-row">${d}<span class="sb-t">跳轉中</span>${SHIP}${d.replace("sb-dots","sb-dots r")}</div><div class="sb-sub"></div></div>`;
     root.appendChild(el);return el;}
+  /* ════ 2026-11-30 統一：各頁原本「⏳」的等待視窗（載入最新資料、與雲端同步、轉單中、存檔中…）自動換成同一艘 FPMC 船＋點點動畫 ════ */
+  const INL_CSS=`.sb-inl{display:flex;align-items:center;justify-content:center;gap:8px;margin:0 auto 10px}
+.sb-inl .sb-dots{display:inline-flex;gap:5px}.sb-inl .sb-dots i{width:5px;height:5px;border-radius:50%;background:#d97a2b;opacity:.25;animation:sbDot2 1.2s infinite}
+.sb-inl .sb-dots i:nth-child(2){animation-delay:.15s}.sb-inl .sb-dots i:nth-child(3){animation-delay:.3s}.sb-inl .sb-dots i:nth-child(4){animation-delay:.45s}
+.sb-inl .sb-dots.r i:nth-child(1){animation-delay:.6s}.sb-inl .sb-dots.r i:nth-child(2){animation-delay:.75s}.sb-inl .sb-dots.r i:nth-child(3){animation-delay:.9s}.sb-inl .sb-dots.r i:nth-child(4){animation-delay:1.05s}
+.sb-inl .sb-ship{width:112px;height:42px;animation:sbBob2 1.6s ease-in-out infinite}
+@keyframes sbDot2{0%,100%{opacity:.2;transform:translateY(0)}40%{opacity:1;transform:translateY(-2px)}}
+@keyframes sbBob2{0%,100%{transform:translateY(0) rotate(-2deg)}50%{transform:translateY(-3px) rotate(2deg)}}
+@media(prefers-reduced-motion:reduce){.sb-inl .sb-dots i,.sb-inl .sb-ship{animation:none}.sb-inl .sb-dots i{opacity:.7}}`;
+  function inlCss(){if(document.getElementById("shipBusy-inl-css"))return;const h=document.head||document.documentElement;if(!h)return;const s=document.createElement("style");s.id="shipBusy-inl-css";s.textContent=INL_CSS;h.appendChild(s);}
+  const INL=()=>{const d=`<span class="sb-dots">${"<i></i>".repeat(4)}</span>`;return `<span class="sb-inl" aria-hidden="true">${d}${SHIP}${d.replace("sb-dots","sb-dots r")}</span>`;};
+  function swapHourglass(root){if(!root||!root.querySelectorAll)return;
+    const list=root.matches&&root.matches("div")?[root,...root.querySelectorAll("div")]:[...root.querySelectorAll("div")];
+    list.forEach(d=>{if(d.children.length||d.textContent.trim()!=="⏳")return;const fs=parseFloat(d.style.fontSize)||0;if(fs<28)return;
+      inlCss();d.innerHTML=INL();});}
+  function startSwap(){swapHourglass(document.body);
+    new MutationObserver(ms=>ms.forEach(m=>{if(m.type==="childList"){m.addedNodes.forEach(n=>{if(n.nodeType===1)swapHourglass(n);});if(m.target.nodeType===1&&m.target.tagName==="DIV"&&m.target.textContent.trim()==="⏳")swapHourglass(m.target);}
+      else if(m.type==="characterData"){const p=m.target.parentElement;if(p)swapHourglass(p);}})).observe(document.documentElement,{subtree:true,childList:true,characterData:true});}
+  if(document.body)startSwap();else document.addEventListener("DOMContentLoaded",startSwap);
   /* 2026-11-30 防閃爍：① 很快完成的動作（<0.8 秒）完全不跳；② 一旦跳出至少停 0.6 秒；③ 收起前等 0.3 秒，接連的動作不會一開一關 */
   const DELAY_NAV=800,DELAY_READ=1000,DELAY_SAVE=800,MIN_ON=600,GRACE=300;
   let shownAt=0,graceT=null;
