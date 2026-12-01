@@ -1161,7 +1161,10 @@ ${(ship.deckSupAlt||ship.engineSupAlt)?`<p class="sm">Superintendent ： ${e(pai
   /* Word：包成 MHT（單一檔案網頁），公司 MARK 圖片內嵌在檔案裡，船上離線開也看得到 */
   wordBlob(dir,ship){
     const loc="file:///C:/fpmc_notify_logo.png",bd="----=_NextPart_FPMC_NOTIFY";
-    const html=this.build(dir,ship,loc).html.replace("<html>",'<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word">');
+    const html=this.build(dir,ship,loc).html.replace("<html>",'<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word">')
+      /* 2026-12-01 Word 版：Word 不吃 @page，改用 WordSection 設定 A4、邊界 1 cm，行距／格子間距收緊，整份擠成一頁（不影響版本碼，版本碼只看 build()） */
+      .replace("</style>","@page WordSection1{size:595.3pt 841.9pt;margin:28.35pt 28.35pt 22pt 28.35pt;mso-header-margin:14pt;mso-footer-margin:14pt;mso-paper-source:0}\ndiv.WordSection1{page:WordSection1}\np{margin:0}.ship{margin:0 0 3pt}.sm{margin:0;line-height:1.2}.hot{margin-top:4pt}.hot td{padding:1pt 6pt;font-size:12pt}.sub{margin:6pt 0 3pt}.t td{padding:0 4pt;line-height:1.15}.t .zh{padding-top:1pt}.t .en{padding-bottom:1pt}\n</style>")
+      .replace("<body>",'<body><div class="WordSection1">').replace("</body>","</div></body>");
     const b64=this.LOGO.split(",")[1].replace(/(.{76})/g,"$1\r\n");
     const mht=`MIME-Version: 1.0\r\nContent-Type: multipart/related; boundary="${bd}"; type="text/html"\r\n\r\n--${bd}\r\nContent-Type: text/html; charset="utf-8"\r\nContent-Transfer-Encoding: 8bit\r\nContent-Location: file:///C:/fpmc_notify.htm\r\n\r\n${html}\r\n\r\n--${bd}\r\nContent-Type: image/png\r\nContent-Transfer-Encoding: base64\r\nContent-Location: ${loc}\r\n\r\n${b64}\r\n\r\n--${bd}--\r\n`;
     return new Blob([mht],{type:"application/msword"});
