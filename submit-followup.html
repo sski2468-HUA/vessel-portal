@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<script src="ship-busy.js?v=20261201"></script>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Follow Up 追蹤・補傳證據 — FPMC</title>
+<script src="photo-cloud.js"></script>
+<style>
+:root{--navy:#1a4c75;--or:#d97a2b;--bg:#f1f4f7;--card:#fff;--line:#d5dde3;--ink:#1f2d38;--ink2:#5b6b78;--ink3:#8695a1;--ok:#2e7d4f;--bad:#c0392b;
+--sans:"Segoe UI","Noto Sans TC","Microsoft JhengHei","PingFang TC",sans-serif}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);font-family:var(--sans);color:var(--ink);font-size:15px}
+header{background:var(--navy);color:#fff;padding:16px 18px}
+header h1{margin:0;font-size:19px}
+header p{margin:6px 0 0;font-size:13px;color:#c9d8e6;line-height:1.7}
+.wrap{max-width:980px;margin:0 auto;padding:12px}
+.tabs{display:flex;gap:6px;margin:4px 0 10px;flex-wrap:wrap}
+.tabs button{border:1px solid var(--line);background:#fff;border-radius:999px;padding:7px 14px;font:inherit;font-size:14px;cursor:pointer;color:var(--ink2)}
+.tabs button.on{background:var(--navy);border-color:var(--navy);color:#fff;font-weight:700}
+.tabs button b{margin-left:4px}
+.it{background:var(--card);border:1px solid var(--line);border-radius:12px;margin-bottom:12px;overflow:hidden}
+.it.open{border-left:5px solid var(--or)}.it.closed{border-left:5px solid var(--ok)}
+.ih{padding:12px 14px;display:flex;gap:10px;align-items:flex-start;flex-wrap:wrap}
+.ih .m{flex:1;min-width:220px}
+.ih .meta{font-size:12.5px;color:var(--ink3)}
+.ih .det{margin-top:4px;white-space:pre-line;line-height:1.6}
+.st{font-size:12px;font-weight:700;border-radius:999px;padding:2px 10px;white-space:nowrap}
+.st.open{background:#fde7c7;color:#8a4b0f}.st.closed{background:#d8efe0;color:var(--ok)}
+.ib{border-top:1px solid #eef1f4;padding:10px 14px;background:#fafbfc}
+.lg{display:flex;flex-direction:column;gap:6px;margin-bottom:8px}
+.lg .e{background:#fff;border:1px solid var(--line);border-radius:8px;padding:7px 10px;font-size:13.5px}
+.lg .e .h{font-size:12px;color:var(--ink3)}.lg .e .h b{color:var(--navy)}
+.lg .e .t{white-space:pre-line}
+.lg .e.mine{border-color:#e9c48f;background:#fffaf2}
+.tag{font-size:11px;font-weight:700;border-radius:999px;padding:0 8px;margin-left:4px}
+.tag.ok{background:#d8efe0;color:var(--ok)}.tag.wait{background:#fde7c7;color:#8a4b0f}.tag.co{background:#e3ecf4;color:var(--navy)}
+.fls{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px;align-items:flex-start}
+.fls img{width:76px;height:57px;object-fit:cover;border-radius:6px;border:1px solid var(--line);cursor:zoom-in}
+.fls a.pdf{font-size:12.5px;border:1px solid var(--line);border-radius:6px;padding:4px 9px;background:#fff;color:var(--navy);text-decoration:none}
+.fls .x{border:0;background:var(--bad);color:#fff;border-radius:50%;width:20px;height:20px;font-size:12px;line-height:20px;padding:0;cursor:pointer;margin-left:-16px;margin-top:-6px}
+.fm{display:flex;flex-direction:column;gap:8px;margin-top:6px}
+.fm label.l{font-size:13px;font-weight:700;color:var(--navy)}
+textarea,input[type=text]{width:100%;border:1px solid var(--line);border-radius:8px;padding:9px 10px;font:inherit;font-size:14.5px}
+textarea{min-height:80px;resize:vertical}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.btn{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);background:#fff;color:var(--ink);padding:9px 14px;border-radius:8px;font:inherit;font-size:14px;cursor:pointer;font-weight:600}
+.btn.pri{background:var(--or);border-color:var(--or);color:#fff}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+.empty{padding:30px 16px;text-align:center;color:var(--ink3);background:#fff;border:1px dashed var(--line);border-radius:12px}
+.banner{background:#fff8ef;border:1px solid #f0d2ae;border-left:5px solid var(--or);border-radius:8px;padding:10px 14px;font-size:13px;line-height:1.8;margin-bottom:10px}
+#toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--navy);color:#fff;padding:10px 18px;border-radius:10px;font-size:14px;display:none;z-index:99;max-width:92vw}
+#toast.err{background:var(--bad)}
+@media(max-width:600px){header{padding:12px 14px}header h1{font-size:17px}.wrap{padding:8px}.ih,.ib{padding:10px}}
+</style>
+</head>
+<body>
+<header><h1 id="hdr">🔖 Follow Up 追蹤・補傳證據</h1>
+<p>海技組列為 Follow Up 追蹤的缺失。改善有進度時（例如已更換配件、完成維修），請寫下說明並上傳照片或 PDF 證據，送出後由海技確認採用。</p></header>
+<div class="wrap">
+  <div id="msg"></div>
+  <div class="tabs" id="tabs"></div>
+  <div id="list"><div class="empty">讀取中…</div></div>
+</div>
+<div id="toast"></div>
+<script>
+const CLOUD={url:"https://iqmbircjokdzdssouwkr.supabase.co",
+  key:"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImlxbWJpcmNqb2tkemRzc291d2tyIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODEyNDAwODIsImV4cCI6MjA5NjgxNjA4Mn0.OZ2ez6ondz49kT90gwneYUXG7CbE8iiB6PnXE5fR6iY"};
+PhotoCloud.init(CLOUD);
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??"").replace(/[&<>"']/g,m=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[m]));
+function toast(m,err){const t=$("#toast");t.textContent=m;t.className=err?"err":"";t.style.display="block";clearTimeout(t._h);t._h=setTimeout(()=>t.style.display="none",3800);}
+const H=x=>Object.assign({"apikey":CLOUD.key,"Authorization":"Bearer "+CLOUD.key,"Content-Type":"application/json"},x||{});
+async function api(p,o){const r=await fetch(`${CLOUD.url}/rest/v1/${p}`,Object.assign({headers:H()},o||{}));if(!r.ok)throw new Error("HTTP "+r.status+" "+(await r.text()).slice(0,160));const t=await r.text();return t?JSON.parse(t):null;}
+const QS=new URLSearchParams(location.search),SHIP=QS.get("ship")||"";
+/* 預覽模式（海技從主系統看船上畫面）：可以點，但不寫入雲端 */
+const PV=QS.get("preview")==="1";
+if(PV){const _f=window.fetch.bind(window);window.fetch=(u,o)=>{const m=((o&&o.method)||"GET").toUpperCase();if(m!=="GET"&&m!=="HEAD")return Promise.reject(new Error("預覽模式不會寫入資料"));return _f(u,o);};}
+const WHO_KEY="vsm_fu_who_v1",KEY="fu_ship_"+SHIP;
+const day=t=>{if(!t)return "";const d=new Date(t);return d.getFullYear()+"/"+(d.getMonth()+1)+"/"+d.getDate();};
+const isPdf=f=>!!f&&(f.type==="application/pdf"||/\.pdf$/i.test(f.name||"")||/\.pdf(\?|#|$)/i.test(f.url||""));
+let ITEMS=[],MINE={},TAB="open",SHIPS=[];const PEND={};
+async function getKey(k){const r=await api(`app_db?select=payload&k=eq.${encodeURIComponent(k)}`);return r&&r[0]?r[0].payload:null;}
+function shipLabel(c){const s=SHIPS.find(x=>x.code===c);return s?[s.zh,s.name].filter(Boolean).join(" "):c;}
+
+async function load(){
+  if(!SHIP){$("#list").innerHTML=`<div class="empty">網址缺少船名代碼，請從船舶檢查填報平台進入。</div>`;return;}
+  try{const p=await getKey("ships");if(Array.isArray(p))SHIPS=p;}catch(e){}
+  $("#hdr").textContent=`🔖 ${shipLabel(SHIP)}　Follow Up 追蹤・補傳證據`;
+  if(PV)$("#msg").innerHTML=`<div class="banner">👁 預覽模式：可以點點看，但不會送出或上傳任何資料。</div>`;
+  try{const fo=await getKey("fu_open");ITEMS=(fo&&fo.ships&&fo.ships[SHIP])||[];}catch(e){ITEMS=[];toast("⚠ 讀取追蹤清單失敗："+e.message,true);}
+  try{const m=await getKey(KEY);MINE=(m&&m.items)||{};}catch(e){MINE={};}
+  render();
+}
+function adoptedIds(it){return new Set((it.log||[]).filter(l=>l.sid).map(l=>String(l.sid)));}
+function filesHtml(fs,key){return (fs||[]).map((f,k)=>(isPdf(f)?`<a class="pdf" href="${esc(f.url)}" target="_blank" rel="noopener">📄 ${esc(f.name||"附件.pdf")}</a>`:`<img src="${esc(f.url)}" alt="" onclick="window.open(this.src,'_blank','noopener')">`)+(key?`<button type="button" class="x" title="移除" onclick="unpick('${key}',${k})">×</button>`:"")).join("");}
+/* ?q=線上填單編號：從「線上填單紀錄」那一份點進來，只顯示那份填單的追蹤項目（可切回全部） */
+let QF=QS.get("q")||"";
+function render(){
+  const SRC=QF?ITEMS.filter(x=>(x.q||[]).map(String).includes(String(QF))):ITEMS;
+  $("#msg").innerHTML=(PV?`<div class="banner">👁 預覽模式：可以點點看，但不會送出或上傳任何資料。</div>`:"")+(QF?`<div class="banner">只顯示這份線上填單的追蹤項目（${SRC.length} 項）　<a href="#" onclick="QF='';render();return false">顯示本船全部 →</a></div>`:"");
+  const op=SRC.filter(x=>x.status!=="closed"),cl=SRC.filter(x=>x.status==="closed");
+  if(QF&&!op.length&&cl.length&&TAB==="open")TAB="closed";
+  $("#tabs").innerHTML=`<button class="${TAB==="open"?"on":""}" onclick="TAB='open';render()">追蹤中<b>${op.length}</b></button><button class="${TAB==="closed"?"on":""}" onclick="TAB='closed';render()">已結案<b>${cl.length}</b></button>`;
+  const L=TAB==="open"?op:cl;
+  if(!L.length){$("#list").innerHTML=`<div class="empty">${TAB==="open"?"✓ 目前沒有追蹤中的項目":"目前沒有已結案的項目"}</div>`;return;}
+  const who=(()=>{try{return localStorage.getItem(WHO_KEY)||"";}catch(e){return "";}})();
+  $("#list").innerHTML=L.map(it=>{
+    const ad=adoptedIds(it),mine=(MINE[it.k]||[]);
+    const co=(it.log||[]).filter(l=>!l.sid);
+    const lg=[...co.map(l=>({...l,_t:"co"})),...mine.map(e=>({...e,_t:ad.has(String(e.id))?"ok":"wait"}))].sort((a,b)=>(a.at||0)-(b.at||0));
+    return `<div class="it ${it.status}"><div class="ih"><div class="m"><div class="meta">${esc(it.date)}　${esc(it.itype)}${it.place?"　"+esc(it.place):""}${it.code?"　CODE "+esc(it.code):""}</div><div class="det">${esc(it.detail)}</div></div>
+      <span class="st ${it.status}">${it.status==="closed"?"已結案 "+day(it.closedAt):"追蹤中"}</span></div>
+      <div class="ib">${lg.length?`<div class="lg">${lg.map(l=>`<div class="e ${l._t!=="co"?"mine":""}"><div class="h"><b>${day(l.at)}</b> ${l._t==="co"?`<span class="tag co">公司更新</span>`:`${esc(l.by||"本船")} <span class="tag ${l._t}">${l._t==="ok"?"✓ 海技已採用":"已送出・待海技確認"}</span>`}</div>${l.note?`<div class="t">${esc(l.note)}</div>`:""}${(l.files||[]).length?`<div class="fls">${filesHtml(l.files)}</div>`:""}</div>`).join("")}</div>`:`<div class="hint" style="font-size:13px;color:var(--ink3);margin-bottom:6px">還沒有追蹤紀錄。</div>`}
+      ${it.status!=="closed"?`<div class="fm"><label class="l">補充說明</label><textarea id="nt-${it.k}" placeholder="例：新加坡已收到感測器並完成更換，BWMS 測試正常">${esc((PEND[it.k]&&PEND[it.k].note)||"")}</textarea>
+        <div class="fls" id="pf-${it.k}">${filesHtml(PEND[it.k]&&PEND[it.k].files,it.k)}</div>
+        <div class="row"><label class="btn" style="cursor:pointer">📎 上傳證據（照片／PDF）<input type="file" accept="image/*,application/pdf,.pdf" multiple style="display:none" onchange="pick('${it.k}',this)"></label></div>
+        <label class="l">填寫人（職稱 姓名）</label><input type="text" id="by-${it.k}" value="${esc(who)}" placeholder="例：C/E 輪機長 王大明">
+        <div class="row" style="justify-content:flex-end"><button class="btn pri" type="button" id="sb-${it.k}" onclick="submitEv('${it.k}')">送出給海技確認</button></div></div>`:""}
+      </div></div>`;}).join("");
+}
+function resize(file){return new Promise(res=>{const fr=new FileReader();fr.onload=()=>{const img=new Image();img.onload=()=>{const M=1600,s=Math.min(1,M/Math.max(img.width,img.height));const cv=document.createElement("canvas");cv.width=Math.round(img.width*s);cv.height=Math.round(img.height*s);cv.getContext("2d").drawImage(img,0,0,cv.width,cv.height);res({name:file.name,dataUrl:cv.toDataURL("image/jpeg",0.82)});};img.onerror=()=>res(null);img.src=fr.result;};fr.onerror=()=>res(null);fr.readAsDataURL(file);});}
+function keepNote(k){const t=$("#nt-"+k);PEND[k]=PEND[k]||{files:[]};if(t)PEND[k].note=t.value;}
+async function pick(k,inp){
+  const fs=[...(inp.files||[])];inp.value="";if(!fs.length)return;keepNote(k);
+  if(PV){toast("預覽模式不會上傳檔案");return;}
+  for(const f of fs){
+    try{toast(`「${f.name}」上傳中…`);
+      if(PhotoCloud.isPdfFile(f))PEND[k].files.push(await PhotoCloud.uploadPdf(f));
+      else{const p=await resize(f);if(!p)throw new Error("不是可讀取的圖片");const r=await PhotoCloud.externalize([p]);if(!p.url)throw new Error(r&&r.first||"上傳失敗");PEND[k].files.push({name:p.name,url:p.url,path:p.path});}
+      toast(`✓「${f.name}」已上傳`);
+    }catch(e){toast(`⚠「${f.name}」沒有加入：${e.message||e}（照片／PDF 需要連網上傳）`,true);}
+    const el=$("#pf-"+k);if(el)el.innerHTML=filesHtml(PEND[k].files,k);
+  }
+}
+function unpick(k,i){keepNote(k);(PEND[k].files||[]).splice(i,1);const el=$("#pf-"+k);if(el)el.innerHTML=filesHtml(PEND[k].files,k);}
+let busy=false;
+async function submitEv(k){
+  if(busy)return;keepNote(k);
+  const note=(PEND[k].note||"").trim(),files=(PEND[k].files||[]).slice(),by=($("#by-"+k)?.value||"").trim();
+  if(!note&&!files.length){toast("⚠ 請填寫說明或上傳證據",true);return;}
+  if(!by){toast("⚠ 請填寫填寫人（職稱 姓名）",true);$("#by-"+k)?.focus();return;}
+  if(PV){toast("預覽模式不會送出");return;}
+  try{localStorage.setItem(WHO_KEY,by);}catch(e){}
+  busy=true;const b=$("#sb-"+k);if(b)b.disabled=true;
+  try{
+    // 先回抓雲端最新的本船補傳，再加上這一筆（避免兩台電腦同時送出互相蓋掉）
+    const cur=(await getKey(KEY))||{};const items=cur.items||{};
+    const e={id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),at:Date.now(),by,note,files};
+    items[k]=(items[k]||[]).concat(e);
+    await api("app_db?on_conflict=k",{method:"POST",headers:H({"Prefer":"resolution=merge-duplicates"}),body:JSON.stringify([{k:KEY,updated:Date.now(),by:"船舶 "+SHIP,payload:{items}}])});
+    MINE=items;delete PEND[k];
+    try{api("audit_log",{method:"POST",headers:H({"Prefer":"return=minimal"}),body:JSON.stringify([{ts:Date.now(),usr:"船舶 "+SHIP,action:"送出",target:"船舶檢查填報平台－Follow Up 補傳證據",summary:`${k}：${note.slice(0,60)}${files.length?`（附件 ${files.length}）`:""}`}])}).catch(()=>{});}catch(x){}
+    toast("✓ 已送出，海技確認後會加入追蹤紀錄");render();
+  }catch(err){toast("⚠ 送出失敗："+(err.message||err)+"，請稍後再試",true);if(b)b.disabled=false;}
+  busy=false;
+}
+load();
+</script>
+</body>
+</html>
