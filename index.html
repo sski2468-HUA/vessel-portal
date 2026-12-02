@@ -1484,6 +1484,9 @@ $("#refMonth").addEventListener("change",renderRef);
       document.querySelectorAll("[data-psfull]").forEach(b=>b.textContent=document.body.classList.contains("ps-full")?"⇲ 回左右分割":"⛶ 全螢幕");},
     leaveOk(){
       if(!$("#psPanel")||!this.editing)return true;
+      /* 2026-12-02 Follow Up 補傳頁：只有真的打了字或附了檔、還沒送出才提醒（已結案、沒動過就直接關） */
+      if(this.kind==="fu"){let dirty=false;try{const f=$("#psPanel iframe"),w=f&&f.contentWindow;dirty=!!(w&&w.fuDirty&&w.fuDirty());}catch(e){}
+        return !dirty||confirm("右邊的 Follow Up 補充說明／證據還沒送出，離開後不會保留。\n確定要離開嗎？");}
       return confirm("右邊還在填寫中（內容會自動暫存在這台電腦，之後打開同一份會接續）。\n確定要離開嗎？");
     },
     open(url,o){
@@ -1493,7 +1496,7 @@ $("#refMonth").addEventListener("change",renderRef);
       const v=$("#airViewOv");if(v)v.remove();
       let p=$("#psPanel");
       if(!p){p=document.createElement("div");p.id="psPanel";document.body.appendChild(p);}
-      this.url=url;this.editing=!!o.editing;
+      this.url=url;this.editing=!!o.editing;this.kind=o.kind||"";
       p.innerHTML=`<div class="ps-h"><b>${o.title||""}</b><span class="x"><button class="btn sm" data-psfull onclick="PSplit.full()">⛶ 全螢幕</button><button class="btn sm" onclick="window.open(PSplit.url,'_blank','noopener')" title="另開一個瀏覽器分頁">↗ 另開視窗</button><button class="btn sm" onclick="PSplit.close()">✕ 關閉</button></span></div><iframe title="${o.title||""}"></iframe>`;
       { const fr=p.querySelector("iframe");fr.addEventListener("load",()=>{try{const d=fr.contentDocument;d.documentElement.classList.add("in-portal");if(window.__airInportal&&/submit-airform\.html$/.test(d.location.pathname))window.__airInportal(d);
           if(window.__shareInportal&&/submit-selfcheck-share\.html$/.test(d.location.pathname)){window.__shareInportal(d);const x=p.querySelector(".ps-h .x");if(x&&!x.querySelector(".ps-help")&&fr.contentWindow.openHelp)x.insertAdjacentHTML("afterbegin",`<button class="btn sm ps-help" onclick="document.querySelector('#psPanel iframe').contentWindow.openHelp()">📖 操作說明</button>`);}}catch(e){}});
@@ -1530,7 +1533,7 @@ $("#refMonth").addEventListener("change",renderRef);
     if(/submit-followup\.html/.test(h)&&a.closest("#p-air")){
       e.preventDefault();e.stopImmediatePropagation();
       let u=a.href;try{if(typeof isPreview==="function"&&isPreview()&&!/[?&]preview=/.test(u))u+=(u.includes("?")?"&":"?")+"preview=1";}catch(x){}
-      PSplit.open(u,{title:"🔖 Follow Up 追蹤・補傳證據",editing:true,mark:a.closest("tr")});return;
+      PSplit.open(u,{title:"🔖 Follow Up 追蹤・補傳證據",editing:true,kind:"fu",mark:a.closest("tr")});return;
     }
     if(typeof isPreview==="function"&&isPreview())return; // 預覽模式維持原本另開分頁
     const air=/submit-airform\.html/.test(h),share=/submit-selfcheck-share\.html/.test(h);

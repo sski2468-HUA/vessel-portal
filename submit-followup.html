@@ -155,6 +155,11 @@ async function submitEv(k){
   }catch(err){toast("⚠ 送出失敗："+(err.message||err)+"，請稍後再試",true);if(b)b.disabled=false;}
   busy=false;
 }
+/* 2026-12-02 給平台判斷「有沒有打了字／附了檔還沒送出」（關閉右邊分割時才決定要不要提醒） */
+window.fuDirty=function(){
+  try{document.querySelectorAll('textarea[id^="nt-"]').forEach(t=>{const k=t.id.slice(3);PEND[k]=PEND[k]||{files:[]};PEND[k].note=t.value;});}catch(e){}
+  return Object.keys(PEND).some(k=>{const p=PEND[k]||{};return String(p.note||"").trim()||(p.files||[]).length;});
+};
 load();
 </script>
 </body>
