@@ -855,10 +855,11 @@ body.ia3-dmode #stepPanel3 #bar{padding-bottom:6px}
     const tl=typeTabList(ALL());
     const icN=ALL().filter(d=>d.closeMode==="內控").length,sysN=ALL().filter(d=>d.closeMode==="系統內結案").length;
     const ch=(k,l,cls,n)=>`<button type="button" class="chip ${cls} ${S3.st===k?"on":""}" data-ia3st="${k}">${l}<b>${n}</b></button>`;
-    $q("#bar").innerHTML=`<div class="ia3-tb">${ch("todo","未改善","red",c.todo)}${ch("green","已填妥・待送出","green",c.green)}${ch("sent","已送出","sent",c.sent)}${ch("all","全部","all",items.length)}<span class="ia3-sp"></span>
+    $q("#bar").innerHTML=`<div class="ia3-tb">${ch("todo","未改善","red",c.todo)}${ch("green","已填妥・待送出","green",c.green)}${ch("sent","已送出","sent",c.sent)}${ch("all","全部","all",items.length)}
+      <div class="ia3-vt" style="margin-left:6px"><button type="button" data-ia3v="d" class="${S3.view==="d"?"on":""}">☰ 清單填寫</button><button type="button" data-ia3v="t" class="${S3.view==="t"?"on":""}">▦ 表格填寫</button></div><span class="ia3-sp"></span>
       ${tl.length>1?`<select id="ia3Type"><option value="all">全部檢查種類</option>${tl.map(([l,n])=>`<option value="${esc(l)}" ${sysTypeFlt===l?"selected":""}>${esc(l)}（${n}）</option>`).join("")}</select>`:""}
       ${icN&&sysN?`<select id="ia3Mode"><option value="all">全部追蹤方式</option><option value="內控" ${modeFlt==="內控"?"selected":""}>內控（${icN}）</option><option value="系統內結案" ${modeFlt==="系統內結案"?"selected":""}>系統結案（${sysN}）</option></select>`:""}
-      <div class="ia3-vt"><button type="button" data-ia3v="d" class="${S3.view==="d"?"on":""}">☰ 清單填寫</button><button type="button" data-ia3v="t" class="${S3.view==="t"?"on":""}">▦ 表格填寫</button></div></div>`;
+      </div>`; /* 2026-12-02 清單／表格切換移到左邊（跟狀態篩選排在一起） */
     const ts=$q("#ia3Type");if(ts)ts.onchange=e=>{sysTypeFlt=e.target.value;S3.cur=null;draw();};
     const ms=$q("#ia3Mode");if(ms)ms.onchange=e=>{modeFlt=e.target.value;S3.cur=null;draw();};
     $q("#modeNote").innerHTML=MODE_TAB_NOTE[modeFlt]?`<div class="cmnote">${MODE_TAB_NOTE[modeFlt]}</div>`:"";
