@@ -1,8 +1,1997 @@
 <!DOCTYPE html>
-<html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">
-<title>此頁已移除 — 船舶檢查填報平台</title>
-<!-- 2026-11-23 對外回覆編輯頁是岸上專用，已搬回岸上系統；這裡刻意不放岸上系統網址 -->
-</head><body style="font-family:'Microsoft JhengHei',sans-serif;padding:40px;text-align:center;color:#1d2a33">
-<p>此頁已移除。</p><p>岸上同仁請從岸上系統的「對外回覆」按鈕開啟。</p>
-<p><a href="./">回船舶檢查填報平台</a></p>
-</body></html>
+<html lang="zh-Hant">
+<head>
+<script src="ship-busy.js?v=20261201"></script>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>對外回覆編輯 — FPMC</title>
+<script>/* 2026-11-24 從主系統填單紀錄「右邊」打開（?side=1）：藏頁首、預設只放中英並排，船上填寫用按鈕或全螢幕才顯示 */
+(function(){var p=/[?&]side=1(&|$)/.test(location.search);try{if(!p&&window.top!==window&&window.top.AirSplit)p=true;}catch(e){}if(p)document.documentElement.classList.add("side");})();</script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+<style>
+:root{
+  --navy:#1c3a5e; --navy-2:#234a72; --navy-3:#2f6690;
+  --paper:#f5f7f8; --card:#ffffff; --line:#dde4e8; --line-2:#c3ced5;
+  --ink:#15262f; --ink-2:#52656f; --ink-3:#8195a0;
+  --signal:#e8842c; --signal-d:#c96a14;
+  --ok:#2e8b57; --bad:#c0392b;
+  --sans:"Segoe UI","Noto Sans TC","Microsoft JhengHei","PingFang TC",sans-serif;
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--paper);font-family:var(--sans);color:var(--ink)}
+.wrap{max-width:none;margin:0 auto;padding:0 0 70px}
+.wrap>:not(header){padding-left:18px;padding-right:18px}
+header{background:var(--navy);color:#fff;padding:22px 18px;display:flex;align-items:flex-start;justify-content:space-between;gap:14px;flex-wrap:wrap}
+header h1{margin:0;font-size:19px}
+header p{margin:6px 0 0;font-size:13px;color:#b9c8d6;line-height:1.6}
+header .back-link{flex-shrink:0;color:#cfe0ee;font-size:12.5px;text-decoration:none;border:1px solid rgba(255,255,255,.3);border-radius:6px;padding:6px 12px;white-space:nowrap;transition:background .15s,color .15s}
+header .back-link:hover{background:rgba(255,255,255,.12);color:#fff}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;margin:14px;padding:16px}
+.card h2{font-size:15px;margin:0 0 4px}
+.hint{color:var(--ink-3);font-size:12px;line-height:1.7}
+.hint.warn{color:var(--signal-d);background:#fff4e8;border:1px solid #f3d9b8;border-radius:8px;padding:10px 12px}
+.diff-line{font-size:12.5px;line-height:1.8;background:#fafbfc;border-radius:6px;padding:6px 9px;word-break:break-word}
+.diff-line del{color:var(--ink-3);text-decoration:line-through;text-decoration-color:var(--line-2);background:none}
+.diff-line ins{color:var(--bad);background:#fbeaea;text-decoration:none;border-radius:3px;padding:0 1px;font-weight:600}
+.difftoggle-btn{font-size:11px;color:var(--navy-3);cursor:pointer;background:none;border:none;padding:2px 0;text-decoration:underline;margin-top:2px}
+.difftoggle-full{display:none;margin-top:5px;font-size:12px;color:var(--ink-3);background:#fafbfc;border-radius:6px;padding:7px 9px;line-height:1.7}
+.difftoggle-full.show{display:block}
+label{display:flex;flex-direction:column;gap:5px;font-size:12.5px;color:var(--ink-2);font-weight:600}
+label.full{grid-column:1/-1}
+textarea{padding:11px 12px;border:1px solid var(--line-2);border-radius:8px;font-size:15px;font-family:var(--sans);color:var(--ink);background:#fff;width:100%;resize:vertical;min-height:64px;line-height:1.5}
+textarea:focus{outline:2px solid var(--navy-3);outline-offset:1px}
+input[type=text]{padding:9px 10px;border:1px solid var(--line-2);border-radius:8px;font-size:14px;font-family:var(--sans)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;border:1px solid var(--line-2);background:#fff;color:var(--ink);padding:10px 15px;border-radius:8px;font-size:13.5px;cursor:pointer;font-family:var(--sans);font-weight:600}
+.btn.primary{background:var(--signal);border-color:var(--signal);color:#fff}
+.btn.dark{background:var(--navy);border-color:var(--navy);color:#fff}
+.btn.ghost{background:#fff}
+.btn.sm{padding:6px 10px;font-size:12px}
+.btn:disabled{opacity:.55;cursor:not-allowed}
+#toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:var(--navy);color:#fff;padding:12px 20px;border-radius:8px;font-size:14px;font-weight:600;box-shadow:0 6px 20px rgba(0,0,0,.25);display:none;z-index:99;max-width:90vw;text-align:center}
+#toast.err{background:var(--bad)}
+#toast.ok2{background:var(--ok)}
+.tbl{width:100%;border-collapse:collapse;font-size:13px}
+.tbl th{background:var(--navy);color:#dce9f1;text-align:left;padding:8px 9px;font-size:11.5px;white-space:nowrap}
+.tbl td{padding:8px 9px;border-bottom:1px solid var(--line)}
+.badge{display:inline-block;font-size:11px;font-weight:700;padding:2px 9px;border-radius:20px}
+.badge.s1{background:#fff4e8;color:#c96a14}
+.badge.s2{background:#eef4ff;color:var(--navy-3)}
+.badge.s3{background:#fdf2e9;color:#a35d1a}
+.badge.imp{background:#eaf5ee;color:#1f6b4a}
+.badge.nimp{background:#fdecea;color:#a33}
+.grid2{display:grid;grid-template-columns:1fr;gap:12px}
+@media(min-width:640px){.grid2{grid-template-columns:1fr 1fr}}
+.grid-ship-shore{display:grid;grid-template-columns:1fr;gap:12px}
+@media(min-width:900px){.grid-ship-shore{grid-template-columns:1fr 2fr}}
+/* ── 概念卡片：一個概念（缺失狀況說明／矯正措施／根本原因／預防措施）一張卡，
+   船上填寫版本（唯讀參考）在上，岸上對外回覆（中英文，可編輯）在下，
+   不再逐格硬對齊左右欄位，各自依內容長度自然撐高。 ── */
+.concept{border:1px solid var(--line);border-radius:10px;margin-bottom:16px;overflow:hidden;background:#fff}
+.concept-head{display:flex;align-items:center;gap:10px;padding:12px 16px;background:#fbfcfc;border-bottom:1px solid var(--line);border-left:4px solid var(--navy-3)}
+.concept-head .badge{width:26px;height:26px;border-radius:7px;background:#eef4ff;display:flex;align-items:center;justify-content:center;font-size:14px;flex-shrink:0}
+.concept-head b{font-size:14px;color:var(--ink)}
+.concept-head .en{font-size:11px;color:var(--ink-3);font-weight:400}
+.concept-body{padding:14px 16px}
+.zone-lbl{display:flex;align-items:center;gap:6px;font-size:11px;font-weight:700;letter-spacing:.3px;margin:0 0 8px}
+.zone-lbl.ship{color:var(--navy-3)}
+.zone-lbl.shore{color:var(--signal-d);margin-top:14px}
+.ship-ref{background:#f7f9fb;border:1px solid var(--line);border-radius:8px;padding:10px 12px;font-size:13px;color:var(--ink-2);line-height:1.6;white-space:pre-wrap}
+.ship-ref .fld{margin-bottom:6px}
+.ship-ref .fld:last-child{margin-bottom:0}
+.ship-ref .fld b{color:var(--ink-3);font-size:11px;font-weight:700;display:block;margin-bottom:2px}
+.divider{display:flex;align-items:center;gap:10px;margin:14px 0}
+.divider .line{flex:1;height:1px;background:var(--line)}
+.divider .icon{font-size:11.5px;color:var(--ink-3);white-space:nowrap}
+.defbox{border:1px solid var(--line);border-radius:10px;padding:14px;margin-bottom:12px;background:#fafbfc}
+.tabpill{border:1.5px solid var(--line-2);background:#fff;color:var(--ink-2);padding:7px 13px;border-radius:20px;font-size:12.5px;font-weight:700;cursor:pointer;font-family:var(--sans)}
+.tabpill.on{background:var(--navy);border-color:var(--navy);color:#fff}
+#defTabsWrap{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}
+/* ══════ 2026-11-23 一頁版（整頁一個畫面，不用往下捲）══════ */
+body.ar-edit header{padding:8px 18px}body.ar-edit header p{display:none}body.ar-edit header h1{font-size:16px}
+body.ar-edit .wrap{padding-bottom:0}
+.ar-card{margin:8px 10px;padding:10px 12px}
+.ar-bar{display:flex;align-items:center;gap:8px 10px;flex-wrap:wrap}
+.ar-bar #defTabsWrap{margin:0;gap:4px}.ar-bar .tabpill{padding:4px 11px}
+.ar-who{flex-direction:row!important;align-items:center;gap:6px!important;margin:0;font-size:12.5px;white-space:nowrap}
+.ar-who select{padding:6px 8px;border:1px solid var(--line-2);border-radius:8px;font-family:var(--sans);font-size:13px;max-width:150px}
+.ar-bar .btn{padding:7px 12px}
+.ar-more{position:relative}.ar-dd{display:none;position:absolute;right:0;top:110%;background:#fff;border:1px solid var(--line);border-radius:10px;box-shadow:0 10px 26px rgba(20,40,60,.16);padding:6px;z-index:60;min-width:300px}
+.ar-more.open .ar-dd{display:block}.ar-dd a{display:block;padding:8px 10px;border-radius:8px;cursor:pointer;font-size:13.5px;color:var(--ink);text-decoration:none}.ar-dd a:hover{background:#eef4fb}
+.ar-dd hr{border:0;border-top:1px solid var(--line);margin:4px 0}
+.ar-stage{margin:6px 0 0}
+.ar-ctx{display:grid;grid-template-columns:auto 1fr auto 1fr;gap:4px 10px;align-items:start;margin:6px 0;font-size:13px}
+.ar-ctx>b{color:var(--ink-3);font-size:12px;white-space:nowrap;padding-top:6px}
+.ar-ctx textarea{min-height:0;height:54px;padding:5px 8px;font-size:13px;background:#f3f7fb;border-color:var(--line);resize:vertical}
+.ar-ctx textarea:focus{height:140px}
+.ar-ctx .psc{grid-column:1/-1;font-size:12.5px}
+/* 一列＝一個欄位：欄位｜船上填寫｜中文｜English */
+.ar-grid{display:grid;grid-template-columns:118px minmax(0,1fr) minmax(0,1.15fr) minmax(0,1.15fr);grid-template-rows:auto repeat(5,minmax(0,1fr));border:1px solid var(--line);border-radius:10px;overflow:hidden;background:#fff}
+.ar-grid .h{background:#f3f6f9;font-weight:800;font-size:12.5px;color:var(--ink-2);padding:6px 10px;border-bottom:1px solid var(--line)}
+.ar-grid .h.ship{background:#e9f1f9;color:#1f5f8b}.ar-grid .h.cn,.ar-grid .h.en{background:#fff4e8;color:#8a4b12}
+.ar-grid .lb{padding:7px 10px;font-weight:800;font-size:12.5px;color:var(--navy);border-top:1px solid var(--line);background:#fafbfc;line-height:1.35}
+.ar-grid .lb small{display:block;font-weight:400;color:var(--ink-3);font-size:11px}
+.ar-grid .c{border-top:1px solid var(--line);border-left:1px solid var(--line);min-height:0;display:flex}
+.ar-grid .c.ship{background:#f3f7fb}
+.ar-grid .c textarea{flex:1;border:0;border-radius:0;resize:none;padding:6px 10px;font-size:14px;line-height:1.5;background:transparent;min-height:0;height:auto}
+.ar-grid .c textarea:focus{outline:2px solid var(--signal);outline-offset:-2px;background:#fffdf8}
+.ar-grid .c.ship textarea{color:#33495a}
+.ar-grid .na{padding:8px 10px;color:#a3b1bc;font-size:12px}
+.ar-grid{grid-template-rows:auto minmax(0,1fr) minmax(0,1fr) minmax(max-content,1fr) minmax(0,1fr) minmax(0,1fr)}
+.fu-ctl{margin-top:8px;padding:6px 7px;border:1px dashed #d9c39a;border-radius:7px;background:#fffaf0;font-weight:700;font-size:12px;color:#8a4b12}
+.fu-ctl.on{border-style:solid;border-color:#e0a54f;background:#fff3dc}
+.fu-ctl label{display:flex;align-items:center;gap:4px;cursor:pointer}
+.fu-ctl .fu-by{margin-top:5px;display:flex;flex-direction:column;gap:2px}
+.fu-ctl .fu-by span{font-weight:400;font-size:11px;color:#6b7c8c}
+.fu-ctl .fu-by input{width:100%;box-sizing:border-box;padding:3px 6px;font-size:12.5px;border:1px solid #d5dde3;border-radius:5px;font-weight:400}
+html.side header{display:none}html.side .wrap{padding-top:8px}
+html.side .ar-grid{grid-template-columns:130px minmax(0,1fr) minmax(0,1fr)}html.side .ar-grid .ship{display:none}
+html.side.showship .ar-grid{grid-template-columns:130px minmax(0,.85fr) minmax(0,1fr) minmax(0,1fr)}html.side.showship .ar-grid .c.ship{display:flex}html.side.showship .ar-grid .h.ship{display:block}
+#arShipBtn{display:none}html.side #arShipBtn{display:inline-flex}
+/* 2026-11-24 主系統 ② 裡內容很長：不再硬塞一個畫面，改成每格依內容長高（至少 120px）、整頁往下捲；上方標題列固定 */
+html.side .ar-bar{position:sticky;top:0;background:#fff;z-index:6;padding:6px 0 8px;border-bottom:1px solid var(--line);margin-bottom:4px}
+/* 2026-11-24 寬鬆版（照 模擬_對外回覆寬鬆版）：拿掉內層卡片、上方一排、字放大、格子留白 */
+html.side body{background:#fff}
+html.side .wrap{padding:0!important;max-width:none!important}
+html.side .ar-card{margin:0!important;padding:0!important;border:0!important;box-shadow:none!important;border-radius:0!important;background:transparent!important}
+html.side .ar-bar{flex-wrap:nowrap;padding:10px 16px!important;gap:8px!important}
+html.side #edit-title,html.side #edit-meta,html.side #arShipBtn{display:none!important}
+html.side .ar-bar>span[style*="flex:1"]{display:none}
+html.side #defTabsWrap{flex:1;min-width:0;display:flex;gap:6px!important;overflow-x:auto;flex-wrap:nowrap}
+html.side .ar-bar .tabpill{padding:5px 12px!important;font-size:13.5px;font-weight:800;border-radius:8px;white-space:nowrap;border-width:1.5px}
+html.side .ar-bar .tabpill:nth-child(5n+1){--pc:#0b3a5c}html.side .ar-bar .tabpill:nth-child(5n+2){--pc:#1f6b4a}html.side .ar-bar .tabpill:nth-child(5n+3){--pc:#a0631f}html.side .ar-bar .tabpill:nth-child(5n+4){--pc:#6a3b8f}html.side .ar-bar .tabpill:nth-child(5n+5){--pc:#a23b3b}
+html.side .ar-bar .tabpill{border-color:var(--pc);color:var(--pc)}html.side .ar-bar .tabpill.on{background:var(--pc);color:#fff}
+html.side #autoSaveNote{font-size:12px}
+html.side #stageBadgeWrap{padding:6px 16px 0}
+/* 缺失詳情／實際情況：左右兩塊，一開始完整顯示，可以自己拖右下角調大調小 */
+html.side .ar-ctx{grid-template-columns:1fr 1fr!important;grid-template-rows:auto auto;grid-auto-flow:column;gap:4px 14px!important;padding:10px 16px;margin:0!important}
+html.side .ar-ctx>b{padding:0!important;font-size:13px;color:var(--navy-2,#2f6690)}
+html.side .ar-ctx .psc{grid-row:3;grid-column:1/-1}
+html.side .ar-ctx textarea{resize:vertical;overflow:auto;line-height:1.75;font-size:14.5px;padding:10px 14px!important;background:#f6f8fb!important;border:1px solid var(--line)!important;border-radius:10px!important;color:var(--ink)}
+html.side .ar-ctx textarea:focus{height:auto}
+html.side .ar-grid{margin:6px 16px 16px;border-radius:10px}
+html.side .ar-grid .lb{padding:12px 14px;font-size:14px}html.side .ar-grid .lb small{font-size:12px;margin-top:2px}
+html.side .ar-grid .h{padding:9px 14px;font-size:13.5px}
+html.side .ar-grid{height:auto!important;grid-template-rows:auto!important;overflow:visible}
+html.side .ar-grid .c textarea{min-height:0;overflow:hidden;line-height:1.65;font-size:var(--arfs,14px);padding:8px 12px;align-self:flex-start;flex:1 1 auto}
+/* 2026-11-24 格子預設統一小高度（約 2 行），內容多的才依內容長高；不再被同一列撐大 */
+html.side .ar-grid .c{align-items:flex-start}
+html.side .ar-grid{grid-template-columns:150px minmax(0,1fr) minmax(0,1fr)!important}
+html.side.showship .ar-grid{grid-template-columns:150px minmax(0,.85fr) minmax(0,1fr) minmax(0,1fr)!important}
+html.side .ar-grid .lb{padding:8px 12px!important;font-size:13px!important}
+/* 缺失分頁太多時換行，不要擠成捲軸 */
+html.side .ar-bar{flex-wrap:wrap!important}html.side #defTabsWrap{flex-wrap:wrap!important;overflow:visible!important;flex:1 1 420px}
+/* 2026-11-24 看起來舒服點：內容最寬 1400 置中（一行不要太長）、字 14 號（可用 A-／A+ 自己調，會記住） */
+html.side .wrap{max-width:1400px!important;margin:0 auto!important}
+html.side .ar-ctx textarea{font-size:calc(var(--arfs,14px) - .5px)!important;line-height:1.65!important}
+#arFsBox{display:none;align-items:center;gap:2px}html.side #arFsBox{display:inline-flex}
+#arFsBox .btn{padding:5px 9px;font-size:12.5px}
+@media(max-width:1100px){.ar-grid{grid-template-columns:96px 1fr 1fr}.ar-grid .ship{display:none}.ar-ctx{grid-template-columns:auto 1fr}}
+@media(max-width:700px){.ar-grid{grid-template-rows:none!important;height:auto!important}.ar-grid .c textarea{min-height:110px}}
+/* ── 送出前預覽 ── */
+.pv{display:none;position:fixed;inset:0;background:rgba(20,35,50,.45);z-index:200}
+.pv.show{display:flex;justify-content:center}
+.pvbox{background:var(--paper);width:min(1250px,100%);height:100%;display:flex;flex-direction:column;box-shadow:0 0 40px rgba(0,0,0,.25)}
+.pvhd{background:var(--navy);color:#fff;padding:10px 18px;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.pvhd h2{margin:0;font-size:17px}.pvhd .seg{display:inline-flex;border:1.5px solid rgba(255,255,255,.4);border-radius:8px;overflow:hidden;margin-left:auto}
+.pvhd .seg button{border:0;background:transparent;color:#fff;padding:5px 12px;font-weight:700;cursor:pointer;font-family:var(--sans);font-size:13px}.pvhd .seg button.on{background:#fff;color:var(--navy)}
+.pvbody{flex:1;overflow:auto;padding:14px 18px}
+.pvchk{background:#fff;border:1px solid var(--line);border-radius:10px;padding:10px 14px;margin-bottom:12px;display:flex;gap:10px 18px;flex-wrap:wrap;align-items:center;font-size:13.5px}
+.pvtoc{display:flex;gap:6px;flex-wrap:wrap}.pvtoc a{border:1.5px solid var(--line);border-radius:999px;padding:2px 10px;font-weight:700;font-size:12.5px;cursor:pointer;color:var(--ink-2);background:#fff}
+.pvtoc a.miss{border-color:#e9a6a0;color:#b0322a;background:#fff5f4}
+.dcard{background:#fff;border:1px solid var(--line);border-radius:10px;margin-bottom:14px;overflow:hidden;scroll-margin-top:10px}
+.dch{display:flex;gap:10px;align-items:baseline;flex-wrap:wrap;padding:9px 14px;background:#f7f9fb;border-bottom:1px solid var(--line)}
+.dch b{font-size:15.5px;color:var(--navy)}.dch .st{margin-left:auto;font-size:12.5px;font-weight:800}
+.dsum{padding:8px 14px;font-size:13px;color:#33495a;border-bottom:1px dashed var(--line);line-height:1.6;white-space:pre-line}
+.dsum span{color:var(--ink-3);font-weight:700;margin-right:6px}
+.pt{width:100%;border-collapse:collapse;font-size:14px}
+.pt th{background:#fff4e8;color:#8a4b12;font-size:12px;text-align:left;padding:6px 12px}
+.pt td{padding:8px 12px;border-top:1px solid var(--line);vertical-align:top;white-space:pre-line;line-height:1.55}
+.pt td.lbl{width:160px;font-weight:800;color:var(--navy);font-size:12.5px;white-space:normal}
+.pt td.empty{background:#fff5f4;color:#b0322a;font-weight:700}
+.pt td.chg{background:#fffbe6;box-shadow:inset 3px 0 0 #e8b23c}
+.pt .ed{font-size:12px;font-weight:700;color:var(--navy-3);cursor:pointer;margin-left:6px;white-space:nowrap}
+.pvbody.enonly .pt .cn{display:none}
+.pvft{background:#fff;border-top:1px solid var(--line);padding:10px 18px;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.pvft label{flex-direction:row;align-items:center;gap:6px;font-size:13.5px}
+.pvft select{padding:6px 8px;border:1px solid var(--line-2);border-radius:8px;font-family:var(--sans)}
+@keyframes mflash{0%{background:#ffe58a}100%{background:#fff8dc}}
+textarea.merged-flash{animation:mflash 1.6s ease-out;background:#fff8dc;border-color:#e8c25a}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div>
+      <h1>✏ 對外回覆編輯</h1>
+      <p id="hdr-note">讀取中…</p>
+    </div>
+    <!-- 這頁是岸上從主系統「另開分頁」進來的：按返回＝關掉這個分頁回主系統；
+         若不是從主系統開的（無法關閉分頁），改成回上一頁 -->
+    <a href="#" class="back-link" onclick="event.preventDefault();window.close();setTimeout(function(){if(history.length>1)history.back();else alert('請直接關閉此分頁，回到主系統。');},300);">↩ 回主系統</a>
+  </header>
+
+  <div id="listView" style="display:none">
+    <div class="card">
+      <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
+        <h2 style="margin:0">📋 對外回覆案件清單</h2>
+        <button class="btn sm" style="margin-left:auto" onclick="loadList()">🔄 重新整理</button>
+      </div>
+      <p class="hint" style="margin-top:6px">列出所有已建立過的對外回覆案件，可查看目前階段、確認次數、是否已被正式系統匯入採用。點船名可直接開啟該筆編輯。</p>
+      <div id="listBody" style="margin-top:10px"></div>
+    </div>
+  </div>
+
+  <div id="editView" style="display:none">
+    <!-- 2026-11-23 一頁版：上面一條標題列（標題、缺失分頁、自動儲存、確認人、預覽並送出、⋯ 更多），
+         中間一條「缺失詳情／實際情況」，下面一列一個欄位：欄位｜🚢 船上填寫｜🏖 中文｜🏖 English，整頁一個畫面不用往下捲。
+         版本歷史、修改紀錄、AI 翻譯、Word 匯出入、操作說明都收進「⋯ 更多」。送出前先看「👁 預覽」。 -->
+    <div class="card ar-card">
+      <div class="ar-bar">
+        <h2 style="margin:0" id="edit-title">對外回覆</h2>
+        <span class="hint" id="edit-meta" style="white-space:nowrap"></span>
+        <div id="defTabsWrap"></div>
+        <span style="flex:1"></span>
+        <span class="hint" id="autoSaveNote" style="white-space:nowrap"></span>
+        <label class="ar-who" title="確認人姓名（選填）：送出時記錄，自動儲存也會記是誰改的">確認人
+          <select id="confirmerSelect" onchange="onConfirmerSelectChange()"><option value="">讀取人員清單中…</option></select>
+          <input type="text" id="confirmerName" placeholder="請輸入姓名" style="display:none;width:110px">
+        </label>
+        <button class="btn" id="arShipBtn" type="button" onclick="arShip()" title="顯示／收起船上填寫的原文（第一欄）">🚢 顯示船上填寫</button>
+        <button class="btn primary" id="submitAllBtn" onclick="openPreview()" title="先看全部缺失填好的內容，確認後再送出">👁 預覽並送出</button>
+        <span id="arFsBox" title="字體大小（會記住）"><button class="btn" type="button" onclick="arFs(-1)">A-</button><button class="btn" type="button" onclick="arFs(0)" title="回到預設 14"><span id="arFsLbl">14</span></button><button class="btn" type="button" onclick="arFs(1)">A+</button></span>
+        <span class="ar-more" id="arMore"><button class="btn" type="button" onclick="event.stopPropagation();this.parentElement.classList.toggle('open')">⋯ 更多</button>
+          <div class="ar-dd">
+            <a onclick="openHistoryModal()">🕐 版本歷史（目前這條缺失）</a>
+            <a id="changeLogBtn" onclick="toggleChangeLog()">📝 修改紀錄（目前這條缺失）</a>
+            <hr>
+            <a onclick="toggleArPanel('aiBar')">🤖 AI 翻譯小幫手（複製提示詞／貼上英文翻譯）</a>
+            <hr>
+            <a onclick="exportBilingualDocx()">⬇ 中英文 Word（可匯入回填）</a>
+            <a onclick="exportShipDocx()" title="給船上閱讀的中英文對照版：中文在上、英文在下">⬇ 中英文 Word（給船上）</a>
+            <a onclick="exportCarDocx()">⬇ CAR（純英文，官方格式）</a>
+            <a onclick="importDocxPick()">⬆ 匯入 Word 回填</a>
+            <hr>
+            <a onclick="toggleArPanel('arHelp')">ⓘ 操作說明</a>
+            <a href="?">← 回清單</a>
+          </div></span>
+        <input type="file" id="docxFilePick" accept=".doc,.docx" style="display:none" onchange="onDocxFilePicked(this)">
+      </div>
+
+      <div class="hint warn" id="arHelp" style="display:none;margin:8px 0 0">
+        中英文欄位都直接顯示、可以自由編輯，內容會自動即時儲存，不用自己按存檔，切換分頁也不會遺失。點進哪一格，那一列會自動放大；按 Tab 依序跳格。
+        全部缺失整理完後，按「👁 預覽並送出」從上往下看一遍，再按「🌐 確認送出」確認目前版本並記錄一次確認紀錄；送出後仍可以回來調整、再送出一次覆蓋更新，記得改完跟對方說一聲。
+      </div>
+
+      <div id="changeLogPanel" style="display:none;margin-top:8px;background:#fbfbfc;border:1px solid var(--line);border-radius:8px;padding:12px;max-height:40vh;overflow:auto">
+        <div style="display:flex;gap:8px;align-items:center"><p class="hint" style="margin:0 0 8px;flex:1">每次送出，都會把「這次跟上次確認時比起來，哪些欄位被改了、改成什麼、或被清空刪除了」記錄下來，不同人分次修改的紀錄會一直累積、不會互相覆蓋。這裡只顯示目前分頁選到的這條缺失。</p><button class="btn sm" onclick="toggleChangeLog()">✕ 關閉</button></div>
+        <div id="changeLogBody"></div>
+      </div>
+
+      <div id="historyModal" class="modal-bg" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.4);z-index:50;align-items:center;justify-content:center">
+        <div style="background:#fff;border-radius:10px;max-width:640px;width:92%;max-height:80vh;overflow:auto;padding:18px">
+          <div style="display:flex;align-items:center;gap:10px;margin-bottom:10px">
+            <h3 style="margin:0;font-size:15px">🕐 版本歷史 － 目前這條缺失</h3>
+            <button class="btn sm" style="margin-left:auto" onclick="closeHistoryModal()">✕ 關閉</button>
+          </div>
+          <p class="hint" style="margin-bottom:10px">每次自動儲存、每次送出都會留一份快照（最多保留最近 30 筆）。如果內容不小心被蓋掉，可以從這裡找回之前的版本，點「還原這個版本」會把目前畫面上的內容換成該版本，換完記得自己再檢查一次、確認沒問題。</p>
+          <div id="historyListBody"></div>
+        </div>
+      </div>
+
+      <div id="aiBar" style="display:none;background:#eef4ff;border:1px solid #cfe0f9;border-radius:8px;padding:10px 12px;margin-top:8px">
+        <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+          <span class="hint" style="font-weight:600;color:var(--navy-3)">一次處理「全部」缺失：</span>
+          <button type="button" class="btn primary sm" onclick="copyPromptAll()">📋 一鍵複製「全部」缺失內容＋提示詞（共 <span id="aiBarAllCount">0</span> 條）</button>
+          <button type="button" class="btn dark sm" onclick="togglePasteAll()">📥 貼上「全部」缺失英文翻譯並自動填入</button>
+          <button type="button" class="btn sm ghost" onclick="toggleSingleAiTools()" id="toggleSingleAiBtn" style="font-size:12px">▾ 只需要處理「目前這條」缺失？</button>
+          <button type="button" class="btn sm" style="margin-left:auto" onclick="toggleArPanel('aiBar')">✕ 收起</button>
+        </div>
+        <div id="pasteBoxAll" style="display:none;margin-top:10px">
+          <p class="hint" style="margin-bottom:6px">把 AI 回覆的完整內容（包含所有「===DEFICIENCY N===」區塊）整段貼在這裡，會自動依編號各自寫回對應的缺失，不用切分頁一條一條貼。</p>
+          <textarea id="pasteTextAll" placeholder="把 AI 回覆的完整內容（全部缺失）貼在這裡…" style="min-height:160px"></textarea>
+          <button type="button" id="applyPasteAllBtn" class="btn primary sm" style="margin-top:6px" onclick="applyPasteAll()">套用貼上的翻譯（全部）</button>
+        </div>
+        <div id="singleAiTools" style="display:none;margin-top:10px">
+          <div style="display:flex;gap:8px;flex-wrap:wrap">
+            <button type="button" class="btn sm" onclick="copyPrompt()">📋 一鍵複製中文內容＋提示詞（目前這條）</button>
+            <button type="button" class="btn sm" onclick="togglePaste()">📥 貼上英文翻譯並自動填入（目前這條）</button>
+          </div>
+          <div id="pasteBox" style="display:none;margin-top:10px">
+            <textarea id="pasteText" placeholder="把 AI 回覆的完整內容貼在這裡…" style="min-height:110px"></textarea>
+            <button type="button" class="btn primary sm" style="margin-top:6px" onclick="applyPaste()">套用貼上的翻譯</button>
+          </div>
+        </div>
+      </div>
+
+      <div id="stageBadgeWrap" class="ar-stage"></div>
+      <div id="defMetaBox" class="ar-ctx">讀取中…</div>
+      <div id="fieldsWrap"></div>
+    </div>
+  </div>
+</div>
+
+<div id="toast"></div>
+
+<script>
+/* ════════ 雲端設定：跟主系統共用同一個 Supabase 專案 ════════ */
+const CLOUD = {
+  url: "https://iqmbircjokdzdssouwkr.supabase.co",
+  key: "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImlxbWJpcmNqb2tkemRzc291d2tyIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODEyNDAwODIsImV4cCI6MjA5NjgxNjA4Mn0.OZ2ez6ondz49kT90gwneYUXG7CbE8iiB6PnXE5fR6iY"
+};
+const TABLE = "air_reply_drafts";
+const esc=s=>(s==null?"":String(s)).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+let toastTimer;
+function notify(msg,tone){
+  const el=document.getElementById("toast");
+  el.textContent=msg; el.className=tone==="err"?"err":(tone==="ok2"?"ok2":"");
+  el.style.display="block"; clearTimeout(toastTimer);
+  toastTimer=setTimeout(()=>el.style.display="none",4200);
+}
+
+const EN_PLACEHOLDER="(請在此填入英文翻譯)";
+function trimHistory(hist,cap){
+  // 優先淘汰「自動儲存」快照，「全部送出」留下的修改紀錄（帶有 changes）盡量保留，
+  // 讓修改紀錄可以完整留存，不會因為自動儲存太頻繁而被擠掉。
+  while(hist.length>cap){
+    const idx=hist.findIndex(h=>!Array.isArray(h.changes));
+    if(idx===-1)hist.shift(); // 全部都是確認紀錄了，才不得已淘汰最舊的一筆
+    else hist.splice(idx,1);
+  }
+  return hist;
+}
+/* PSC Action Taken 代碼對照表，跟主系統／線上填單同一份，只用來把船上勾的代碼顯示成
+   帶說明的樣子，這裡不需要可編輯（船上填單那邊填的，岸上這裡是參考用）。 */
+const PSC_ACTION_CODES=[
+  ["10","deficiency rectified"],["15","rectify deficiency at next port"],["16","rectify deficiency within 14 days"],
+  ["17","rectify deficiency before departure"],["18","rectify deficiency within 3 months"],["30","detainable deficiency"],
+  ["46","rectify detainable deficiency at agreed repair port"],["48","as in the agreed flag State condition"],
+  ["49","as in the agreed rectification action plan (RAP)"],["99","other"]
+];
+function pscDisplayHtml(s){
+  const codes=(s||"").split(",").map(x=>x.trim()).filter(Boolean);
+  if(!codes.length)return "";
+  return codes.map(c=>{const f=PSC_ACTION_CODES.find(x=>x[0]===c);return `<span class="hint" title="${esc(f?f[1]:"")}" style="display:inline-block;border:1px solid var(--line);border-radius:4px;padding:1px 6px;margin:0 4px 4px 0">${esc(c)}</span>`;}).join("");
+}
+const REPLY_FIELDS=[
+  {key:"opComment",labelZh:"Initial Operator Comment",labelEN:"INITIAL OPERATOR COMMENT"},
+  {key:"immediateCause",labelZh:"Immediate Cause 直接原因",labelEN:"IMMEDIATE CAUSE"},
+  {key:"rootCause",labelZh:"根本原因 Root Cause",labelEN:"ROOT CAUSE"},
+  {key:"corrective",labelZh:"矯正措施 Corrective Action",labelEN:"CORRECTIVE ACTION"},
+  {key:"preventive",labelZh:"預防措施 Preventive Measures",labelEN:"PREVENTIVE MEASURES"},
+];
+const params=new URLSearchParams(location.search);
+const RID=params.get("rid");
+let DIDX=+(params.get("didx")||"0");
+
+let draftRow=null, replyData={}, stage=1, defectMeta=null;
+let allDrafts=[]; // 同一筆記錄底下所有缺失的草稿，一次抓齊，切分頁不用重新整理頁面
+REPLY_FIELDS.forEach(f=>replyData[f.key]={cn:"",en:""});
+
+async function api(path,opts){
+  const res=await fetch(`${CLOUD.url}/rest/v1/${path}`,Object.assign({headers:{
+    "apikey":CLOUD.key,"Authorization":"Bearer "+CLOUD.key,"Content-Type":"application/json"
+  }},opts||{}));
+  if(!res.ok){ const t=await res.text().catch(()=>""); throw new Error("HTTP "+res.status+" "+t.slice(0,150)); }
+  const ct=res.headers.get("content-type")||"";
+  return ct.includes("json")?res.json():null;
+}
+
+/* ════════ 模式切換：有 rid → 編輯單筆；沒有 → 顯示歷史清單 ════════ */
+/* ════════ 確認人姓名：預設抓海技組人員清單，找不到人名時可切換自行輸入 ════════ */
+let ROSTER_NAMES=[];
+async function loadConfirmerRoster(){
+  const sel=document.getElementById("confirmerSelect");
+  try{
+    const rows=await api(`app_db?select=payload&k=eq.roster`);
+    const list=(rows&&rows[0]&&Array.isArray(rows[0].payload))?rows[0].payload:[];
+    ROSTER_NAMES=[...new Set(list.filter(p=>p.name&&p.dept&&String(p.dept).includes("海技")).map(p=>p.name))].sort();
+  }catch(e){ ROSTER_NAMES=[]; }
+  sel.innerHTML = (ROSTER_NAMES.length?`<option value="">請選擇</option>`+ROSTER_NAMES.map(n=>`<option value="${esc(n)}">${esc(n)}</option>`).join(""):`<option value="">（讀取不到人員清單）</option>`)
+    + `<option value="__other__">其他（自行輸入姓名）</option>`;
+}
+function onConfirmerSelectChange(){
+  const sel=document.getElementById("confirmerSelect");
+  const txt=document.getElementById("confirmerName");
+  txt.style.display = sel.value==="__other__" ? "" : "none";
+  if(sel.value==="__other__") txt.focus();
+}
+function getConfirmerValue(){
+  const sel=document.getElementById("confirmerSelect");
+  if(sel.value==="__other__") return (document.getElementById("confirmerName").value||"").trim();
+  return sel.value||"";
+}
+function setConfirmerValue(name){
+  const sel=document.getElementById("confirmerSelect");
+  const txt=document.getElementById("confirmerName");
+  if(!name){ sel.value=""; txt.style.display="none"; return; }
+  if(ROSTER_NAMES.includes(name)){ sel.value=name; txt.style.display="none"; }
+  else{ sel.value="__other__"; txt.style.display=""; txt.value=name; }
+}
+/* ══════ 2026-11-23 一頁版小工具 ══════ */
+/* 表格高度撐到視窗底（整頁不捲，各格自己捲）；窄螢幕（手機）不固定高度，照常往下捲 */
+/* 2026-11-24 右邊模式：切換「🚢 船上填寫」欄（主系統按全螢幕時也會叫這個） */
+function arShip(on){const r=document.documentElement;if(on===undefined)on=!r.classList.contains("showship");r.classList.toggle("showship",!!on);
+  const b=document.getElementById("arShipBtn");if(b)b.textContent=on?"🚢 收起船上填寫":"🚢 顯示船上填寫";const l=document.getElementById("arShipLink");if(l)l.textContent=on?"🚢 收起船上填寫":"🚢 顯示船上填寫";setTimeout(arFit,0);}
+function arAutoSize(t){if(!t||t.dataset.manual)return;
+  // 先縮到最小量高度：預設統一約 2 行高，內容超過才長高（不會因為同一列另一格比較高就被撐大）
+  const lh=parseFloat(getComputedStyle(t).lineHeight)||23,pad=(parseFloat(getComputedStyle(t).paddingTop)||0)+(parseFloat(getComputedStyle(t).paddingBottom)||0);
+  const min=t.closest(".ar-ctx")?40:Math.round(lh*2+pad+2);
+  t.style.height=min+"px";t.style.height=Math.max(min,t.scrollHeight+2)+"px";}
+/* AI 貼上翻譯、匯入 Word、切換缺失等用程式填值的，不會觸發 input：每 1.5 秒把沒在打字的格子重新調高度 */
+setInterval(()=>{if(!document.documentElement.classList.contains("side"))return;document.querySelectorAll("#arGrid textarea,.ar-ctx textarea").forEach(t=>{if(t!==document.activeElement)arAutoSize(t);});},1500);
+/* 記住使用者自己拖過的大小（拖完放開時高度有變就標記） */
+document.addEventListener("mousedown",e=>{const t=e.target;if(t&&t.matches&&t.matches(".ar-ctx textarea"))t._h0=t.offsetHeight;});
+document.addEventListener("mouseup",e=>{document.querySelectorAll(".ar-ctx textarea").forEach(t=>{if(t._h0!=null&&Math.abs(t.offsetHeight-t._h0)>3)t.dataset.manual="1";t._h0=null;});});
+/* 字體大小 A-／A+（12～18，記在這台電腦） */
+function arFs(d){const r=document.documentElement;let v=parseFloat(getComputedStyle(r).getPropertyValue("--arfs"))||14;if(d===0)v=14;else v=Math.max(12,Math.min(18,v+d));
+  r.style.setProperty("--arfs",v+"px");try{localStorage.setItem("vsm_airreply_fs",v);}catch(e){}const l=document.getElementById("arFsLbl");if(l)l.textContent=v;setTimeout(arFit,0);}
+try{const v=+localStorage.getItem("vsm_airreply_fs");if(v>=12&&v<=18)document.documentElement.style.setProperty("--arfs",v+"px");}catch(e){}
+document.addEventListener("DOMContentLoaded",()=>{const l=document.getElementById("arFsLbl");if(l)l.textContent=parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--arfs"))||14;});
+/* 右邊模式：「顯示船上填寫」收進「⋯ 更多」 */
+document.addEventListener("DOMContentLoaded",()=>{if(!document.documentElement.classList.contains("side"))return;const dd=document.querySelector("#arMore .ar-dd");if(dd&&!document.getElementById("arShipLink")){const a=document.createElement("a");a.id="arShipLink";a.textContent="🚢 顯示船上填寫";a.onclick=()=>{arShip();};dd.insertBefore(a,dd.firstChild);}});
+document.addEventListener("input",e=>{if(document.documentElement.classList.contains("side")&&e.target.matches&&e.target.matches("#arGrid textarea,.ar-ctx textarea"))arAutoSize(e.target);});
+function arFit(){
+  const g=document.getElementById("arGrid");if(!g)return;
+  if(document.documentElement.classList.contains("side")){g.style.height="";g.style.gridTemplateRows="";g.querySelectorAll("textarea").forEach(arAutoSize);document.querySelectorAll(".ar-ctx textarea").forEach(arAutoSize);return;}
+  if(innerWidth<=700){g.style.height="";return;}
+  const top=g.getBoundingClientRect().top+window.scrollY;
+  g.style.height=Math.max(document.documentElement.classList.contains("side")?240:380,innerHeight-top-22)+"px";
+}
+window.addEventListener("resize",arFit);
+/* 「⋯ 更多」裡打開／收起的面板（AI 翻譯小幫手、操作說明）；打開後表格高度跟著重算 */
+function toggleArPanel(id){const el=document.getElementById(id);if(!el)return;el.style.display=el.style.display==="none"?"":"none";
+  const m=document.getElementById("arMore");if(m)m.classList.remove("open");setTimeout(arFit,0);}
+document.addEventListener("click",e=>{const m=document.getElementById("arMore");if(m&&!e.target.closest("#arMore"))m.classList.remove("open");});
+document.addEventListener("click",e=>{if(e.target.closest("#arMore .ar-dd a"))setTimeout(()=>{const m=document.getElementById("arMore");if(m)m.classList.remove("open");arFit();},0);});
+
+/* ══════ 送出前預覽：全部缺失從上往下看一遍，再按「🌐 確認送出」（＝原本的全部送出 submitAll）══════
+   紅底＝空白；黃底＝跟上次確認送出時比有修改；「✎ 修改」回到那一格。只讀畫面，不另外存東西。 */
+const PV_ROWS=[[0,"Initial Operator Comment"],[1,"Immediate Cause 直接原因"],[3,"矯正措施 Corrective Action"],[2,"根本原因 Root Cause"],[4,"預防措施 Preventive Measures"]];
+let PV_MISS=0;
+function pvEnsure(){
+  if(document.getElementById("pv"))return;
+  const d=document.createElement("div");d.className="pv";d.id="pv";
+  d.innerHTML=`<div class="pvbox">
+    <div class="pvhd"><h2 id="pvTitle">👁 送出前預覽</h2><span style="font-size:12.5px;opacity:.85">從上往下看一遍；有問題按「✎ 修改」回到那一格</span>
+      <span class="seg"><button class="on" onclick="pvMode(0,this)">中英並排</button><button onclick="pvMode(1,this)">只看英文（對方看到的）</button></span>
+      <button class="btn sm" onclick="closePreview()">✕</button></div>
+    <div class="pvbody" id="pvb"></div>
+    <div class="pvft">
+      <label>確認人（選填） <select id="pvWho" onchange="pvWhoChange(this.value)"></select></label>
+      <span id="pvWarn" style="color:var(--bad);font-weight:700;font-size:13px"></span>
+      <span style="flex:1"></span>
+      <button class="btn" onclick="closePreview()">← 返回修改</button>
+      <button class="btn" onclick="exportCarDocx()">⬇ 先下載 CAR 看看</button>
+      <button class="btn primary" id="pvGo" onclick="pvSend()">🌐 確認送出</button>
+    </div></div>`;
+  document.body.appendChild(d);
+}
+async function openPreview(){
+  if(!allDrafts.length){notify("⚠ 沒有可以送出的缺失","err");return;}
+  pvEnsure();
+  try{await flushAutoSave();}catch(e){}
+  const get=row=>row===draftRow?currentItem():((row.items&&row.items[0])||{});
+  let miss=0;const missBy=[];
+  const meta0=(get(allDrafts[0])._defectMeta)||{};
+  document.getElementById("pvTitle").textContent=`👁 送出前預覽 — ${meta0.ship||""}　${meta0.date||""}　${meta0.itype||""}`;
+  const cards=allDrafts.map(row=>{
+    const it=get(row),dm=it._defectMeta||{};let m=0;
+    const hist=Array.isArray(row.history)?row.history:[];
+    const prev=hist.slice().reverse().find(h=>h.by&&h.by!=="（自動儲存）");const pit=prev&&prev.items;
+    const changed=k=>!!pit&&String(pit[k]||"").trim()!==String(it[k]||"").trim();
+    let nChg=0;
+    const rows=PV_ROWS.map(([fi,lbl])=>{const f=REPLY_FIELDS[fi];const kc=f.key+"Cn",ke=f.key+"En",cn=String(it[kc]||"").trim(),en=String(it[ke]||"").trim();
+      if(!cn)m++;if(!en)m++;const cc=changed(kc),ce=changed(ke);if(cc||ce)nChg++;
+      const cell=(v,c,cls,lang)=>`<td class="${cls}${v?(c?" chg":""):" empty"}">${v?esc(v):"⚠ 尚未填寫"}</td>`;
+      return `<tr><td class="lbl">${esc(lbl)}<span class="ed" onclick="pvEdit(${row.defect_idx},'${f.key}')">✎ 修改</span></td>${cell(cn,cc,"cn")}${cell(en,ce,"")}</tr>`;}).join("");
+    miss+=m;if(m)missBy.push(row.defect_idx);
+    return `<div class="dcard" id="pvd${row.defect_idx}"><div class="dch"><b>#${row.defect_idx+1}${dm.code?"　CODE "+esc(dm.code):""}</b>
+        <span class="st" style="color:${m?"#b0322a":"#1f7a3f"}">${m?`⚠ ${m} 格空白`:"✓ 已填完"}${nChg?`　<span style="color:#9a6b00">✎ 跟上次送出比改了 ${nChg} 欄</span>`:""}</span></div>
+      ${(dm.detail||dm.actual)?`<div class="dsum">${dm.detail?`<span>缺失詳情</span>${esc(dm.detail)}`:""}${dm.detail&&dm.actual?"\n":""}${dm.actual?`<span>實際情況</span>${esc(dm.actual)}`:""}</div>`:""}
+      <table class="pt"><tr><th></th><th class="cn">中文</th><th>English</th></tr>${rows}</table></div>`;}).join("");
+  document.getElementById("pvb").innerHTML=`<div class="pvchk">${miss?`<b style="color:#b0322a">⚠ 還有 ${miss} 格空白</b>`:`<b style="color:#1f7a3f">✓ ${allDrafts.length} 條缺失都填完了</b>`}
+    <span class="pvtoc">${allDrafts.map(r=>{const dm=(get(r)._defectMeta)||{};const bad=missBy.includes(r.defect_idx);return `<a class="${bad?"miss":""}" onclick="document.getElementById('pvd${r.defect_idx}').scrollIntoView({behavior:'smooth'})">#${r.defect_idx+1}${dm.code?" "+esc(dm.code):""} ${bad?"⚠":"✓"}</a>`;}).join("")}</span>
+    <span class="hint">黃底＝跟上次送出比有修改；紅底＝空白（可以送出，但對方會看到空白）</span></div>${cards}`;
+  PV_MISS=miss;
+  document.getElementById("pvWarn").textContent=miss?`還有 ${miss} 格空白（仍可送出）`:"";
+  // 確認人：跟上方標題列的是同一個值
+  const cur=getConfirmerValue(),opts=[""].concat(ROSTER_NAMES);if(cur&&!opts.includes(cur))opts.push(cur);
+  const ws=document.getElementById("pvWho");ws.innerHTML=opts.map(n=>`<option value="${esc(n)}"${n===cur?" selected":""}>${n?esc(n):"不指定"}</option>`).join("");
+  document.getElementById("pvb").scrollTop=0;
+  document.getElementById("pv").classList.add("show");
+}
+function pvWhoChange(v){setConfirmerValue(v);}
+function closePreview(){const p=document.getElementById("pv");if(p)p.classList.remove("show");}
+function pvMode(en,b){document.getElementById("pvb").classList.toggle("enonly",!!en);b.parentElement.querySelectorAll("button").forEach(x=>x.classList.toggle("on",x===b));}
+async function pvEdit(idx,key){
+  closePreview();
+  if(!draftRow||draftRow.defect_idx!==idx)await switchDefect(idx);
+  const ta=document.querySelector(`#fieldsWrap textarea[data-k="${key}"][data-lang="cn"]`);if(ta){ta.focus();ta.scrollIntoView({block:"nearest"});}
+}
+async function pvSend(){
+  if(PV_MISS&&!confirm(`還有 ${PV_MISS} 格空白，對方會看到空白。\n確定要送出？`))return;
+  const b=document.getElementById("pvGo");if(b)b.disabled=true;
+  closePreview();
+  try{await submitAll();}finally{if(b)b.disabled=false;}
+}
+async function initPage(){
+  await loadConfirmerRoster();
+  if(RID){
+    document.getElementById("editView").style.display="";
+    document.body.classList.add("ar-edit"); // 2026-11-23 一頁版：標題縮小、整頁一個畫面
+    document.getElementById("hdr-note").textContent="編輯單一缺失的對外回覆內容";
+    loadDraft();
+  }else{
+    document.getElementById("listView").style.display="";
+    document.getElementById("hdr-note").textContent="所有已建立的對外回覆案件";
+    loadList();
+  }
+}
+initPage();
+
+/* ════════ 歷史清單 ════════ */
+async function loadList(){
+  const box=document.getElementById("listBody");
+  box.innerHTML=`<p class="hint">讀取中…</p>`;
+  try{
+    const rows=await api(`${TABLE}?select=*&order=updated_at.desc&limit=500`);
+    if(!rows||!rows.length){ box.innerHTML=`<p class="hint">目前沒有任何對外回覆案件。</p>`; return; }
+    // 依 air_record_id（同一艘船的同一筆記錄）分組，一筆記錄一列，不再一條缺失一列
+    const groups={};
+    rows.forEach(r=>{
+      const k=r.air_record_id;
+      (groups[k]=groups[k]||[]).push(r);
+    });
+    const list=Object.values(groups).map(g=>{
+      g.sort((a,b)=>a.defect_idx-b.defect_idx);
+      const latest=g.reduce((m,r)=>(!m||new Date(r.updated_at)>new Date(m.updated_at))?r:m,null);
+      const meta0=(g[0].items&&g[0].items[0]&&g[0].items[0]._defectMeta)||{};
+      return {rid:g[0].air_record_id, ship:g[0].ship, itype:meta0.itype||"", rows:g, latest};
+    }).sort((a,b)=>new Date(b.latest.updated_at)-new Date(a.latest.updated_at));
+
+    box.innerHTML=`<table class="tbl"><thead><tr>
+      <th>船舶</th><th>檢查來源</th><th>缺失數</th><th>確認狀況</th><th>已匯入系統</th><th>最後更新</th><th></th><th></th>
+    </tr></thead><tbody>${list.map(g=>{
+      const n=g.rows.length;
+      const imported=g.rows.filter(r=>r.imported).length;
+      const impBadge=imported===n?`<span class="badge imp">✓ 全部已匯入</span>`:(imported>0?`<span class="badge nimp">${imported}/${n} 已匯入</span>`:`<span class="badge nimp">未匯入</span>`);
+      const confirmed=g.rows.filter(r=>(r.confirm_count||0)>0).length;
+      const confirmSummary=confirmed===n?`<span style="color:var(--ok);font-weight:700">✓ 全部已確認</span>`:(confirmed>0?`${confirmed}/${n} 已確認`:`尚未確認`);
+      const url=`?rid=${g.rid}&didx=${g.rows[0].defect_idx}`;
+      return `<tr>
+        <td><a href="${url}"><b>${esc(g.ship||"")}</b></a></td>
+        <td class="hint">${esc(g.itype||"（未記錄）")}</td>
+        <td>${n} 條</td>
+        <td class="hint">${confirmSummary}</td>
+        <td>${impBadge}</td>
+        <td class="hint">${g.latest.updated_at?new Date(g.latest.updated_at).toLocaleString("zh-TW",{hour12:false}):""}</td>
+        <td><a class="btn sm" href="${url}">✏ 編輯</a></td>
+        <td><button type="button" class="btn sm" style="color:var(--bad);border-color:#e8c3bc" onclick="deleteCaseGroup(${g.rid},'${esc(g.ship||"")}')">🗑 刪除整筆</button></td>
+      </tr>`;
+    }).join("")}</tbody></table>`;
+  }catch(e){
+    box.innerHTML=`<p class="hint" style="color:var(--bad)">⚠ 讀取失敗：${esc(e.message)}</p>`;
+  }
+}
+
+/* ════════ 單筆編輯 ════════ */
+async function deleteCaseGroup(rid,ship){
+  if(!confirm(`確定要刪除「${ship||""}」這整筆對外回覆案件嗎？裡面所有缺失的回覆草稿都會一併刪除，此動作無法復原。`))return;
+  try{
+    await api(`${TABLE}?air_record_id=eq.${rid}`,{method:"DELETE",headers:{"apikey":CLOUD.key,"Authorization":"Bearer "+CLOUD.key,"Prefer":"return=minimal"}});
+    notify("✓ 已刪除","ok2");
+    loadList();
+  }catch(e){
+    notify("刪除失敗："+e.message,"err");
+  }
+}
+
+async function loadDraft(){
+  document.getElementById("edit-meta").textContent=`對接記錄代碼 rid=${RID}，讀取中…`;
+  try{
+    const rows=await api(`${TABLE}?air_record_id=eq.${encodeURIComponent(RID)}&order=defect_idx.asc`);
+    allDrafts=rows||[];
+    allDrafts.forEach(r=>{r._base=_clone((r.items&&r.items[0])||{});}); // 2026-11-17 合併存檔用：上次跟雲端同步的內容
+  }catch(e){
+    document.getElementById("edit-meta").textContent=`⚠ 讀取失敗：${e.message}`;
+    notify("讀取失敗，請重新整理再試","err");
+    return;
+  }
+  if(!allDrafts.length){
+    document.getElementById("edit-meta").textContent=`對接記錄代碼 rid=${RID}，尚無回覆紀錄，請確認連結是否正確（需由正式系統「✏ 對外回覆編輯」建立）`;
+    document.getElementById("defTabsWrap").innerHTML="";
+    draftRow=null; stage=1; defectMeta=null;
+    renderDefMeta();
+    renderStage();
+    renderChangeLog();
+    return;
+  }
+  if(!allDrafts.some(r=>r.defect_idx===DIDX))DIDX=allDrafts[0].defect_idx;
+  renderDefTabs();
+  switchDefect(DIDX);
+}
+function renderDefTabs(){
+  const cnt=document.getElementById("aiBarAllCount");
+  if(cnt)cnt.textContent=allDrafts.length;
+  const wrap=document.getElementById("defTabsWrap");
+  if(allDrafts.length<=1){ wrap.innerHTML=""; return; }
+  wrap.innerHTML=allDrafts.map(r=>{
+    const meta=(r.items&&r.items[0]&&r.items[0]._defectMeta)||{};
+    const on=r.defect_idx===DIDX;
+    return `<button type="button" class="tabpill${on?" on":""}" onclick="switchDefect(${r.defect_idx})">#${r.defect_idx+1}${meta.code?"　CODE "+esc(meta.code):""}</button>`;
+  }).join("");
+}
+async function switchDefect(idx){
+  if(draftRow&&draftRow.defect_idx!==idx)await flushAutoSave();
+  const row=allDrafts.find(r=>r.defect_idx===idx);
+  if(!row)return;
+  // 2026-11-17 切到另一條缺失時，先抓雲端最新內容（別人可能剛改過），避免拿舊內容當基準
+  if(draftRow&&draftRow!==row){try{const fr=await api(`${TABLE}?id=eq.${row.id}&select=items,history`);if(fr&&fr[0]){row.items=fr[0].items;row.history=fr[0].history;row._base=_clone((row.items&&row.items[0])||{});}}catch(e){}}
+  DIDX=idx;
+  draftRow=row;
+  const it=(row.items&&row.items[0])||{};
+  REPLY_FIELDS.forEach(f=>{ replyData[f.key].cn=it[f.key+"Cn"]||""; replyData[f.key].en=it[f.key+"En"]||""; });
+  defectMeta=it._defectMeta||null;
+  stage=+row.stage||1;
+  setConfirmerValue(row.confirmed_by||"");
+  try{ history.replaceState(null,"",`?rid=${RID}&didx=${idx}`+(document.documentElement.classList.contains("side")?"&side=1":"")); }catch(e){}
+  renderDefTabs();
+  renderDefMeta();
+  renderStage();
+  renderChangeLog();
+}
+
+/* ════════ 自動即時儲存：內容變更後 debounce 一下就自動存檔，切分頁前也會先存一次，
+   不用自己按存檔、切分頁也不會遺失剛才改的內容。只存內容，不會動階段。 ════════ */
+let autoSaveTimer=null;
+function scheduleAutoSave(){
+  const note=document.getElementById("autoSaveNote");
+  if(note)note.textContent="● 有未儲存的變更…";
+  clearTimeout(autoSaveTimer);
+  autoSaveTimer=setTimeout(flushAutoSave,900);
+}
+/* ════════ 2026-11-17 多人同時編輯：合併存檔，不再整份覆蓋 ════════
+   以前存檔是把「自己畫面上的整份內容」直接寫回雲端，兩個人同時開同一張單時，
+   後存的人會把先存的人改的欄位蓋回舊內容，連版本快照也一起被蓋掉。
+   現在每一條缺失都記住「上次跟雲端同步時的內容」(row._base)，存檔前先讀雲端最新版本，逐欄比對：
+   ・只有我改的欄位 → 用我的；只有別人改的欄位 → 保留別人的，並更新到我的畫面（黃色標示）
+   ・兩個人都改了同一欄、而且內容不同 → 跳視窗讓我選要用哪一個版本
+   ・版本快照接在雲端最新的 history 後面，不會再弄丟別人的快照
+   另外每 15 秒檢查一次雲端，別人存過就把他改的欄位合併到畫面上。 */
+const _clone=o=>JSON.parse(JSON.stringify(o==null?{}:o));
+const _same=(a,b)=>JSON.stringify(a==null?"":a)===JSON.stringify(b==null?"":b);
+const ITEM_SKIP=new Set(["_defectMeta","_editedBy","_editedAt"]);
+function flatItem(it){
+  const o={};it=it||{};
+  Object.keys(it).forEach(k=>{if(!ITEM_SKIP.has(k))o[k]=it[k];});
+  const m=it._defectMeta;if(m&&typeof m==="object")Object.keys(m).forEach(k=>{o["m:"+k]=m[k];});
+  return o;
+}
+function unflatItem(o){
+  const it={},m={};let hasM=false;
+  Object.keys(o).forEach(k=>{if(o[k]===undefined)return;if(k.startsWith("m:")){m[k.slice(2)]=o[k];hasM=true;}else it[k]=o[k];});
+  it._defectMeta=hasM?m:null;
+  return it;
+}
+// 目前畫面上這一條缺失的內容
+function currentItem(){
+  const it=Object.assign({},(draftRow&&draftRow.items&&draftRow.items[0])||{});
+  it._defectMeta=defectMeta?_clone(defectMeta):null;
+  REPLY_FIELDS.forEach(f=>{it[f.key+"Cn"]=replyData[f.key].cn;it[f.key+"En"]=replyData[f.key].en;});
+  return it;
+}
+function myEditorName(){return getConfirmerValue()||"";}
+function fieldLabel(k){
+  if(k.startsWith("m:")){const mk=k.slice(2);const zh={detail:"缺失詳情",actual:"實際情況",corrective:"矯正措施",rootCause:"根本原因",preventive:"預防措施"}[mk];return "🚢 船上版本・"+(zh||mk);}
+  const m=/^(.*)(Cn|En)$/.exec(k);const f=m&&REPLY_FIELDS.find(x=>x.key===m[1]);
+  return f?`🏖 ${f.labelZh}（${m[2]==="Cn"?"中文":"English"}）`:k;
+}
+function whoWhen(it){
+  const by=(it&&it._editedBy)||"另一位同仁";
+  const at=it&&it._editedAt?new Date(it._editedAt).toLocaleTimeString("zh-TW",{hour12:false,hour:"2-digit",minute:"2-digit"}):"";
+  return `「${by}」${at?"在 "+at:"剛剛"}`;
+}
+/* 兩個人都改了同一欄：跳視窗逐欄選版本。回傳 {欄位: "mine"|"theirs"} */
+function askConflict(keys,mine,cloud,cloudIt){
+  return new Promise(resolve=>{
+    let m=document.getElementById("conflictModal");
+    if(!m){m=document.createElement("div");m.id="conflictModal";document.body.appendChild(m);}
+    m.style.cssText="position:fixed;inset:0;background:rgba(15,30,45,.5);z-index:300;display:flex;align-items:center;justify-content:center;padding:16px";
+    const box=s=>`<div style="white-space:pre-wrap;font-size:13px;max-height:140px;overflow:auto;background:#fff;border:1px solid #d5dde5;border-radius:6px;padding:6px 8px;margin-top:4px">${esc(s==null?"":String(s))||'<span style="color:#999">（空白）</span>'}</div>`;
+    m.innerHTML=`<div style="background:#fff;border-radius:10px;max-width:860px;width:100%;max-height:90vh;overflow:auto;padding:16px 18px;box-shadow:0 10px 40px rgba(0,0,0,.3)">
+      <div style="font-size:16px;font-weight:800;color:#a0441b">⚠ 這張單有人同時在改同一個欄位</div>
+      <div style="font-size:13px;color:#52606d;margin:4px 0 10px">${esc(whoWhen(cloudIt))} 也修改了下面 ${keys.length} 個欄位，跟你改的內容不一樣。請選每一欄要留哪個版本（其他欄位已自動合併，不用處理）。</div>
+      ${keys.map((k,i)=>`<div style="border:1px solid #e3e7eb;border-radius:8px;padding:8px 10px;margin-bottom:8px">
+        <b style="font-size:13.5px">${esc(fieldLabel(k))}</b>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:6px">
+          <label style="cursor:pointer;background:#eef6fb;border-radius:6px;padding:6px 8px"><input type="radio" name="cf${i}" value="theirs"> <b>用對方的</b>（${esc((cloudIt&&cloudIt._editedBy)||"另一位同仁")}）${box(cloud[k])}</label>
+          <label style="cursor:pointer;background:#fdf3e7;border-radius:6px;padding:6px 8px"><input type="radio" name="cf${i}" value="mine" checked> <b>用我的</b>${box(mine[k])}</label>
+        </div></div>`).join("")}
+      <div style="display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap;margin-top:6px">
+        <button class="btn" id="cfAllTheirs">全部用對方的</button>
+        <button class="btn" id="cfAllMine">全部用我的</button>
+        <button class="btn primary" id="cfOk">確定</button>
+      </div></div>`;
+    const done=()=>{const r={};keys.forEach((k,i)=>{const c=m.querySelector(`input[name="cf${i}"]:checked`);r[k]=c?c.value:"mine";});m.style.display="none";resolve(r);};
+    m.querySelector("#cfOk").onclick=done;
+    m.querySelector("#cfAllMine").onclick=()=>{m.querySelectorAll('input[value="mine"]').forEach(x=>x.checked=true);done();};
+    m.querySelector("#cfAllTheirs").onclick=()=>{m.querySelectorAll('input[value="theirs"]').forEach(x=>x.checked=true);done();};
+  });
+}
+/* 合併存檔一條缺失：mineItem＝我要存的內容；row._base＝我上次同步時的內容。回傳合併結果與「別人改的欄位」 */
+async function mergeSaveRow(row,mineItem,tag){
+  // 兩個人在同一瞬間存檔時，可能都讀到同一個舊版本；所以寫入時加條件「雲端還是我剛讀到的那一版」，
+  // 不是的話（別人搶先存了）就重新讀、重新合併，最多試 4 次。
+  for(let attempt=0;;attempt++){
+    const r=await mergeSaveOnce(row,mineItem,tag);
+    if(r!=="retry")return r;
+    if(attempt>=6)throw new Error("同時有多人在存檔，請稍後再試");
+    await new Promise(res=>setTimeout(res,300*(attempt+1)+Math.random()*400)); // 2026-11-24 多試幾次、間隔拉長
+  }
+}
+async function mergeSaveOnce(row,mineItem,tag){
+  const rows=await api(`${TABLE}?id=eq.${row.id}&select=items,history`);
+  const latest=rows&&rows[0];if(!latest)throw new Error("雲端找不到這條缺失（可能已被刪除）");
+  const cloudIt=(latest.items&&latest.items[0])||{};
+  const base=flatItem(row._base),mine=flatItem(mineItem),cloud=flatItem(cloudIt);
+  const keys=new Set([...Object.keys(base),...Object.keys(mine),...Object.keys(cloud)]);
+  const merged={},conflicts=[],theirs=[];
+  keys.forEach(k=>{
+    const mc=!_same(mine[k],base[k]),cc=!_same(cloud[k],base[k]);
+    if(mc&&cc&&!_same(mine[k],cloud[k]))conflicts.push(k);
+    else if(cc&&!mc)theirs.push(k);
+    merged[k]=mc?mine[k]:cloud[k];
+  });
+  if(conflicts.length){
+    const pick=await askConflict(conflicts,mine,cloud,cloudIt);
+    conflicts.forEach(k=>{if(pick[k]==="theirs"){merged[k]=cloud[k];theirs.push(k);}});
+  }
+  const out=unflatItem(merged);
+  const iChanged=[...keys].some(k=>!_same(merged[k],cloud[k]));
+  const hist=Array.isArray(latest.history)?latest.history.slice():[];
+  if(iChanged){
+    out._editedBy=myEditorName()||"（未選確認人）";out._editedAt=new Date().toISOString();
+    const snap=Object.assign({},out);delete snap._editedBy;delete snap._editedAt;
+    const lastSnap=hist.length?JSON.stringify(hist[hist.length-1].items):null;
+    if(JSON.stringify(snap)!==lastSnap){hist.push({by:tag+(myEditorName()?"・"+myEditorName():""),at:out._editedAt,items:snap});trimHistory(hist,40);}
+    const ver=cloudIt._editedAt?`eq.${encodeURIComponent(cloudIt._editedAt)}`:"is.null";
+    const res=await api(`${TABLE}?id=eq.${row.id}&items->0->>_editedAt=${ver}&select=id`,{method:"PATCH",headers:{"apikey":CLOUD.key,"Authorization":"Bearer "+CLOUD.key,"Content-Type":"application/json","Prefer":"return=representation"},body:JSON.stringify({items:[out],history:hist})});
+    if(!Array.isArray(res)||!res.length)return "retry"; // 雲端版本已經變了（別人剛存），重來
+  }else{out._editedBy=cloudIt._editedBy;out._editedAt=cloudIt._editedAt;}
+  row.items=[out];row.history=hist;row._base=_clone(out);
+  return {out,theirs,conflicts,cloudIt,saved:iChanged};
+}
+/* 把別人改的欄位套到目前畫面：只更新那幾格（不重畫整頁、不搶游標），黃色閃一下 */
+function applyKeysToScreen(it,keys,snapshotMine){
+  const flatNow=flatItem(currentItem()),flatIt=flatItem(it),flatSnap=snapshotMine?flatItem(snapshotMine):null;
+  let n=0;
+  keys.forEach(k=>{
+    if(flatSnap&&!_same(flatNow[k],flatSnap[k]))return; // 存檔途中我又動了這一格，以我正在打的為準
+    const v=flatIt[k]==null?"":flatIt[k];let ta=null;
+    if(k.startsWith("m:")){if(!defectMeta)defectMeta={};defectMeta[k.slice(2)]=v;ta=document.querySelector(`#editView textarea[data-meta-k="${k.slice(2)}"]`);}
+    else{const m=/^(.*)(Cn|En)$/.exec(k);if(m&&replyData[m[1]]){replyData[m[1]][m[2]==="Cn"?"cn":"en"]=v;ta=document.querySelector(`#fieldsWrap textarea[data-k="${m[1]}"][data-lang="${m[2]==="Cn"?"cn":"en"}"]`);}}
+    if(ta){ta.value=v;ta.classList.remove("merged-flash");void ta.offsetWidth;ta.classList.add("merged-flash");n++;}
+  });
+  return n;
+}
+function showMergeBanner(msg){
+  let b=document.getElementById("mergeBanner");
+  if(!b){b=document.createElement("div");b.id="mergeBanner";b.style.cssText="position:sticky;top:0;z-index:40;background:#fff4d6;border:1px solid #e8c25a;color:#6b4e00;border-radius:8px;padding:8px 12px;margin:0 0 10px;font-size:13.5px;font-weight:600;display:flex;gap:10px;align-items:center";
+    const w=document.getElementById("fieldsWrap");w.parentNode.insertBefore(b,w);}
+  b.innerHTML=`<span style="flex:1">${msg}</span><button class="btn sm" onclick="this.parentNode.style.display='none'">知道了</button>`;
+  b.style.display="flex";
+}
+let saving=false,saveAgain=false;
+async function flushAutoSave(){
+  clearTimeout(autoSaveTimer);autoSaveTimer=null;
+  if(!draftRow)return;
+  if(saving){saveAgain=true;return;}
+  const row=draftRow,mine=currentItem();
+  if(_same(flatItem(mine),flatItem(row._base))){const note=document.getElementById("autoSaveNote");if(note&&/未儲存/.test(note.textContent))note.textContent="✓ 沒有變更";return;}
+  saving=true;
+  const note=document.getElementById("autoSaveNote");
+  try{
+    const r=await mergeSaveRow(row,mine,"（自動儲存）");
+    if(row===draftRow&&r.theirs.length){
+      const n=applyKeysToScreen(r.out,r.theirs,mine);
+      if(n)showMergeBanner(`⚠ ${esc(whoWhen(r.cloudIt))} 也修改了這張單，已把對方改的 ${n} 個欄位合併到你的畫面（黃色標示），你改的內容也都保留了。`);
+    }
+    if(note)note.textContent="✓ 已自動儲存　"+new Date().toLocaleTimeString("zh-TW",{hour12:false});
+  }catch(e){
+    if(note)note.textContent="⚠ 自動儲存失敗："+e.message;
+  }finally{
+    saving=false;
+    if(saveAgain){saveAgain=false;scheduleAutoSave();}
+  }
+}
+/* 每 15 秒看一下雲端：別人存過、而我沒有未存的變更 → 直接把他改的欄位帶到畫面；我也有改 → 走合併存檔 */
+async function pollRemote(){
+  if(!draftRow||saving||autoSaveTimer||document.hidden)return;
+  if(document.getElementById("conflictModal")&&document.getElementById("conflictModal").style.display!=="none")return;
+  const row=draftRow;
+  try{
+    const rows=await api(`${TABLE}?id=eq.${row.id}&select=items`);
+    const cloudIt=rows&&rows[0]&&rows[0].items&&rows[0].items[0];if(!cloudIt||row!==draftRow||saving||autoSaveTimer)return;
+    const base=flatItem(row._base),cloud=flatItem(cloudIt);
+    const changed=[...new Set([...Object.keys(base),...Object.keys(cloud)])].filter(k=>!_same(base[k],cloud[k]));
+    if(!changed.length)return;
+    if(!_same(flatItem(currentItem()),base)){flushAutoSave();return;}
+    const h=await api(`${TABLE}?id=eq.${row.id}&select=history`);
+    row.items=[cloudIt];row._base=_clone(cloudIt);if(h&&h[0])row.history=h[0].history;
+    const n=applyKeysToScreen(cloudIt,changed,null);
+    if(n)showMergeBanner(`⚠ ${esc(whoWhen(cloudIt))} 修改了這張單，已更新到你的畫面（黃色標示 ${n} 個欄位）。`);
+    renderChangeLog();
+  }catch(e){}
+}
+setInterval(pollRemote,15000);
+window.addEventListener("beforeunload",()=>{ if(autoSaveTimer)flushAutoSave(); });
+function renderDefMeta(){
+  const box=document.getElementById("defMetaBox");
+  if(defectMeta){
+    document.getElementById("edit-title").textContent=`對外回覆 － ${defectMeta.ship||""} CODE ${defectMeta.code||""}`;
+    document.getElementById("edit-meta").textContent=`${defectMeta.ship||""}　${defectMeta.date||""}　${defectMeta.itype||""}${allDrafts.length>1?`　${allDrafts.length} 條缺失`:""}`;
+    // 2026-11-23 一頁版：缺失詳情／實際情況（船上填寫，可微調）放在表格上方一條，點進去會變高方便看全文
+    const dm=defectMeta;
+    box.innerHTML=`<b>缺失詳情</b><textarea data-meta-k="detail" title="點進來可看全文">${esc(dm.detail||"")}</textarea>
+      <b>實際情況</b><textarea data-meta-k="actual" title="點進來可看全文">${esc(dm.actual||"")}</textarea>
+      ${dm.psc?`<div class="psc"><b style="color:var(--ink-3)">PSC Action Taken：</b>${pscDisplayHtml(dm.psc)}</div>`:""}`;
+    box.querySelectorAll("textarea[data-meta-k]").forEach(ta=>ta.addEventListener("input",function(){
+      if(!defectMeta)defectMeta={};defectMeta[this.dataset.metaK]=this.value;scheduleAutoSave();}));
+  }else{
+    box.textContent="尚未取得原始缺失內容，請確認連結是否正確（需由正式系統「產生對外回覆連結」建立）。";
+  }
+}
+function renderStage(){
+  const badgeWrap=document.getElementById("stageBadgeWrap");
+  const aiBar=document.getElementById("aiBar");
+  const wrap=document.getElementById("fieldsWrap");
+
+  badgeWrap.innerHTML=draftRow?`<span class="hint">✓ 已確認 ${draftRow.confirm_count||0} 次${draftRow.confirmed_by?`（最後：${esc(draftRow.confirmed_by)}　${draftRow.confirmed_at?new Date(draftRow.confirmed_at).toLocaleString("zh-TW",{hour12:false}):""}）`:""}${draftRow.imported?"　·　✓ 目前版本已被系統匯入":"　·　尚未被系統匯入最新版本"}</span>`:"";
+
+  // 2026-11-23：AI 翻譯小幫手收進「⋯ 更多」，平常不顯示
+
+  /* ── 左右兩欄對照：左邊「船上填寫版本」、右邊「岸上對外回覆」，
+     跟正式系統「線上填單」缺失改善明細畫面同樣的左右對照排版，一次看完不用一直往下捲；
+     右邊岸上回覆每一格都是中英文並排、可自由編輯。 ── */
+  /* ── 2026-11-23 一頁版：一列＝一個欄位，四欄對照「欄位｜🚢 船上填寫（可微調）｜🏖 中文｜🏖 English」，
+     整頁一個畫面，字多的格子在格子裡自己捲；點進哪一格，那一列自動放大。
+     船上版沒有對應欄位的（Initial Operator Comment、直接原因）顯示「船上沒有這一欄」。 ── */
+  const dm=defectMeta||{};
+  const ROWS=[[REPLY_FIELDS[0],null,"Initial Operator Comment","初步說明"],[REPLY_FIELDS[1],null,"Immediate Cause","直接原因"],
+    [REPLY_FIELDS[3],"corrective","矯正措施","Corrective Action"],[REPLY_FIELDS[2],"rootCause","根本原因","Root Cause"],[REPLY_FIELDS[4],"preventive","預防措施","Preventive Measures"]];
+  const html=`<div class="ar-grid" id="arGrid">
+      <div class="h">欄位</div><div class="h ship">🚢 船上填寫（可在此微調）</div><div class="h cn">🏖 岸上對外回覆　中文</div><div class="h en">🏖 岸上對外回覆　English</div>
+      ${ROWS.map(([f,mk,t1,t2],i)=>`<div class="lb" data-r="${i}">${esc(t1)}<small>${esc(t2)}</small>${mk==="corrective"?fuCtlHtml():""}</div>
+        <div class="c ship" data-r="${i}">${mk?`<textarea data-meta-k="${mk}" placeholder="（船上沒填）">${esc(dm[mk]||"")}</textarea>`:`<div class="na">（船上沒有這一欄）</div>`}</div>
+        <div class="c" data-r="${i}"><textarea data-k="${f.key}" data-lang="cn" placeholder="中文">${esc(replyData[f.key].cn)}</textarea></div>
+        <div class="c" data-r="${i}"><textarea data-k="${f.key}" data-lang="en" placeholder="English">${esc(replyData[f.key].en)}</textarea></div>`).join("")}
+    </div>`;
+  wrap.innerHTML=html;
+  const g=document.getElementById("arGrid");
+  g.addEventListener("focusin",e=>{const c=e.target.closest("[data-r]");if(!c||innerWidth<=700||document.documentElement.classList.contains("side"))return;const r=+c.dataset.r;
+    g.style.gridTemplateRows="auto "+ROWS.map((_,i)=>(i===2?"minmax(max-content,":"minmax(0,")+(i===r?"2.4fr)":".7fr)")).join(" ");}); /* 第 3 列（矯正措施）至少容得下 Follow Up 勾選框 */
+  g.addEventListener("focusout",()=>setTimeout(()=>{if(!g.contains(document.activeElement))g.style.gridTemplateRows="";},60));
+  arFit();
+  // 船上參考欄位這裡改成可編輯，但只會更新這份「對外回覆草稿」自己的 defectMeta 快照，
+  // 不會寫回主系統船上填寫的原始記錄——避免跟主系統共用資料互相覆蓋，這是刻意的設計。
+  wrap.querySelectorAll("textarea[data-meta-k]").forEach(ta=>{
+    ta.addEventListener("input",function(){
+      if(!defectMeta)defectMeta={};
+      defectMeta[this.dataset.metaK]=this.value;
+      scheduleAutoSave();
+    });
+  });
+  wrap.querySelectorAll("textarea[data-k]").forEach(ta=>{
+    ta.addEventListener("input",function(){
+      replyData[this.dataset.k][this.dataset.lang]=this.value;
+      scheduleAutoSave();
+    });
+  });
+  fuBind();
+}
+/* ════════ 2026-12-01 矯正措施下方：這條缺失需要 Follow Up 追蹤、由誰追蹤（預設＝該船海技經管人）
+   存在對外回覆草稿 items[0].followOn／followBy／followAt；主系統讀到較新的設定就套用到填單的 Follow Up。 ════════ */
+let FU_MGR="",FU_MGR_SHIP=null;
+async function fuLoadMgr(){
+  const code=draftRow&&draftRow.ship;if(!code||FU_MGR_SHIP===code)return;FU_MGR_SHIP=code;
+  try{const r=await api(`sync_ships?select=payload&id=eq.${encodeURIComponent(code)}`);const p=r&&r[0]&&r[0].payload;FU_MGR=(p&&p.mgr)||"";}catch(e){FU_MGR="";}
+  const inp=document.getElementById("fuBy");if(inp){inp.placeholder=FU_MGR||"追蹤人";const it=fuIt();if(it.followOn&&!it.followBy&&FU_MGR){inp.value=FU_MGR;fuSet(true,FU_MGR);}}
+}
+function fuIt(){if(!draftRow)return {};if(!draftRow.items||!draftRow.items[0])draftRow.items=[{}];return draftRow.items[0];}
+function fuCtlHtml(){
+  const it=fuIt(),on=!!it.followOn;
+  return `<div class="fu-ctl${on?" on":""}" id="fuCtl"><label><input type="checkbox" id="fuOn" ${on?"checked":""}> 🔖 需要 Follow Up</label>
+    <div class="fu-by" ${on?"":'style="display:none"'}><span>追蹤人</span><input type="text" id="fuBy" value="${esc(it.followBy||"")}" placeholder="${esc(FU_MGR||"追蹤人")}"></div></div>`;
+}
+function fuSet(on,by){const it=fuIt();it.followOn=!!on;it.followBy=by||"";it.followAt=Date.now();scheduleAutoSave();}
+function fuBind(){
+  const cb=document.getElementById("fuOn"),inp=document.getElementById("fuBy");if(!cb)return;
+  cb.addEventListener("change",()=>{const box=document.getElementById("fuCtl");box.classList.toggle("on",cb.checked);box.querySelector(".fu-by").style.display=cb.checked?"":"none";
+    if(cb.checked&&!inp.value.trim()&&FU_MGR)inp.value=FU_MGR;fuSet(cb.checked,inp.value.trim());});
+  inp.addEventListener("change",()=>fuSet(cb.checked,inp.value.trim()));
+  ["mousedown","click","focusin"].forEach(ev=>document.getElementById("fuCtl").addEventListener(ev,e=>e.stopPropagation()));
+  fuLoadMgr();
+}
+
+/* ════════ AI 翻譯小幫手（跟正式系統同一套提示詞格式，方便互通）════════ */
+function buildPromptText(){
+  const lines=["===DEFICIENCY 1==="];
+  REPLY_FIELDS.forEach(f=>{
+    lines.push(`[${f.labelEN} - 中文]`); lines.push(replyData[f.key].cn||"(尚未填寫)");
+    lines.push(`[${f.labelEN} - EN]`); lines.push(replyData[f.key].en||EN_PLACEHOLDER); lines.push("");
+  });
+  const prompt="你是海技部門的資深航務管理分析師，具備豐富的航海實務與船舶管理專業知識。\n"+
+    "以下是「缺失改善回覆」的中文內容，已用固定格式列出。請你逐項閱讀中文內容，並「只」在每個 [XXX - EN] 標籤的下一行，填入專業、精準、符合航運業界慣用語的英文翻譯。\n"+
+    "請務必遵守以下規則：\n1. 不要更動、翻譯或刪除任何標籤文字、方括號「[ ]」、等號「===」或編號本身；\n"+
+    "2. 不要使用 Markdown 符號（例如 *、#、-）或任何項目符號；\n3. 不要輸出開頭或結尾的任何說明文字、客套話；\n"+
+    "4. 請將整段內容（包含原本的中文與您填入的英文）完整且原封不動地輸出回來，不要省略任何一個缺失或欄位。";
+  return prompt+"\n\n"+lines.join("\n");
+}
+function copyPrompt(){
+  const text=buildPromptText();
+  if(navigator.clipboard&&navigator.clipboard.writeText){
+    navigator.clipboard.writeText(text).then(()=>notify("✓ 已複製，請貼到您慣用的 AI 對話視窗","ok2")).catch(()=>fallbackCopy(text));
+  }else fallbackCopy(text);
+}
+function fallbackCopy(text){
+  const ta=document.createElement("textarea");
+  ta.value=text; ta.style.position="fixed"; ta.style.left="-9999px";
+  document.body.appendChild(ta); ta.focus(); ta.select();
+  try{ document.execCommand("copy"); notify("✓ 已複製","ok2"); }catch(e){ notify("⚠ 複製失敗，請手動選取","err"); }
+  document.body.removeChild(ta);
+}
+function togglePaste(){
+  const box=document.getElementById("pasteBox");
+  box.style.display = box.style.display==="none" ? "" : "none";
+}
+function toggleSingleAiTools(){
+  const box=document.getElementById("singleAiTools");
+  const btn=document.getElementById("toggleSingleAiBtn");
+  const show=box.style.display==="none";
+  box.style.display = show ? "" : "none";
+  if(btn)btn.textContent = show ? "▴ 收起（目前這條）" : "▾ 只需要處理「目前這條」缺失？";
+}
+function applyPaste(){
+  const text=document.getElementById("pasteText").value||"";
+  if(!text.trim()){ notify("⚠ 請先貼上翻譯後的內容","err"); return; }
+  let block=text.split(/===\s*DEFICIENCY\s*\d+\s*===/i).map(s=>s.trim()).filter(Boolean)[0]||text;
+  const grab=label=>{
+    const re=new RegExp("\\["+label+"\\s*-\\s*EN\\]\\s*([\\s\\S]*?)(?=\\n?\\[[A-Z ]+\\s*-\\s*(?:中文|EN)\\]|$)","i");
+    const m=block.match(re); if(!m)return "";
+    const v=m[1].trim();
+    if(!v||v===EN_PLACEHOLDER||(/^[\u4e00-\u9fff（）()，,。.\s]*$/.test(v)&&/[\u4e00-\u9fff]/.test(v)))return "";
+    return v;
+  };
+  let filled=0;
+  REPLY_FIELDS.forEach(f=>{ const v=grab(f.labelEN); if(v){ replyData[f.key].en=v; filled++; } });
+  document.getElementById("pasteText").value="";
+  togglePaste();
+  renderStage();
+  if(filled)scheduleAutoSave(); // 2026-11-17 以前貼上後要再動一下才會存，這裡直接存
+  notify(filled?`✓ 已自動填入 ${filled}／${REPLY_FIELDS.length} 個英文欄位`:"⚠ 找不到符合格式的英文內容","ok2");
+}
+
+/* ════════ 批次版：一次複製／貼上「全部」缺失（不用切分頁一條一條做）════════
+   複製：直接讀 allDrafts（雲端已存的每一條缺失），不是讀畫面上的 replyData——
+   這樣就算目前只打開某一條缺失，複製出來的還是「全部」缺失的完整內容。
+   貼上：用「===DEFICIENCY N===」的 N 對應到 defect_idx=N-1 這一條缺失，逐條寫回，
+   跟正式系統匯入 Word 那邊改過的「用編號對應、不用位置對應」是同一個邏輯，
+   就算貼上的內容裡缺失順序被打亂、或某幾條沒翻譯到，也不會對錯行。 */
+function buildPromptBlockForRow(row){
+  const it=(row.items&&row.items[0])||{};
+  const meta=it._defectMeta||{};
+  const lines=[`===DEFICIENCY ${row.defect_idx+1}===　CODE ${meta.code||"（未填CODE）"}`];
+  if(meta.detail)lines.push(meta.detail);
+  REPLY_FIELDS.forEach(f=>{
+    lines.push(`[${f.labelEN} - 中文]`); lines.push(it[f.key+"Cn"]||"(尚未填寫)");
+    lines.push(`[${f.labelEN} - EN]`); lines.push(it[f.key+"En"]||EN_PLACEHOLDER); lines.push("");
+  });
+  return lines.join("\n");
+}
+function buildPromptTextAll(){
+  const header="你是海技部門的資深航務管理分析師，具備豐富的航海實務與船舶管理專業知識。\n"+
+    `以下是「缺失改善回覆」的中文內容，總共 ${allDrafts.length} 條缺失，已用固定格式列出，每條缺失都用「===DEFICIENCY N===」分隔、N 是缺失編號。請你逐條、逐項閱讀中文內容，並「只」在每個 [XXX - EN] 標籤的下一行，填入專業、精準、符合航運業界慣用語的英文翻譯。\n`+
+    "請務必遵守以下規則：\n1. 不要更動、翻譯或刪除任何標籤文字、方括號「[ ]」、等號「===」或編號本身；\n"+
+    "2. 不要使用 Markdown 符號（例如 *、#、-）或任何項目符號；\n3. 不要輸出開頭或結尾的任何說明文字、客套話；\n"+
+    "4. 請將整段內容（包含原本的中文與您填入的英文）完整且原封不動地輸出回來，不要省略、合併、或跳過任何一條缺失或任何一個欄位。";
+  const body=allDrafts.map(buildPromptBlockForRow).join("\n\n");
+  return header+"\n\n"+body;
+}
+function copyPromptAll(){
+  if(!allDrafts.length){ notify("⚠ 目前沒有任何缺失可複製","err"); return; }
+  const text=buildPromptTextAll();
+  if(navigator.clipboard&&navigator.clipboard.writeText){
+    navigator.clipboard.writeText(text).then(()=>notify(`✓ 已複製全部 ${allDrafts.length} 條缺失內容，請貼到您慣用的 AI 對話視窗`,"ok2")).catch(()=>fallbackCopy(text));
+  }else fallbackCopy(text);
+}
+function togglePasteAll(){
+  const box=document.getElementById("pasteBoxAll");
+  box.style.display = box.style.display==="none" ? "" : "none";
+}
+async function applyPasteAll(){
+  const text=document.getElementById("pasteTextAll").value||"";
+  if(!text.trim()){ notify("⚠ 請先貼上翻譯後的內容","err"); return; }
+  const blocks={};
+  const defRe=/===\s*DEFICIENCY\s*(\d+)\s*===([\s\S]*?)(?====\s*DEFICIENCY\s*\d+\s*===|$)/gi;
+  let dm;
+  while((dm=defRe.exec(text))){
+    const n=parseInt(dm[1],10);
+    if(n>=1)blocks[n-1]=dm[2];
+  }
+  if(!Object.keys(blocks).length){ notify("⚠ 找不到「===DEFICIENCY N===」標記，請確認貼上的是完整回覆內容","err"); return; }
+  const grabEn=(block,label)=>{
+    const re=new RegExp("\\["+label+"\\s*-\\s*EN\\]\\s*([\\s\\S]*?)(?=\\n?\\[[A-Z ]+\\s*-\\s*(?:中文|EN)\\]|$)","i");
+    const mm=block.match(re); if(!mm)return "";
+    const v=mm[1].trim();
+    if(!v||v===EN_PLACEHOLDER||(/^[\u4e00-\u9fff（）()，,。.\s]*$/.test(v)&&/[\u4e00-\u9fff]/.test(v)))return "";
+    return v;
+  };
+  const btn=document.getElementById("applyPasteAllBtn");
+  if(btn){ btn.disabled=true; btn.textContent="套用中…"; }
+  let filledFields=0, touchedDefs=0, failedDefs=[];
+  await flushAutoSave(); // 先把目前分頁還沒存的內容存掉，再用合併存檔套用翻譯
+  for(const idxStr of Object.keys(blocks)){
+    const idx=parseInt(idxStr,10);
+    const row=allDrafts.find(r=>r.defect_idx===idx);
+    if(!row)continue; // 貼上的內容裡有這個編號，但這筆記錄底下沒有這條缺失，略過
+    const block=blocks[idx];
+    const it=_clone(row._base||(row.items&&row.items[0])||{}); // 2026-11-17 以同步基準為底，只改英文欄位，合併存檔
+    let rowFilled=0;
+    REPLY_FIELDS.forEach(f=>{
+      const v=grabEn(block,f.labelEN);
+      if(v){ it[f.key+"En"]=v; filledFields++; rowFilled++; }
+    });
+    if(!rowFilled)continue; // 這條缺失找到區塊，但沒有任何一個英文欄位有內容，不用存檔
+    touchedDefs++;
+    try{
+      const r=await mergeSaveRow(row,it,"（批次貼上翻譯）");
+      if(row.defect_idx===DIDX){
+        // 剛好正在畫面上顯示的就是這一條，順便同步一下畫面，不用整頁重新讀取
+        const o=r.out;REPLY_FIELDS.forEach(f=>{ replyData[f.key].cn=o[f.key+"Cn"]||""; replyData[f.key].en=o[f.key+"En"]||""; });
+        defectMeta=o._defectMeta||defectMeta;
+        draftRow=row;
+      }
+    }catch(e){
+      failedDefs.push(idx+1);
+    }
+  }
+  if(btn){ btn.disabled=false; btn.textContent="套用貼上的翻譯（全部）"; }
+  document.getElementById("pasteTextAll").value="";
+  togglePasteAll();
+  renderStage();
+  renderDefTabs();
+  let msg=touchedDefs?`✓ 已套用 ${touchedDefs} 條缺失、共 ${filledFields} 個英文欄位並存檔`:"⚠ 找不到符合格式的英文內容";
+  if(failedDefs.length)msg+=`；⚠ 第 ${failedDefs.join("、")} 條存檔失敗，請重新貼上再試一次`;
+  notify(msg,failedDefs.length?"err":"ok2");
+}
+
+/* ════════ 送出：推進階段，或（階段③）記錄一次確認 ════════ */
+/* ════════ 全部送出：把目前這筆記錄底下「每一條缺失」一次推進到下一階段。
+   送出前先把目前分頁未存的內容 flush 一次，確保不遺漏。各條缺失依「自己目前的階段」各自推進
+   （正常情況下全部缺失階段會一致，一起往前走；如果不小心不一致，也會各自正確推進，不會出錯）。════════ */
+function openHistoryModal(){
+  if(!draftRow){notify("⚠ 請先選擇一條缺失","err");return;}
+  const hist=Array.isArray(draftRow.history)?draftRow.history.slice().reverse():[];
+  const box=document.getElementById("historyListBody");
+  if(!hist.length){
+    box.innerHTML=`<p class="hint">目前這條缺失還沒有任何版本快照。</p>`;
+  }else{
+    box.innerHTML=hist.map((h,i)=>{
+      const it=h.items||{};
+      const preview=REPLY_FIELDS.map(f=>{
+        const cn=(it[f.key+"Cn"]||"").trim(), en=(it[f.key+"En"]||"").trim();
+        if(!cn&&!en)return "";
+        return `<div style="margin-top:4px"><b>${f.labelZh}：</b>${cn?esc(cn.slice(0,50))+(cn.length>50?"…":""):"（空）"}${en?"　EN: "+esc(en.slice(0,50))+(en.length>50?"…":""):""}</div>`;
+      }).join("");
+      return `<div style="border:1px solid var(--line);border-radius:8px;padding:10px 12px;margin-bottom:8px">
+        <div style="display:flex;align-items:center;gap:8px">
+          <b>${esc(h.by||"（自動儲存）")}</b>
+          <span class="hint">${h.at?new Date(h.at).toLocaleString("zh-TW",{hour12:false}):""}</span>
+          <button class="btn sm primary" style="margin-left:auto" onclick="restoreHistoryVersion(${hist.length-1-i})">↩ 還原這個版本</button>
+        </div>
+        <div style="font-size:12px;margin-top:6px">${preview||"（這個版本所有欄位都是空的）"}</div>
+      </div>`;
+    }).join("");
+  }
+  document.getElementById("historyModal").style.display="flex";
+}
+function closeHistoryModal(){ document.getElementById("historyModal").style.display="none"; }
+
+/* ════════ 修改紀錄（跟「版本歷史」不同：版本歷史存的是每次的完整快照，
+   修改紀錄存的是「這次跟上次確認時比起來，哪些欄位被改了／清空了」的差異摘要，
+   方便一眼看出誰改了什麼，不用自己比對兩份快照。每筆缺失各自累積自己的 change_log，
+   不同人分次送出時是「累加」進陣列，不會互相覆蓋。════════ */
+let changeLogOpen=false;
+function toggleChangeLog(){
+  changeLogOpen=!changeLogOpen;
+  document.getElementById("changeLogPanel").style.display=changeLogOpen?"":"none";
+  if(changeLogOpen)renderChangeLog();
+}
+/* ════════ 逐字／逐詞差異比對（LCS）：修改紀錄用行內標記顯示「哪裡改了」，
+   不用整段對照猜差異。英數字連續字元當一個詞比對（比逐字元比對更準，不會把
+   一個單字被換成另一個單字的情況拆得很碎），中文與標點逐字比對。 ════════ */
+function diffTokenize(s){
+  return s.match(/[A-Za-z0-9']+|[^\sA-Za-z0-9']|[\s]+/g) || [];
+}
+function diffTokens(a,b){
+  const ta=diffTokenize(a), tb=diffTokenize(b);
+  const n=ta.length, m=tb.length;
+  const dp=Array.from({length:n+1},()=>new Array(m+1).fill(0));
+  for(let i=n-1;i>=0;i--)for(let j=m-1;j>=0;j--)
+    dp[i][j]= ta[i]===tb[j] ? dp[i+1][j+1]+1 : Math.max(dp[i+1][j],dp[i][j+1]);
+  let i=0,j=0,out=[];
+  while(i<n&&j<m){
+    if(ta[i]===tb[j]){out.push(["eq",ta[i]]);i++;j++;}
+    else if(dp[i+1][j]>=dp[i][j+1]){out.push(["del",ta[i]]);i++;}
+    else{out.push(["ins",tb[j]]);j++;}
+  }
+  while(i<n){out.push(["del",ta[i]]);i++;}
+  while(j<m){out.push(["ins",tb[j]]);j++;}
+  return out;
+}
+function renderInlineDiff(a,b){
+  // 差異片段太多（改動範圍太大、逐字標記反而看不懂）時，就不逐字標了，改用「顯示完整原文/改後全文」帶過
+  const parts=diffTokens(a,b);
+  const changedCount=parts.filter(p=>p[0]!=="eq").length;
+  if(changedCount>60)return null;
+  return parts.map(([t,s])=>{
+    const e=esc(s);
+    if(t==="eq")return e;
+    if(t==="del")return `<del>${e}</del>`;
+    return `<ins>${e}</ins>`;
+  }).join("");
+}
+function toggleDiffFull(id,btn){
+  const el=document.getElementById(id);
+  if(!el)return;
+  el.classList.toggle("show");
+  btn.textContent=el.classList.contains("show")?"收合完整原文":"顯示完整原文／改後全文";
+}
+function diffFields(oldIt,newIt){
+  const changes=[];
+  REPLY_FIELDS.forEach(f=>{
+    [["cn","（中文）"],["en","（English）"]].forEach(([lang,tag])=>{
+      const k=f.key+(lang==="cn"?"Cn":"En");
+      const before=((oldIt&&oldIt[k])||"").trim();
+      const after=((newIt&&newIt[k])||"").trim();
+      if(before===after)return;
+      let action;
+      if(!before&&after)action="新增填寫";
+      else if(before&&!after)action="清空／刪除";
+      else action="修改";
+      changes.push({field:f.labelZh+tag,action,before,after});
+    });
+  });
+  return changes;
+}
+function renderChangeLog(){
+  const body=document.getElementById("changeLogBody");
+  if(!body)return;
+  const entries=(draftRow&&Array.isArray(draftRow.history)?draftRow.history:[]).filter(h=>Array.isArray(h.changes));
+  if(!entries.length){
+    body.innerHTML=`<p class="hint">目前這條缺失還沒有任何修改紀錄（第一次「全部送出」之後才會開始累積）。</p>`;
+    return;
+  }
+  const trunc=s=>{const t=String(s||"");return t.length>150?esc(t.slice(0,150))+"…":esc(t)||"（空）";};
+  body.innerHTML=entries.slice().reverse().map((entry,ei)=>{
+    const rows=(entry.changes||[]).map((c,ci)=>{
+      const fid=`clf-${ei}-${ci}`;
+      let contentHtml;
+      if(c.action==="修改"){
+        const inline=renderInlineDiff(c.before,c.after);
+        if(inline){
+          contentHtml=`<div class="diff-line">${inline}</div>
+            <button class="difftoggle-btn" onclick="toggleDiffFull('${fid}',this)">顯示完整原文／改後全文</button>
+            <div class="difftoggle-full" id="${fid}"><b>原本：</b>${esc(c.before)}<br><br><b>改成：</b>${esc(c.after)}</div>`;
+        }else{
+          // 改動範圍太大，逐字標記反而看不懂，直接列出完整前後版本
+          contentHtml=`<div class="diff-line"><b>原本：</b>${trunc(c.before)}</div><div class="diff-line" style="margin-top:4px"><b>改成：</b>${trunc(c.after)}</div>`;
+        }
+      }else if(c.action==="清空／刪除"){
+        contentHtml=`<div class="diff-line"><del>${trunc(c.before)}</del></div>`;
+      }else{
+        contentHtml=`<div class="diff-line"><ins>${trunc(c.after)}</ins></div>`;
+      }
+      return `<div style="margin-top:6px;padding-left:8px;border-left:3px solid var(--line-2)">
+          <b>${esc(c.field)}</b>　<span class="hint">${esc(c.action)}</span>
+          ${contentHtml}
+        </div>`;
+    }).join("")||`<div class="hint" style="margin-top:4px">這次送出跟上次比起來，內容沒有變化。</div>`;
+    return `<div style="border:1px solid var(--line);border-radius:8px;padding:10px 12px;margin-bottom:8px">
+      <div style="display:flex;align-items:center;gap:8px">
+        <b>${esc(entry.by||"（未填寫姓名）")}</b>
+        <span class="hint">${entry.at?new Date(entry.at).toLocaleString("zh-TW",{hour12:false}):""}</span>
+      </div>
+      ${rows}
+    </div>`;
+  }).join("");
+}
+async function restoreHistoryVersion(origIdx){
+  const hist=draftRow.history||[];
+  const h=hist[origIdx]; if(!h)return;
+  if(!confirm(`確定要把目前畫面上的內容換成「${h.by||"（自動儲存）"}」在 ${h.at?new Date(h.at).toLocaleString("zh-TW",{hour12:false}):""} 的版本嗎？目前還沒送出的變更會被覆蓋。`))return;
+  const it=h.items||{};
+  REPLY_FIELDS.forEach(f=>{ replyData[f.key].cn=it[f.key+"Cn"]||""; replyData[f.key].en=it[f.key+"En"]||""; });
+  renderStage();
+  closeHistoryModal();
+  scheduleAutoSave();
+  notify("✓ 已還原，記得檢查內容後再送出","ok2");
+}
+/* 2026-12-02 送出時跳出「送出中…」畫面（含進度），避免以為當機 */
+function busyShow(msg,sub){
+  let o=document.getElementById("arBusy");
+  if(!o){o=document.createElement("div");o.id="arBusy";
+    o.innerHTML=`<style>#arBusy{position:fixed;inset:0;z-index:99999;background:rgba(20,40,60,.38);display:flex;align-items:center;justify-content:center;padding:16px}
+#arBusy .bx{background:#fff;border-radius:14px;padding:22px 28px;min-width:260px;max-width:92vw;text-align:center;box-shadow:0 12px 40px rgba(0,0,0,.25)}
+#arBusy .sp{width:38px;height:38px;border:4px solid #dfe6ec;border-top-color:#1a4c75;border-radius:50%;margin:0 auto 12px;animation:arspin .8s linear infinite}
+#arBusy .m{font-size:16px;font-weight:800;color:#1a4c75}#arBusy .s{font-size:13px;color:#52606d;margin-top:4px}
+#arBusy .pg{height:6px;background:#e7edf3;border-radius:3px;margin-top:12px;overflow:hidden}#arBusy .pg i{display:block;height:100%;width:0;background:#d97a2b;transition:width .25s}
+@keyframes arspin{to{transform:rotate(360deg)}}@media(prefers-reduced-motion:reduce){#arBusy .sp{animation-duration:2.4s}}</style>
+<div class="bx" role="status" aria-live="polite"><div class="sp"></div><div class="m"></div><div class="s"></div><div class="pg"><i></i></div></div>`;
+    document.body.appendChild(o);}
+  o.style.display="flex";o.querySelector(".m").textContent=msg||"處理中…";o.querySelector(".s").textContent=sub||"請稍候，不要關閉視窗";
+}
+function busyProg(p){const i=document.querySelector("#arBusy .pg i");if(i)i.style.width=Math.round(Math.max(0,Math.min(1,p))*100)+"%";}
+function busyHide(){const o=document.getElementById("arBusy");if(o)o.style.display="none";}
+async function submitAll(){
+  const btn=document.getElementById("submitAllBtn");
+  if(btn)btn.disabled=true;
+  busyShow("💾 儲存中…","先存好目前的內容");busyProg(0);
+  try{
+  await flushAutoSave();
+  const name=getConfirmerValue()||"（未填寫）";
+  const now=new Date().toISOString();
+  let ok=0, fail=0, n=allDrafts.length, k=0;
+  for(const row of allDrafts){
+    k++;busyShow("🌐 送出中…",`第 ${k} / ${n} 條缺失，請稍候，不要關閉視窗`);busyProg((k-1)/n);
+    // 2026-11-17 送出前讀雲端最新的內容與版本紀錄，接在最新的後面，不會蓋掉別人剛留下的紀錄
+    try{const fr=await api(`${TABLE}?id=eq.${row.id}&select=items,history,confirm_count`);if(fr&&fr[0]){row.items=fr[0].items;row.history=fr[0].history;row.confirm_count=fr[0].confirm_count;}}catch(e){}
+    const items=row.items&&row.items.length?row.items:[{}];
+    const hist=Array.isArray(row.history)?row.history.slice():[];
+    // 找出「上一次確認送出」時的內容（跳過自動儲存），拿來跟這次送出的內容比對差異；
+    // 如果從來沒有人確認送出過，就整份視為「新增填寫」。
+    const prevConfirmed=hist.slice().reverse().find(h=>h.by&&h.by!=="（自動儲存）");
+    const changes=diffFields(prevConfirmed?prevConfirmed.items:null,items[0]);
+    // changes 直接內嵌在這筆 history 快照裡（history 欄位本身是 JSONB，這樣不用改資料庫結構
+    // 就能多存「這次跟上次確認比起來改了什麼」。「修改紀錄」面板只挑出有 changes 的紀錄來顯示，
+    // 每個人送出各自留一筆，不會覆蓋別人先前留下的紀錄。
+    hist.push({by:name,at:now,items:items[0],changes});
+    trimHistory(hist,40);
+    const body={
+      stage:"3", // 欄位保留供資料庫相容用，畫面上已經不分階段
+      confirmed_by:name, confirmed_at:now,
+      confirm_count:(row.confirm_count||0)+1,
+      history:hist,
+      imported:false
+    };
+    try{
+      await api(`${TABLE}?id=eq.${row.id}`,{method:"PATCH",headers:{"apikey":CLOUD.key,"Authorization":"Bearer "+CLOUD.key,"Content-Type":"application/json","Prefer":"return=minimal"},body:JSON.stringify(body)});
+      ok++;
+    }catch(e){ fail++; console.warn("submitAll failed for defect_idx="+row.defect_idx, e); }
+  }
+  busyProg(1);busyShow("🔄 重新整理中…","已送出，正在讀回最新內容");
+  await loadDraft();
+  notify(fail?`已送出 ${ok} 條，${fail} 條失敗，請檢查後重試`:`✓ 全部 ${ok} 條缺失已送出，記得跟對方說一聲`, fail?"err":"ok2");
+  }finally{busyHide();if(btn)btn.disabled=false;}
+}
+
+/* ════════ Word 匯出／匯入（整筆記錄，含全部缺失）：跟正式系統「對外回覆編輯」用同一套
+   [標籤-中文]/[標籤-EN]／===DEFICIENCY N=== 格式，兩邊互通，匯出後可以互相讀回。 ════════ */
+function dl(blob,filename){
+  const url=URL.createObjectURL(blob);
+  const a=document.createElement("a");a.href=url;a.download=filename;document.body.appendChild(a);a.click();
+  setTimeout(()=>{document.body.removeChild(a);URL.revokeObjectURL(url);},200);
+}
+function carDateFmt(s){
+  const m=String(s||"").match(/(\d{4})[\/\-](\d{1,2})[\/\-](\d{1,2})/);
+  if(!m)return esc(s||"");
+  const MON=["January","February","March","April","May","June","July","August","September","October","November","December"];
+  return `${+m[3]}-${MON[+m[2]-1]}-${m[1]}`;
+}
+/* ── CAR 表格版面（官方格式）：純英文版與中英文可回填版共用同一套排版，
+   差別只在 bilingual=true 時每個欄位多顯示中文、並嵌入 [標籤-中文]/[標籤-EN] 隱藏標記
+   （小字灰色，不影響版面觀感），讓「中英文 Word」也能直接用「⬆ 匯入 Word 回填」讀回，
+   不用再維護一份跟官方格式長得不一樣的版面。 ── */
+function buildCarBody(bilingual){
+  const meta0=(allDrafts[0].items&&allDrafts[0].items[0]&&allDrafts[0].items[0]._defectMeta)||{};
+  const nl2br=s=>esc(s||"").replace(/\n/g,"<br/>");
+  const missingEnNote='<span style="color:#c0392b">（尚未填寫英文版，請補上後再重新匯出）</span>';
+  const labelCell=t=>`<td width="150" style="background:#f2f2f2;font-family:Calibri,Arial,sans-serif;font-size:12pt"><b>${t}</b></td>`;
+  const valueCell=(v,note)=>`<td style="font-family:Calibri,Arial,sans-serif;font-size:12pt">${v?nl2br(v):(note||"")}</td>`;
+  const markerTag=t=>bilingual?`<span style="font-size:8pt;color:#bbb">[${t}]</span><br/>`:"";
+  const closeTag=()=>bilingual?`<span style="font-size:8pt;color:#bbb">[/FIELD]</span><br/>`:"";
+  // Description／Code／Action Taken 不是中英文並排欄位（不需要 -中文/-EN 後綴），但一樣要能編輯後
+  // 匯入回填，所以用同一套 [LABEL]…[/FIELD] 標記包起來，跟下面幾格的雙語標記共用同一個開關
+  // （只有中英文版才加標記，純英文版維持原本「僅供閱讀」不支援匯入）。
+  const editableCell=(v,label)=>`<td style="font-family:Calibri,Arial,sans-serif;font-size:12pt">${markerTag(label)}${v?nl2br(v):""}${closeTag()}</td>`;
+  const biValueCell=(cn,en,tag)=>{
+    if(!cn&&!en)return `<td style="font-family:Calibri,Arial,sans-serif;font-size:12pt">${markerTag(tag+" - 中文")}${closeTag()}${markerTag(tag+" - EN")}${closeTag()}${missingEnNote}</td>`;
+    const cnPart=`${markerTag(tag+" - 中文")}${cn?`<div style="color:#555">${nl2br(cn)}</div>`:`<div style="color:#999">（中文尚未填寫）</div>`}${closeTag()}`;
+    const enPart=`${markerTag(tag+" - EN")}${en?`<div style="margin-top:4px">${nl2br(en)}</div>`:`<div style="margin-top:4px;color:#c0392b">（English not filled in yet）</div>`}${closeTag()}`;
+    return `<td style="font-family:Calibri,Arial,sans-serif;font-size:12pt">${cnPart}${enPart}</td>`;
+  };
+  let body="";
+  allDrafts.forEach((row,i)=>{
+    const it=(row.items&&row.items[0])||{};
+    const meta=it._defectMeta||{};
+    if(i>0)body+='<br clear="all" style="page-break-before:always"/>';
+    body+=`
+      ${bilingual?`<p style="font-size:8pt;color:#bbb;margin:0">===DEFICIENCY ${i+1}===</p>`:""}
+      <p style="font-family:Calibri,Arial,sans-serif;font-size:18pt;font-weight:bold;margin-bottom:2px">M.V."${esc(meta0.ship||"")}" -${esc(meta.itype||"")}- Corrective Action Report (CAR)</p>
+      <p style="font-family:Calibri,Arial,sans-serif;font-size:12pt;margin-top:0;margin-bottom:12px">Port: ${esc(meta.place||"")}&nbsp;&nbsp;&nbsp;&nbsp;Inspection date: ${carDateFmt(meta.date)}</p>
+      <table border="1" cellspacing="0" cellpadding="6" style="border-collapse:collapse;width:100%">
+        <tr>${labelCell("Deficiency No.")}${valueCell(String(i+1))}</tr>
+        <tr>${labelCell("Description")}${editableCell(meta.detail,"DESCRIPTION")}</tr>
+        <tr>${labelCell("Code")}${editableCell(meta.code,"CODE")}</tr>
+        <tr>${labelCell("Action Taken")}${editableCell(meta.psc,"ACTION TAKEN")}</tr>
+        <tr>${labelCell("Initial operator's<br/>comments")}${bilingual?biValueCell(it.opCommentCn,it.opCommentEn,"INITIAL OPERATOR COMMENT"):valueCell(it.opCommentEn,missingEnNote)}</tr>
+        <tr>${labelCell("Immediate cause")}${bilingual?biValueCell(it.immediateCauseCn,it.immediateCauseEn,"IMMEDIATE CAUSE"):valueCell(it.immediateCauseEn,missingEnNote)}</tr>
+        <tr>${labelCell("Root cause<br/>analysis")}${bilingual?biValueCell(it.rootCauseCn||meta.rootCause,it.rootCauseEn,"ROOT CAUSE"):valueCell(it.rootCauseEn,missingEnNote)}</tr>
+        <tr>${labelCell("Corrective<br/>actions")}${bilingual?biValueCell(it.correctiveCn||meta.corrective,it.correctiveEn,"CORRECTIVE ACTION"):valueCell(it.correctiveEn,missingEnNote)}</tr>
+        <tr>${labelCell("Preventive<br/>actions")}${bilingual?biValueCell(it.preventiveCn||meta.preventive,it.preventiveEn,"PREVENTIVE MEASURES"):valueCell(it.preventiveEn,missingEnNote)}</tr>
+        <tr>${labelCell("Supporting<br/>Material")}${valueCell(it.supportingMaterial,"（尚未填寫）")}</tr>
+      </table>`;
+  });
+  return body;
+}
+function exportCarDocx(bilingual){
+  if(!allDrafts.length){notify("尚無資料可匯出","err");return;}
+  const meta0=(allDrafts[0].items&&allDrafts[0].items[0]&&allDrafts[0].items[0]._defectMeta)||{};
+  const body=buildCarBody(!!bilingual);
+  const html=`<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word" xmlns="http://www.w3.org/TR/REC-html40">
+    <head><meta charset="utf-8"><title>CAR</title>
+    <style>@page Section1{size:29.7cm 21cm;mso-page-orientation:landscape;margin:1.8cm;}div.Section1{page:Section1;}</style></head>
+    <body><div class="Section1">${body}</div></body></html>`;
+  const blob=new Blob(["﻿",html],{type:"application/msword"});
+  dl(blob,`CAR${bilingual?"雙語可回填":""}_${meta0.ship||""}_${(meta0.date||"").replace(/\//g,"-")}.doc`);
+  notify(bilingual?`✓ 已匯出中英文 CAR Word 檔（官方表格版面，可用「⬆ 匯入 Word 回填」讀回，共 ${allDrafts.length} 筆缺失）`:`✓ 已匯出 CAR Word 檔（橫向，共 ${allDrafts.length} 筆缺失，每筆一頁）`,"ok2");
+}
+function exportBilingualDocx(){
+  exportCarDocx(true);
+}
+/* 中英文 Word（給船上）：純閱讀版——每條缺失一頁，上方是缺失內容（Description／Code／Action Taken／實際情況），
+   下方是公司對外回覆的各欄位，中文在上、英文在下，方便船上對照理解；沒有 [標籤] 之類匯入用的隱藏標記，
+   所以這份檔案不能拿來「匯入 Word 回填」（要回填請用「中英文 Word（可匯入回填）」那份）。 */
+function exportShipDocx(){
+  if(!allDrafts.length){notify("尚無資料可匯出","err");return;}
+  const meta0=(allDrafts[0].items&&allDrafts[0].items[0]&&allDrafts[0].items[0]._defectMeta)||{};
+  const nl2br=s=>esc(s||"").replace(/\n/g,"<br/>");
+  const F="font-family:Calibri,'Microsoft JhengHei',Arial,sans-serif;font-size:11.5pt";
+  const lab=(zh,en)=>`<td width="120" style="background:#eef3f7;${F}"><b>${en}</b><br/><span style="color:#555">${zh}</span></td>`;
+  const one=(v)=>`<td colspan="2" style="${F}">${v?nl2br(v):"<span style='color:#999'>—</span>"}</td>`;
+  const two=(cn,en)=>`<td colspan="2" style="${F}"><p style="${F};margin:0 0 6px 0">${cn?nl2br(cn):"<span style='color:#999'>（中文尚未填寫）</span>"}</p><p style="${F};margin:0;padding-top:6px;border-top:1px dashed #9aa9b8">${en?nl2br(en):"<span style='color:#999'>（English not filled in yet）</span>"}</p></td>`;
+  let body="";
+  allDrafts.forEach((row,i)=>{
+    const it=(row.items&&row.items[0])||{};
+    const meta=it._defectMeta||{};
+    if(i>0)body+='<br clear="all" style="page-break-before:always"/>';
+    body+=`
+      <p style="${F};font-size:16pt;font-weight:bold;margin-bottom:2px">M.V."${esc(meta0.ship||"")}" -${esc(meta.itype||"")}- 缺失 ${i+1}／${allDrafts.length}　Deficiency ${i+1} of ${allDrafts.length}</p>
+      <p style="${F};margin-top:0;margin-bottom:10px">Port 港口: ${esc(meta.place||"")}　　Inspection date 檢查日期: ${carDateFmt(meta.date)}${meta.code?`　　Code: ${esc(meta.code)}`:""}</p>
+      <table border="1" cellspacing="0" cellpadding="6" style="border-collapse:collapse;width:100%">
+        <tr>${lab("缺失詳情","Description")}${one(meta.detail)}</tr>
+        ${meta.actual?`<tr>${lab("實際情況","Actual situation")}${one(meta.actual)}</tr>`:""}
+        ${meta.psc?`<tr>${lab("處置","Action taken")}${one(meta.psc)}</tr>`:""}
+        <tr><td style="background:#1c3a5e;color:#fff;${F}"><b>公司對外回覆<br/>Company reply</b></td><td colspan="2" style="background:#1c3a5e;color:#fff;${F}"><b>中文在上　／　English below</b></td></tr>
+        <tr>${lab("初步意見","Initial operator's comments")}${two(it.opCommentCn,it.opCommentEn)}</tr>
+        <tr>${lab("直接原因","Immediate cause")}${two(it.immediateCauseCn,it.immediateCauseEn)}</tr>
+        <tr>${lab("根本原因分析","Root cause analysis")}${two(it.rootCauseCn||meta.rootCause,it.rootCauseEn)}</tr>
+        <tr>${lab("改善措施","Corrective actions")}${two(it.correctiveCn||meta.corrective,it.correctiveEn)}</tr>
+        <tr>${lab("預防措施","Preventive actions")}${two(it.preventiveCn||meta.preventive,it.preventiveEn)}</tr>
+        ${it.supportingMaterial?`<tr>${lab("佐證資料","Supporting material")}${one(it.supportingMaterial)}</tr>`:""}
+      </table>`;
+  });
+  const html=`<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word" xmlns="http://www.w3.org/TR/REC-html40">
+    <head><meta charset="utf-8"><title>對外回覆（給船上）</title>
+    <style>@page Section1{size:29.7cm 21cm;mso-page-orientation:landscape;margin:1.8cm;}div.Section1{page:Section1;}</style></head>
+    <body><div class="Section1">${body}</div></body></html>`;
+  dl(new Blob(["﻿",html],{type:"application/msword"}),`對外回覆_中英文給船上_${meta0.ship||""}_${(meta0.date||"").replace(/\//g,"-")}.doc`);
+  notify(`✓ 已匯出「中英文 Word（給船上）」，共 ${allDrafts.length} 筆缺失，每筆一頁（純閱讀版，不能用來匯入回填）`,"ok2");
+}
+function importDocxPick(){
+  if(!allDrafts.length){notify("尚無資料，請先確認連結是否正確","err");return;}
+  document.getElementById("docxFilePick").click();
+}
+async function onDocxFilePicked(el){
+  const file=el.files[0];el.value="";
+  if(!file)return;
+  try{
+    const buf=await file.arrayBuffer();
+    const head=new Uint8Array(buf.slice(0,2));
+    let text="";
+    if(head[0]===0x50&&head[1]===0x4B){ // "PK" 開頭＝真正的 .docx（ZIP 壓縮包）
+      if(typeof JSZip==="undefined"){notify("缺少 ZIP 解析元件，無法讀取 .docx，請改上傳原本匯出的 .doc 檔","err");return;}
+      const zip=await JSZip.loadAsync(buf);
+      const xmlFile=zip.file("word/document.xml");
+      if(!xmlFile){notify("無法識別此 .docx 內容結構，請改用本頁匯出的 Word 檔","err");return;}
+      const xml=await xmlFile.async("text");
+      text=xml.replace(/<\/w:p>/g,"\n").replace(/<w:tab\/>/g,"\t").replace(/<[^>]+>/g,"");
+    }else{ // 本頁匯出的 HTML 包裝 .doc，或用 Word 開過編輯後另存回來的版本（Word 存檔可能會轉成 UTF-16）
+      let encoding="utf-8";
+      if(head[0]===0xFF&&head[1]===0xFE)encoding="utf-16le";
+      else if(head[0]===0xFE&&head[1]===0xFF)encoding="utf-16be";
+      text=new TextDecoder(encoding).decode(buf)
+        .replace(/<br\s*\/?>/gi,"\n").replace(/<\/p>/gi,"\n").replace(/<hr\s*\/?>/gi,"\n").replace(/<[^>]+>/g,"");
+    }
+    text=text.replace(/&nbsp;/g," ").replace(/&amp;/g,"&").replace(/&lt;/g,"<").replace(/&gt;/g,">").replace(/&quot;/g,'"');
+    await applyDocxImport(text);
+  }catch(e){notify("檔案讀取失敗："+e.message,"err");}
+}
+async function applyDocxImport(text){
+  const blocks=[];
+  const defRe=/===\s*DEFICIENCY\s*(\d+)\s*===([\s\S]*?)(?====\s*DEFICIENCY\s*\d+\s*===|$)/gi;
+  let dm;
+  while((dm=defRe.exec(text))){
+    const n=parseInt(dm[1],10);
+    if(n>=1)blocks[n-1]=dm[2].trim();
+  }
+  const foundCount=blocks.filter(b=>b!=null).length;
+  if(!foundCount){notify("找不到「===DEFICIENCY N===」標記，請確認上傳的是本頁或正式系統匯出的中英文 Word 檔","err");return;}
+  const grab=(block,label,lang)=>{
+    const esc4re=s=>s.replace(/[.*+?^${}()|[\]\\]/g,"\\$&");
+    const labelPattern=label.trim().split(/\s+/).map(esc4re).join("\\s+");
+    // 停止邊界除了下一個 [LABEL - 中文/EN] 標籤，也要認得 CAR 表格版面用的 [/FIELD] 結束標記，
+    // 否則會一路吃到下一格的內容（例如吃進 [/FIELD] 本身，甚至再往後吃到下一列的標籤文字）。
+    const re=new RegExp("\\["+labelPattern+"\\s*-\\s*"+lang+"\\]\\s*([\\s\\S]*?)(?=\\n?\\[(?:[A-Z\\s]+-\\s*(?:中文|EN)|\\/FIELD)\\]|$)","i");
+    const m=block.match(re);
+    if(!m)return "";
+    const v=m[1].trim();
+    if(!v||v==="(尚未填寫)"||v==="(To be filled)")return "";
+    return v;
+  };
+  // Description／Code／Action Taken 不是「中文/EN」並排欄位，用單一 [LABEL]…[/FIELD] 標記，
+  // 停止邊界要同時認得下一個單一標記、下一個雙語標記、或 [/FIELD] 本身，不然會吃過頭。
+  const grabPlain=(block,label)=>{
+    const esc4re=s=>s.replace(/[.*+?^${}()|[\]\\]/g,"\\$&");
+    const labelPattern=label.trim().split(/\s+/).map(esc4re).join("\\s+");
+    const re=new RegExp("\\["+labelPattern+"\\]\\s*([\\s\\S]*?)(?=\\n?\\[(?:[A-Z\\s]+(?:\\s*-\\s*(?:中文|EN))?|\\/FIELD)\\]|$)","i");
+    const m=block.match(re);
+    if(!m)return "";
+    const v=m[1].trim();
+    if(!v||v==="(尚未填寫)"||v==="(To be filled)")return "";
+    return v;
+  };
+  const FIELDS=[["INITIAL OPERATOR COMMENT","opCommentCn","opCommentEn"],["IMMEDIATE CAUSE","immediateCauseCn","immediateCauseEn"],
+    ["ROOT CAUSE","rootCauseCn","rootCauseEn"],["CORRECTIVE ACTION","correctiveCn","correctiveEn"],["PREVENTIVE MEASURES","preventiveCn","preventiveEn"]];
+  const META_FIELDS=[["DESCRIPTION","detail"],["CODE","code"],["ACTION TAKEN","psc"]];
+  let filled=0;
+  blocks.forEach(block=>{if(!block)return;FIELDS.forEach(([label])=>{if(grab(block,label,"中文"))filled++;if(grab(block,label,"EN"))filled++;});META_FIELDS.forEach(([label])=>{if(grabPlain(block,label))filled++;});});
+  const ok=confirm(`在檔案中找到 ${foundCount} 筆缺失區塊（本筆填單目前有 ${allDrafts.length} 筆缺失），共可回填 ${filled} 個欄位（中文＋英文合計）。\n\n這會覆蓋目前頁面上、且檔案裡有內容的對應欄位；檔案裡是空的欄位不會清空原本已填的內容。缺失區塊是依「第幾筆」對應，若檔案裡的順序被調整過請先確認過再回填。\n\n確定要回填嗎？`);
+  if(!ok)return;
+  let patchCount=0;
+  await flushAutoSave();
+  for(let i=0;i<allDrafts.length;i++){
+    const block=blocks[i];
+    if(!block)continue;
+    const row=allDrafts[i];
+    const it=_clone(row._base||(row.items&&row.items[0])||{}); // 2026-11-17 以同步基準為底，合併存檔
+    it._defectMeta=Object.assign({},it._defectMeta||{});
+    let changed=false;
+    FIELDS.forEach(([label,cnKey,enKey])=>{
+      const cn=grab(block,label,"中文"),en=grab(block,label,"EN");
+      if(cn){it[cnKey]=cn;changed=true;}
+      if(en){it[enKey]=en;changed=true;}
+    });
+    META_FIELDS.forEach(([label,metaKey])=>{
+      const v=grabPlain(block,label);
+      if(v){it._defectMeta[metaKey]=v;changed=true;}
+    });
+    if(!changed)continue;
+    try{
+      await mergeSaveRow(row,it,"（匯入 Word）");
+      patchCount++;
+    }catch(e){console.warn("匯入回填寫入失敗 defect_idx="+row.defect_idx,e);}
+  }
+  notify(`✓ 已回填並存檔 ${patchCount} 筆缺失的內容`,"ok2");
+  await loadDraft();
+}
+</script>
+
+<script>
+/* ════════ 2026-11-24 主系統 ② 對外回覆（?side=1）：改成「全部缺失一條一條排下來」
+   ・每條缺失：#／CODE、缺失詳情、🚢 船上填寫內容（可展開參考）、五個回覆欄位（中文／English）
+   ・按該條的「✎ 編輯」或上方「✎ 全部編輯」→ 格子出現框線，點哪一格就改哪一格；離開格子就存（同樣走合併存檔）
+   ・中英「上下」或「並排」可切換（會記住，預設上下）
+   原本一條一條切分頁的畫面還在（不是 side 模式時照舊）。 */
+(function(){
+  const R=document.documentElement;if(!R.classList.contains("side"))return;
+  R.classList.add("arlist");
+  try{if(localStorage.getItem("vsm_ar_layout")==="row")R.classList.add("ar-row");}catch(e){}
+  const css=document.createElement("style");css.textContent=`
+  html.arlist #defTabsWrap,html.arlist #defMetaBox,html.arlist #fieldsWrap,html.arlist #arShipBtn,html.arlist #stageBadgeWrap{display:none!important}
+  #arList{padding:4px 16px 30px}
+  .al-def{--pc:#1c3a5e;border-left:4px solid var(--pc);border-top:1px solid var(--line);padding:14px 14px 14px 12px;display:grid;grid-template-columns:84px minmax(0,1fr) auto;gap:12px;transition:background .15s}
+  .al-def:nth-child(5n+2){--pc:#1f6b4a}.al-def:nth-child(5n+3){--pc:#a0631f}.al-def:nth-child(5n+4){--pc:#6a3b8f}.al-def:nth-child(5n+5){--pc:#a33a3a}
+  .al-def.editing{background:#fffbea;border-left-color:#e8a33c}
+  .al-no b{display:block;font-size:15px;color:var(--pc)}.al-no small{font-weight:800;font-size:12.5px;color:var(--ink)}
+  .al-det{white-space:pre-wrap;line-height:1.6;font-size:var(--arfs,14px)}
+  .al-ship{background:#f4f7fa;border-radius:8px;padding:6px 12px;margin-top:8px;font-size:13px;color:#3d4f5c;line-height:1.6}
+  .al-ship summary{cursor:pointer;font-weight:700;color:#2f6690}.al-ship div{white-space:pre-wrap;margin-top:4px}
+  .al-ev{margin-top:8px;padding:7px 10px;border:1px solid #cfe0ee;background:#f3f8fc;border-radius:8px;font-size:12.5px}
+  .al-ev>b{display:block;color:#1a4c75;margin-bottom:4px}
+  .al-ev .g{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:3px}
+  .al-ev .l{font-weight:700;color:#52606d;min-width:44px}
+  .al-ev img{width:72px;height:54px;object-fit:cover;border-radius:5px;border:1px solid #c9d5e0;cursor:zoom-in}
+  .al-ev a.pdf{display:inline-block;padding:3px 8px;border:1px solid #c9d5e0;border-radius:6px;background:#fff;color:#1a4c75;text-decoration:none;max-width:260px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .al-kv{display:grid;grid-template-columns:118px minmax(0,1fr);gap:0 14px;margin-top:10px}
+  .al-kv>.k{color:#5d6f7c;font-size:12.5px;font-weight:700;padding:9px 0 6px;border-top:1px dashed #e3e9ee;line-height:1.35}
+  .al-kv>.v{border-top:1px dashed #e3e9ee;padding:7px 0 6px;display:grid;grid-template-columns:minmax(0,1fr);gap:4px}
+  .al-kv>.k:first-child,.al-kv>.k:first-child+.v{border-top:0}
+  html.ar-row .al-kv>.v{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0}
+  html.ar-row .al-kv>.v>div:first-child{padding-right:12px;border-right:2px solid #d3dde6}html.ar-row .al-kv>.v>div:last-child{padding-left:12px}
+  .al-lg{display:grid;grid-template-columns:30px minmax(0,1fr);gap:6px;align-items:start}
+  .al-lg>i{font-style:normal;font-size:11px;font-weight:800;color:#2f6690;padding-top:6px;letter-spacing:.5px}
+  .al-f{white-space:pre-wrap;line-height:1.6;font-size:var(--arfs,14px);border:1.5px solid transparent;border-radius:6px;padding:3px 8px;min-height:28px;overflow-wrap:anywhere}
+  .al-f.empty{color:#b2bdc6}.al-f.empty::before{content:"（未填）"}
+  .editing .al-f{cursor:text;border-color:#ecd9a8;background:#fff}
+  .editing .al-f:hover{border-color:#e8a33c;box-shadow:0 0 0 3px rgba(232,163,60,.15)}
+  .editing .al-f.empty::before{content:"（點此填寫）";color:#c08a2b}
+  .al-f.active{border-color:#2f6690!important;box-shadow:0 0 0 3px rgba(47,102,144,.18)!important;background:#fff}
+  .al-f.active::before{content:none!important}
+  .al-f textarea{width:100%;border:0!important;outline:0!important;font:inherit;line-height:1.6;resize:none;background:transparent!important;padding:0!important;overflow:hidden;display:block;min-height:0!important;box-shadow:none!important;border-radius:0!important}
+  .al-f.saved{animation:alsv 1.2s}@keyframes alsv{0%{background:#dff3e6}100%{background:transparent}}
+  .al-ops{display:flex;flex-direction:column;gap:6px;align-items:flex-end}
+  .al-eb{border:1.5px solid var(--line);background:#fff;border-radius:8px;padding:6px 12px;font-weight:800;cursor:pointer;color:#1c3a5e;white-space:nowrap;font-family:inherit;font-size:13px}
+  .editing .al-eb{background:#1c3a5e;color:#fff;border-color:#1c3a5e}
+  .al-tip{display:none;font-size:11.5px;color:#a06a12;font-weight:700}.editing .al-tip{display:block}
+  #alAll.on{background:#1c3a5e;color:#fff;border-color:#1c3a5e}
+  #alLay{white-space:nowrap}
+  html.arlist #submitAllBtn{display:none!important}
+  .al-sp{flex:1 1 auto}
+  #alSend{background:#1f7a3f;border-color:#1f7a3f;color:#fff;font-weight:800;padding:7px 18px;font-size:14px;box-shadow:0 2px 8px rgba(31,122,63,.3)}
+  #alSend:hover{background:#196433}#alSend:disabled{opacity:.6}
+  #alAi{white-space:nowrap}`;
+  document.head.appendChild(css);
+  const F=[["opComment","Initial Operator Comment",""],["immediateCause","直接原因","Immediate Cause"],["corrective","矯正措施","Corrective Action"],["rootCause","根本原因","Root Cause"],["preventive","預防措施","Preventive Measures"]];
+  const SHIPF=[["actual","實際情況"],["corrective","矯正措施"],["rootCause","根本原因"],["preventive","預防措施"]];
+  const open=new Set();
+  function lay(){const l=document.getElementById("alLay");if(l)l.textContent=R.classList.contains("ar-row")?"⇅ 改成中英上下":"⇆ 改成中英並排";}
+  function bar(){
+    const b=document.querySelector(".ar-bar");if(!b||document.getElementById("alAll"))return;
+    const sub=document.getElementById("submitAllBtn");
+    const a=document.createElement("button");a.type="button";a.className="btn";a.id="alAll";a.textContent="✎ 全部編輯";
+    a.onclick=()=>{const all=allDrafts.length&&allDrafts.every(r=>open.has(r.defect_idx));open.clear();if(!all)allDrafts.forEach(r=>open.add(r.defect_idx));paint();};
+    const l=document.createElement("button");l.type="button";l.className="btn";l.id="alLay";
+    l.onclick=()=>{const on=R.classList.toggle("ar-row");try{localStorage.setItem("vsm_ar_layout",on?"row":"col");}catch(e){}lay();};
+    b.insertBefore(a,sub);b.insertBefore(l,sub);lay();
+    const t=document.createElement("b");t.textContent="🌐 對外回覆";t.style.cssText="font-size:15px;color:#1c3a5e;white-space:nowrap";b.insertBefore(t,b.firstChild);
+    // 2026-11-24 工具列重排：…｜✎ 全部編輯｜⇆ 中英｜🤖 AI 翻譯｜⋯ 更多｜（空白）｜確認人｜🌐 送出｜A- A+（最右）
+    const ai=document.createElement("button");ai.type="button";ai.className="btn";ai.id="alAi";ai.textContent="🤖 AI 翻譯";ai.title="複製全部缺失給 AI 翻譯、貼上英文自動填入";ai.onclick=()=>toggleArPanel("aiBar");
+    const more=document.getElementById("arMore"),who=b.querySelector("label.ar-who"),fs=document.getElementById("arFsBox");
+    const sp=document.createElement("span");sp.className="al-sp";
+    const send=document.createElement("button");send.type="button";send.className="btn";send.id="alSend";send.textContent="🌐 送出";send.title="確認目前內容並送出（送出後仍可再修改、再送出一次）";send.onclick=()=>arListSend();
+    [ai,more,sp,who,send,fs].forEach(x=>{if(x)b.appendChild(x);});
+  }
+  /* 送出：先檢查確認人、空白格，再走原本的 submitAll（每條缺失記一次確認、版本紀錄） */
+  async function arListSend(){
+    if(!getConfirmerValue()){notify("⚠ 請先選擇確認人，再送出","err");const s=document.getElementById("confirmerSelect");if(s)s.focus();return;}
+    let miss=0,enMiss=0;allDrafts.forEach(r=>{const it=itemOf(r),w=it.noEn||{};F.forEach(([k])=>{if(!String(it[k+"Cn"]||"").trim())miss++;else if(!String(it[k+"En"]||"").trim()&&!w[k])enMiss++;});});
+    if(!confirm((enMiss?`⚠ 有 ${enMiss} 格中文已填、英文還沒填（英文未完成）。\n`:"")+(miss?`還有 ${miss} 格中文空白，對方會看到空白。\n`:"")+(enMiss||miss?`確定要送出`:`確定送出`)+(enMiss||miss?`全部 ${allDrafts.length} 條缺失的對外回覆？`:`全部 ${allDrafts.length} 條缺失的對外回覆？\n（送出後仍可再修改、再送出一次）`)))return;
+    if(false&&!confirm(miss?`還有 ${miss} 格空白，對方會看到空白。\n確定要送出全部 ${allDrafts.length} 條缺失的對外回覆？`:`確定送出全部 ${allDrafts.length} 條缺失的對外回覆？\n（送出後仍可再修改、再送出一次）`))return;
+    const s=document.getElementById("alSend");if(s){s.disabled=true;s.textContent="送出中…";}
+    try{await submitAll();}finally{if(s){s.disabled=false;s.textContent="🌐 送出";}paint();}
+  }
+  const itemOf=r=>(r===draftRow?currentItem():((r&&r.items&&r.items[0])||{}));
+  const cell=(idx,k,lang,v)=>`<div class="al-f ${String(v||"").trim()?"":"empty"}" data-i="${idx}" data-k="${k}" data-l="${lang}">${esc(v||"")}</div>`;
+  function paint(){
+    let box=document.getElementById("arList");
+    if(!box){const fw=document.getElementById("fieldsWrap");if(!fw)return;box=document.createElement("div");box.id="arList";fw.parentNode.insertBefore(box,fw.nextSibling);}
+    bar();
+    const a=document.getElementById("alAll");if(a){const on=allDrafts.length&&allDrafts.every(r=>open.has(r.defect_idx));a.classList.toggle("on",!!on);a.textContent=on?"✓ 全部完成":"✎ 全部編輯";}
+    if(box.querySelector(".al-f.active"))return; // 正在打字：先不重畫，離開格子後再更新
+    navPaint(box);
+    if(!allDrafts.length){box.innerHTML="";return;}
+    box.innerHTML=allDrafts.map(r=>{const it=itemOf(r),dm=it._defectMeta||{},i=r.defect_idx,ed=open.has(i);
+      return `<div class="al-def ${ed?"editing":""}" data-i="${i}">
+      <div class="al-no"><b>#${i+1}</b>${(()=>{const pa=PA(),row=pa&&(pa.A.defRows||[])[i],fu=row&&row.followUp;const on=fu&&(!it.followAt||(fu.setAt||0)>(+it.followAt||0))?!!fu.on:!!it.followOn;
+          return on?`<span class="al-fubad${fu&&fu.status==="closed"?" cl":""}" title="Follow Up 追蹤">🔖 Follow Up${fu&&fu.status==="closed"?" ✓":""}</span>`:"";})()}${(()=>{const n=enPend(it);return n?`<span class="al-enbad" title="有 ${n} 格中文已填、英文還沒填">⚠ 英文未完成 ${n}</span>`:"";})()}${ed?`<small>CODE ${cell(i,"code","m",dm.code)}</small>`:dm.code?`<small>CODE ${esc(dm.code)}</small>`:""}</div>
+      <div><div class="al-det">${ed?cell(i,"detail","m",dm.detail):esc(dm.detail||"")}</div>${shipEvHtml(i,dm)}
+        <details class="al-ship"${ed?" open":""}><summary>🚢 船上填寫內容${ed?"（可直接修改，會同步到填單內容）":"（參考）"}</summary>${SHIPF.map(([k,l])=>`<div><b>${l}：</b>${ed?cell(i,k,"m",dm[k]):esc(dm[k]||"（未填）")}</div>`).join("")}</details>
+        <div class="al-kv">${F.map(([k,z,e])=>`<div class="k">${z}${e?`<br><span style="font-weight:400">${e}</span>`:""}</div><div class="v"><div class="al-lg"><i>中文</i>${cell(i,k,"cn",it[k+"Cn"])}</div><div class="al-lg"><i>EN</i><div>${cell(i,k,"en",it[k+"En"])}${enSt(i,k,it)}</div></div></div>${k==="corrective"?fuRow(i,it):""}`).join("")}</div></div>
+      <div class="al-ops"><button type="button" class="al-eb" data-i="${i}">${ed?"✓ 完成":"✎ 編輯"}</button><span class="al-tip">點任一格修改</span></div></div>`;}).join("");
+  }
+  window.arListPaint=paint;
+  /* 2026-12-02 中文已填、英文沒填 → 顯示「⚠ 英文未完成」，直到填了英文，或有人按「不需填寫英文」（存 items[0].noEn[欄位]=true）才算完成 */
+  const enCss=document.createElement("style");enCss.textContent=`
+  .al-fubad{display:block;margin-top:4px;font-size:11px;font-weight:800;color:#8a4b12;background:#fff3dc;border:1px solid #e0a54f;border-radius:6px;padding:1px 6px;width:max-content;max-width:80px;white-space:normal}
+  .al-fubad.cl{color:#2e7d4f;background:#e6f4ea;border-color:#9fd3b2}
+  .al-enbad{display:block;margin-top:4px;font-size:11px;font-weight:800;color:#b3261e;background:#fdecea;border-radius:6px;padding:1px 6px;width:max-content;max-width:80px;white-space:normal}
+  .al-enst{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:3px 0 2px 8px;font-size:12px}
+  .al-enst .bad{color:#b3261e;font-weight:800}.al-enst .ok{color:#2e7d4f;font-weight:700}
+  .al-enst button{border:1px solid #d5dde3;background:#fff;border-radius:6px;padding:2px 9px;font:inherit;font-size:12px;cursor:pointer;color:#1c3a5e}
+  .al-enst button:hover{background:#f1f5f8}
+  #alNav .enp{display:inline-block;margin-left:5px;padding:0 6px;border-radius:8px;background:#fdecea;color:#b3261e;font-size:11px}
+  #alNav .eno{margin-left:4px;color:#2e7d4f}`;document.head.appendChild(enCss);
+  const EN_EMPTY=v=>{const s=String(v||"").trim();return !s||/^\(?\s*(not yet provided|to be filled|n\/?a)\s*\)?\.?$/i.test(s);}; // 「(Not yet provided)」這類佔位字也算沒填
+  function enNeed(it,k){return String(it[k+"Cn"]||"").trim()&&EN_EMPTY(it[k+"En"]);}
+  function enPend(it){it=it||{};const w=it.noEn||{};return F.filter(([k])=>enNeed(it,k)&&!w[k]).length;}
+  window.arEnPend=enPend;
+  /* 給主系統左邊缺失清單讀狀態用（allDrafts 是 let，不在 window 上） */
+  window.arDefStatus=()=>allDrafts.map(r=>({i:r.defect_idx,n:enPend(itemOf(r))}));
+  function enSt(i,k,it){
+    if(!enNeed(it,k))return "";const w=(it.noEn||{})[k];
+    return w?`<div class="al-enst"><span class="ok">✓ 不需填寫英文</span><button type="button" class="al-noen" data-i="${i}" data-k="${k}" data-v="0">↩ 改回需要英文</button></div>`
+      :`<div class="al-enst"><span class="bad">⚠ 英文未完成</span><button type="button" class="al-noen" data-i="${i}" data-k="${k}" data-v="1" title="這一格不需要英文（例如對方只看中文），按了就算完成">不需填寫英文</button></div>`;
+  }
+  function saveNoEn(idx,k,val,quiet){
+    busy++;Q=Q.then(async()=>{
+      for(let n=0;saving&&n<150;n++)await wait(100);
+      if(!draftRow||draftRow.defect_idx!==idx)await switchDefect(idx);
+      if(!draftRow||draftRow.defect_idx!==idx)throw new Error("找不到這條缺失");
+      const it=fuIt();const w=Object.assign({},it.noEn||{});if(val)w[k]=true;else delete w[k];it.noEn=w;
+      await flushAutoSave();
+    }).catch(e=>{try{notify("⚠ 存檔失敗："+e.message,"err");}catch(_){}}).then(()=>{busy--;paint();if(!quiet)try{notify(val?"✓ 已標記這格不需填寫英文":"已改回需要英文","ok2");}catch(_){}});
+  }
+  document.addEventListener("click",e=>{
+    const b=e.target.closest("#arList .al-noen");if(!b)return;e.stopPropagation();
+    const i=+b.dataset.i,k=b.dataset.k,v=b.dataset.v==="1";
+    const r=allDrafts.find(x=>x.defect_idx===i),it=r?itemOf(r):{};
+    UNDO.push({noen:true,idx:i,k,old:!!(it.noEn||{})[k]});if(UNDO.length>100)UNDO.shift();undoBtn();
+    saveNoEn(i,k,v);
+  },true);
+  /* 2026-12-01 每條缺失的矯正措施下面：🔖 需要 Follow Up＋追蹤人（預設該船海技經管人），勾了就存，不用先按 ✎ 編輯 */
+  const fuCss=document.createElement("style");fuCss.textContent=`
+  .al-fu{grid-column:1/-1;display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:2px 0 8px;padding:7px 12px;border:1.5px dashed #d9c39a;border-radius:8px;background:#fffaf0;font-size:13px}
+  .al-fu.on{border-style:solid;border-color:#e0a54f;background:#fff3dc}
+  .al-fu label{display:flex!important;flex-direction:row!important;align-items:center;gap:6px;font-weight:800;color:#8a4b12;cursor:pointer;white-space:nowrap;margin:0}
+  .al-fu input[type=checkbox]{width:16px!important;height:16px;margin:0!important;flex:none}
+  .al-fu .by{display:flex;align-items:center;gap:6px;color:#6b7c8c}
+  .al-fu .by input{padding:4px 8px;border:1px solid #d5dde3;border-radius:6px;font:inherit;font-size:13px;width:150px}
+  .al-fu .hint{color:#8a96a0;font-size:12px}`;document.head.appendChild(fuCss);
+  function fuRow(i,it){let on=!!it.followOn;
+    let byMain="";
+    {const pa=PA(),row=pa&&(pa.A.defRows||[])[i];
+      /* 主系統那邊已經列 Follow Up（例如在 ① 或追蹤清單設定的）、或設定比較新 → 以主系統為準 */
+      if(row&&row.followUp&&(!it.followAt||(row.followUp.setAt||0)>(+it.followAt||0))){on=!!row.followUp.on;byMain=row.followUp.assignee||"";}}
+    if(on&&!it.followBy&&byMain)it=Object.assign({},it,{followBy:byMain});
+    return `<div class="al-fu${on?" on":""}" data-fi="${i}"><label><input type="checkbox" class="fu-on" ${on?"checked":""}> 🔖 需要 Follow Up 追蹤</label>
+      <span class="by" ${on?"":'style="display:none"'}>追蹤人 <input type="text" class="fu-by" value="${esc(it.followBy||"")}" placeholder="${esc(FU_MGR||"追蹤人姓名")}"></span>
+      <span class="hint">${on?"主系統會把這條列入 Follow Up 追蹤清單":"勾選後，主系統會把這條列入 Follow Up 追蹤"}</span></div>${on?fuLog(i):""}`;}
+  /* 2026-12-02 在對外回覆頁直接寫 Follow Up 追蹤更新（參考上面的矯正措施來寫）：
+     從主系統「② 對外回覆」打開時，直接讀寫主系統這筆填單的追蹤紀錄（df.followUp.log），存檔後照樣同步到缺失紀錄、船舶平台。 */
+  const FUN={},FUF={};
+  function PA(){try{const P=window.parent;if(!P||P===window)return null;let A=null;try{A=P.Air||P.eval("typeof Air!=='undefined'?Air:null");}catch(e){}
+    if(!A||String(A.editId)!==String(RID))return null;return {P,A};}catch(e){return null;}}
+  const fday=t=>{if(!t)return "";const d=new Date(t);return `${d.getFullYear()}/${d.getMonth()+1}/${d.getDate()} ${String(d.getHours()).padStart(2,"0")}:${String(d.getMinutes()).padStart(2,"0")}`;};
+  const isPdfF=f=>!!f&&(f.type==="application/pdf"||/\.pdf$/i.test(f.name||"")||/\.pdf(\?|#|$)/i.test(f.url||""));
+  const fFiles=(fs,i)=>(fs||[]).map((f,k)=>(isPdfF(f)?`<a class="pdf" href="${esc(f.url)}" target="_blank" rel="noopener">📄 ${esc(f.name||"附件.pdf")}</a>`:`<img src="${esc(f.url)}" alt="" onclick="window.open(this.src,'_blank','noopener')">`)+(i!=null?`<button type="button" class="fx" data-fi="${i}" data-k="${k}" title="移除">×</button>`:"")).join("");
+  function fMain(log){for(let k=(log||[]).length-1;k>=0;k--)if(log[k]&&log[k].src!=="ship")return k;return -1;}
+  function fuLog(i){
+    const pa=PA();if(!pa)return `<div class="al-fulog"><span class="hint">要寫追蹤更新，請從主系統「編輯填單 → ② 對外回覆」打開這一頁（或到 Follow Up 追蹤清單）。</span></div>`;
+    const row=(pa.A.defRows||[])[i];if(!row)return "";const fu=row.followUp||{},log=fu.log||[],cl=fu.status==="closed";
+    /* 2026-12-02 一條缺失只有一段「追蹤說明」（最後一筆岸上紀錄），直接在框裡改；船上補傳的另外列在上面；改善完成再結案 */
+    const mi=fMain(log),m=mi>=0?log[mi]:null,others=log.map((l,k)=>[l,k]).filter(([l,k])=>cl||k!==mi);
+    const dlB=l=>(l.files||[]).length&&pa.A._fuDlFiles?`<button type="button" class="fu-dl" data-fi="${i}" data-at="${l.at||""}" style="float:right;border:1px solid #d5dde3;background:#fff;border-radius:6px;padding:1px 8px;font:inherit;font-size:11.5px;cursor:pointer">⬇ 下載附件（${l.files.length}）</button>`:"";
+    const lg=others.length?`<div class="lg">${others.map(([l])=>`<div class="e${l.src==="ship"?" ship":""}"><div class="h">${dlB(l)}<b>${esc(fday(l.editedAt||l.at))}</b> ${esc(l.editedBy||l.by||"")} <span class="src">${l.src==="ship"?"🚢 船上":"追蹤說明"}</span></div>${l.note?`<div class="t">${esc(l.note)}</div>`:""}${(l.files||[]).length?`<div class="fls">${fFiles(l.files)}</div>`:""}</div>`).join("")}</div>`:"";
+    /* 2026-12-02 船上在船舶平台補傳的證據（待採用）：顯示在這裡，可以直接採用／不採用 */
+    let sp=[];try{const App=pa.P.eval("App"),d=(App.air||[]).find(x=>x.id===pa.A.editId);sp=pa.A._fuShipPending?pa.A._fuShipPending(d,i,fu):[];}catch(e){}
+    const spH=sp.length?`<div class="lg">${sp.map(e=>`<div class="e pend"><div class="h"><b>🚢 船上補傳（待採用）</b> ${esc(fday(e.at))} ${esc(e.by||"")}</div>${e.note?`<div class="t">${esc(e.note)}</div>`:""}${(e.files||[]).length?`<div class="fls">${fFiles(e.files)}</div>`:""}
+      <div class="row"><span class="sp"></span><button type="button" class="fu-ship" data-fi="${i}" data-e="${esc(e.id)}" data-a="0">✕ 不採用</button><button type="button" class="fu-ship ok" data-fi="${i}" data-e="${esc(e.id)}" data-a="1">✓ 採用（加入追蹤紀錄）</button></div></div>`).join("")}</div>`:"";
+    return `<div class="al-fulog${cl?" cl":""}" data-fi="${i}">${spH}${lg}
+      ${cl?`<div class="row"><span class="ok">✓ 已結案 ${esc(fday(fu.closedAt))}</span><span class="sp"></span><button type="button" class="fu-reopen" data-fi="${i}">↺ 重新開啟追蹤</button></div>`
+        :`<div class="edh">${m?dlB(m):""}<b>追蹤說明</b>（改善情形，可隨時修改；改善完成再按結案）${m?`<span class="hint">　最後儲存：${esc(fday(m.editedAt||m.at))} ${esc(m.editedBy||m.by||"")}</span>`:""}</div>
+        <textarea class="fu-note" data-fi="${i}" placeholder="說明改善情形（可參考上面的矯正措施）…例：備件已於麥寮港送達，已更換感測器並完成 BWMS 功能測試，運作正常">${esc(FUN[i]!=null?FUN[i]:(m?m.note||"":""))}</textarea>
+        <div class="fls" data-pf="${i}">${m&&(m.files||[]).length?(m.files||[]).map((f,k)=>fFiles([f])+`<button type="button" class="fxm" data-fi="${i}" data-k="${k}" title="移除這個附件">×</button>`).join(""):""}${fFiles(FUF[i],i)}</div>
+        <div class="row"><label class="btn fbtn">📎 附證據（照片／PDF）<input type="file" class="fu-file" data-fi="${i}" accept="image/*,application/pdf,.pdf" multiple style="display:none"></label><span class="sp"></span>
+          <button type="button" class="btn fu-add" data-fi="${i}">💾 儲存追蹤說明</button><button type="button" class="btn fu-close" data-fi="${i}">✅ 改善完成・結案</button></div>`}
+    </div>`;
+  }
+  const fuLogCss=document.createElement("style");fuLogCss.textContent=`
+  .al-fulog{grid-column:1/-1;margin:-4px 0 10px;padding:8px 12px;border:1.5px solid #e0a54f;border-top:0;border-radius:0 0 8px 8px;background:#fffaf0;font-size:13px}
+  .al-fulog.cl{border-color:#9fd3b2;background:#f1f9f3}
+  .al-fulog .lg{display:flex;flex-direction:column;gap:6px;margin-bottom:8px}
+  .al-fulog .e{background:#fff;border:1px solid #e3e9ee;border-radius:7px;padding:6px 9px}.al-fulog .e.ship{border-color:#e9c48f}
+  .al-fulog .e .h{font-size:12px;color:#6b7c8c}.al-fulog .e .h b{color:#1c3a5e}.al-fulog .e .t{white-space:pre-wrap;line-height:1.55}
+  .al-fulog .src{font-size:10.5px;font-weight:700;border-radius:999px;padding:0 7px;background:#e3ecf4;color:#1c3a5e}
+  .al-fulog textarea{width:100%;min-height:64px;border:1px solid #d5dde3;border-radius:7px;padding:7px 9px;font:inherit;font-size:13.5px;line-height:1.55;resize:vertical;box-sizing:border-box;background:#fff}
+  .al-fulog .fls{display:flex;gap:6px;flex-wrap:wrap;margin-top:5px;align-items:flex-start}
+  .al-fulog .fls img{width:68px;height:51px;object-fit:cover;border-radius:5px;border:1px solid #d5dde3;cursor:zoom-in}
+  .al-fulog .fls a.pdf{font-size:12px;border:1px solid #d5dde3;border-radius:5px;padding:2px 8px;background:#fff;color:#1c3a5e;text-decoration:none}
+  .al-fulog .fx{border:0;background:#c0392b;color:#fff;border-radius:50%;width:18px;height:18px;font-size:11px;line-height:18px;padding:0;cursor:pointer;margin-left:-14px;margin-top:-6px}
+  .al-fulog .row{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:6px}.al-fulog .row .sp{flex:1}
+  .al-fulog .fbtn{cursor:pointer;font-size:12.5px}.al-fulog .fu-add{font-size:12.5px}.al-fulog .fu-close{font-size:12.5px;background:#1c3a5e;border-color:#1c3a5e;color:#fff}
+  .al-fulog .fu-reopen{border:1px solid #d5dde3;background:#fff;border-radius:6px;padding:3px 10px;font:inherit;font-size:12.5px;cursor:pointer}
+  .al-fulog .ok{color:#2e7d4f;font-weight:800}
+  .al-fulog .e.pend{border:2px dashed #d97a2b;background:#fff6ea}
+  .al-fulog .fu-ship{border:1px solid #d5dde3;background:#fff;border-radius:6px;padding:3px 10px;font:inherit;font-size:12.5px;cursor:pointer}
+  .al-fulog .fu-ship.ok{background:#1c3a5e;border-color:#1c3a5e;color:#fff;font-weight:700}
+  .al-fulog .edh{margin:2px 0 4px;font-size:12.5px;color:#8a4b12}.al-fulog .edh b{font-size:13px}
+  .al-fulog .fxm{border:0;background:#c0392b;color:#fff;border-radius:50%;width:18px;height:18px;font-size:11px;line-height:18px;padding:0;cursor:pointer;margin-left:-14px;margin-top:-6px}`;document.head.appendChild(fuLogCss);
+  /* 存回主系統：填單自動存檔、同步缺失紀錄、更新船舶平台清單、主系統畫面重畫 */
+  function fuMainSave(pa,row){
+    const {P,A}=pa;
+    try{A.scheduleFormAutoSave();clearTimeout(A._formSaveTimer);A.autoSaveForm();}catch(e){}
+    try{const App=P.eval("App");const d=(App.air||[]).find(x=>x.id===A.editId);if(d&&A._fuSyncDef&&A._fuSyncDef(d,row))App.saveAll();}catch(e){console.warn("fu sync",e);}
+    try{if(A._fuPublish)A._fuPublish();}catch(e){}
+    try{A.renderDefectRows();}catch(e){}
+  }
+  /* 2026-12-02 船上線上填單時附的證據（矯正前／矯正後照片、PDF）直接顯示在每條缺失下面 */
+  function shipEvHtml(i,dm){
+    let row=null;try{const pa=PA();row=pa&&(pa.A.defRows||[])[i];}catch(e){}
+    const B=((row&&row.photosBefore)||dm.photosBefore||[]).filter(f=>f&&f.url),Af=((row&&row.photosAfter)||dm.photosAfter||[]).filter(f=>f&&f.url);
+    if(!B.length&&!Af.length)return "";
+    const one=f=>isPdfF(f)?`<a class="pdf" href="${esc(f.url)}" target="_blank" rel="noopener" title="${esc(f.name||"")}">📄 ${esc(f.name||"附件.pdf")}</a>`:`<img src="${esc(f.url)}" alt="${esc(f.name||"")}" title="${esc(f.name||"點一下看大圖")}" loading="lazy" onclick="window.open(this.src,'_blank','noopener')">`;
+    const grp=(l,L)=>L.length?`<div class="g"><span class="l">${l}</span>${L.map(one).join("")}</div>`:"";
+    return `<div class="al-ev"><b>📎 船上附的證據（${B.length+Af.length}）</b>${grp("矯正前",B)}${grp("矯正後",Af)}</div>`;
+  }
+  function fuRowOf(i){const pa=PA();if(!pa)return null;const row=(pa.A.defRows||[])[i];if(!row)return null;
+    if(!row.followUp)row.followUp={on:false,assignee:"",status:"open",log:[],closedAt:0};if(!Array.isArray(row.followUp.log))row.followUp.log=[];return {pa,row};}
+  document.addEventListener("input",e=>{const t=e.target.closest(".al-fulog .fu-note");if(t)FUN[+t.dataset.fi]=t.value;});
+  document.addEventListener("change",async e=>{
+    const inp=e.target.closest(".al-fulog .fu-file");if(!inp)return;const i=+inp.dataset.fi,fs=[...(inp.files||[])];inp.value="";if(!fs.length)return;
+    const pa=PA();let PC=null;try{PC=pa&&pa.P.eval("typeof PhotoCloud!=='undefined'?PhotoCloud:null");}catch(x){}
+    if(!PC){notify("⚠ 附件模組沒有載入，請從主系統打開這一頁","err");return;}
+    try{const C=pa.P.eval("typeof Cloud!=='undefined'?Cloud:null");if(C&&C.cfg&&C.cfg.url)PC.init({url:C.cfg.url,key:C.cfg.key});}catch(x){} /* 先設定雲端連線，避免「PhotoCloud 尚未設定雲端連線」 */
+    FUF[i]=FUF[i]||[];
+    for(const f of fs){
+      try{notify(`「${f.name}」上傳中…`,"ok2");
+        if(PC.isPdfFile(f))FUF[i].push(await PC.uploadPdf(f));
+        else{const p=await new Promise(res=>{const fr=new FileReader();fr.onload=()=>{const img=new Image();img.onload=()=>{const M=1600,s=Math.min(1,M/Math.max(img.width,img.height));const cv=document.createElement("canvas");cv.width=Math.round(img.width*s);cv.height=Math.round(img.height*s);cv.getContext("2d").drawImage(img,0,0,cv.width,cv.height);res({name:f.name,dataUrl:cv.toDataURL("image/jpeg",0.82)});};img.onerror=()=>res(null);img.src=fr.result;};fr.onerror=()=>res(null);fr.readAsDataURL(f);});
+          if(!p)throw new Error("不是可讀取的圖片");const r=await PC.externalize([p]);if(!p.url)throw new Error(r&&r.first||"上傳失敗");FUF[i].push({name:p.name,url:p.url,path:p.path});}
+        notify(`✓「${f.name}」已上傳`,"ok2");
+      }catch(err){notify(`⚠「${f.name}」沒有加入：${err.message||err}`,"err");}
+      {const t=document.querySelector(`.al-fulog .fu-note[data-fi="${i}"]`);if(t)FUN[i]=t.value;}paint();
+    }
+  });
+  document.addEventListener("click",e=>{
+    const x=e.target.closest(".al-fulog .fx");if(x){const i=+x.dataset.fi;(FUF[i]||[]).splice(+x.dataset.k,1);paint();return;}
+    const xm=e.target.closest(".al-fulog .fxm");if(xm){const i=+xm.dataset.fi,o=fuRowOf(i);if(!o)return;const L=o.row.followUp.log,mi=fMain(L),m=L[mi];if(!m||!m.files)return;const f=m.files[+xm.dataset.k];
+      if(!f||!confirm(`移除附件「${f.name||"附件"}」？`))return;m.files.splice(+xm.dataset.k,1);m.editedAt=Date.now();m.editedBy=myEditorName()||"";
+      try{const App=o.pa.P.eval("App");const d=(App.air||[]).find(y=>y.id===o.pa.A.editId);const def=d&&(App.defs||[]).find(y=>String(y.id)===String(o.row.pushedDefId));if(def&&Array.isArray(def.photosAfter)&&f.url)def.photosAfter=def.photosAfter.filter(p=>!(p&&p.url===f.url));}catch(er){}
+      fuMainSave(o.pa,o.row);paint();return;}
+    const dl=e.target.closest(".al-fulog .fu-dl");if(dl){const o=fuRowOf(+dl.dataset.fi);if(!o)return;const l=(o.row.followUp.log||[]).find(x=>String(x.at||"")===dl.dataset.at);if(l)o.pa.A._fuDlFiles(l.files,l.at);return;}
+    const sb=e.target.closest(".al-fulog .fu-ship");if(sb){const i=+sb.dataset.fi,o=fuRowOf(i);if(!o)return;
+      try{o.pa.A._fuShipAct("f",o.row.id,sb.dataset.e,sb.dataset.a==="1");}catch(er){notify("⚠ 採用失敗："+er.message,"err");}
+      setTimeout(paint,150);return;}
+    const b=e.target.closest(".al-fulog .fu-add,.al-fulog .fu-close,.al-fulog .fu-reopen");if(!b)return;
+    const i=+b.dataset.fi,o=fuRowOf(i);if(!o){notify("⚠ 請從主系統「② 對外回覆」打開這一頁才能寫追蹤說明","err");return;}
+    const fu=o.row.followUp;
+    /* 儲存追蹤說明：已有就改那一段（附件累加），沒有才新增一段 */
+    const saveNote=quiet=>{const L=fu.log,mi=fMain(L),m=mi>=0?L[mi]:null;
+      const note=String(FUN[i]!=null?FUN[i]:(m?m.note||"":"")).trim(),files=(FUF[i]||[]).slice();
+      if(m){if(note===(m.note||"")&&!files.length){if(!quiet)notify("內容沒有變更","ok2");return false;}
+        m.note=note;if(files.length)m.files=(m.files||[]).concat(files);m.editedAt=Date.now();m.editedBy=myEditorName()||"";}
+      else{if(!note&&!files.length){if(!quiet)notify("⚠ 請先寫追蹤說明或附上證據","err");return false;}
+        L.push({at:Date.now(),by:myEditorName()||"",note,files,src:"shore"});}
+      delete FUN[i];delete FUF[i];fuMainSave(o.pa,o.row);if(!quiet)notify("✓ 已儲存追蹤說明，並同步到缺失紀錄","ok2");return true;};
+    if(b.classList.contains("fu-add")){saveNote(false);}
+    else if(b.classList.contains("fu-close")){
+      if(!confirm("改善已完成，確定將這條 Follow Up 結案？（框裡有修改會先一起儲存；結案後可再按「↺ 重新開啟追蹤」）"))return;
+      saveNote(true);fu.status="closed";fu.closedAt=Date.now();fu.setAt=Date.now();fuMainSave(o.pa,o.row);notify("✓ 已結案","ok2");
+    }else{fu.status="open";fu.closedAt=0;fu.setAt=Date.now();fuMainSave(o.pa,o.row);notify("已重新開啟追蹤","ok2");}
+    paint();
+  });
+  function saveFu(idx,on,by,quiet){
+    busy++;Q=Q.then(async()=>{
+      for(let n=0;saving&&n<150;n++)await wait(100);
+      if(!draftRow||draftRow.defect_idx!==idx)await switchDefect(idx);
+      if(!draftRow||draftRow.defect_idx!==idx)throw new Error("找不到這條缺失");
+      const it=fuIt();it.followOn=!!on;it.followBy=by||"";it.followAt=Date.now();
+      await flushAutoSave();
+    }).catch(e=>{try{notify("⚠ 存檔失敗："+e.message,"err");}catch(_){}}).then(()=>{busy--;paint();if(!quiet)try{notify(on?"✓ 已標記需要 Follow Up":"已取消 Follow Up","ok2");}catch(_){}});
+  }
+  /* 2026-12-02 ↶ 復原（上一步）：每格改完都記下舊內容，按「↶ 復原」或 Ctrl+Z（不在打字時）一步一步改回去，照樣合併存檔 */
+  const UNDO=[];
+  const FLBL={code:"CODE",detail:"缺失詳情",actual:"實際情況",opComment:"Initial Operator Comment",immediateCause:"直接原因",corrective:"矯正措施",rootCause:"根本原因",preventive:"預防措施"};
+  function undoBtn(){
+    let b=document.getElementById("alUndo");
+    if(!b){const a=document.getElementById("alAll");if(!a)return;b=document.createElement("button");b.type="button";b.className="btn";b.id="alUndo";b.onclick=()=>undo();a.parentNode.insertBefore(b,a);
+      const st=document.createElement("style");st.textContent="#alUndo{white-space:nowrap}#alUndo:disabled{opacity:.45;cursor:not-allowed}#alUndo b{display:inline-block;margin-left:3px;padding:0 6px;border-radius:9px;background:#e6edf3;color:#1c3a5e;font-size:11px}";document.head.appendChild(st);}
+    b.disabled=!UNDO.length;b.innerHTML=`↶ 復原${UNDO.length?`<b>${UNDO.length}</b>`:""}`;b.title=UNDO.length?`回到上一步（還可以復原 ${UNDO.length} 步）；也可以按 Ctrl+Z`:"目前沒有可以復原的修改";
+  }
+  function undo(){
+    const s=UNDO.pop();undoBtn();if(!s){notify("沒有可以復原的修改","ok2");return;}
+    if(s.fu){saveFu(s.idx,s.on,s.by,true);}
+    else if(s.noen){saveNoEn(s.idx,s.k,s.old,true);}
+    else saveCell(s.idx,s.k,s.lang,s.old);
+    try{notify(`↶ 已復原：#${s.idx+1} ${s.fu?"Follow Up":s.noen?"不需填寫英文（"+(FLBL[s.k]||s.k)+"）":(FLBL[s.k]||s.k)+(s.lang==="cn"?"（中文）":s.lang==="en"?"（English）":"（船上版本）")}`,"ok2");}catch(e){}
+    setTimeout(()=>{const el=document.querySelector(`#arList .al-def[data-i="${s.idx}"]`);if(el){el.scrollIntoView({block:"center",behavior:"smooth"});el.style.outline="3px solid #e8842c";setTimeout(()=>el.style.outline="",1400);}},300);
+  }
+  document.addEventListener("keydown",e=>{
+    if(!(e.ctrlKey||e.metaKey)||e.shiftKey||e.altKey||(e.key!=="z"&&e.key!=="Z"))return;
+    const t=e.target;if(t&&(t.tagName==="INPUT"||t.tagName==="TEXTAREA"||t.tagName==="SELECT"||t.isContentEditable))return;
+    if(!UNDO.length)return;e.preventDefault();undo();
+  });
+  setTimeout(undoBtn,800);
+  document.addEventListener("change",e=>{
+    const row=e.target.closest("#arList .al-fu");if(!row)return;
+    const i=+row.dataset.fi,cb=row.querySelector(".fu-on"),inp=row.querySelector(".fu-by");
+    {const r=allDrafts.find(x=>x.defect_idx===i),it=r?itemOf(r):{};UNDO.push({fu:true,idx:i,on:!!it.followOn,by:it.followBy||""});if(UNDO.length>100)UNDO.shift();undoBtn();}
+    if(e.target===cb){row.classList.toggle("on",cb.checked);row.querySelector(".by").style.display=cb.checked?"":"none";if(cb.checked&&!inp.value.trim()&&FU_MGR)inp.value=FU_MGR;}
+    saveFu(i,cb.checked,inp.value.trim());
+    {const o=fuRowOf(i);if(o){const fu=o.row.followUp;const was=fu.on;fu.on=cb.checked;if(cb.checked){if(inp.value.trim())fu.assignee=inp.value.trim();if(!was&&fu.status==="closed"){fu.status="open";fu.closedAt=0;}}fu.setAt=Date.now()+1;fuMainSave(o.pa,o.row);}}
+  });
+  setTimeout(()=>{try{fuLoadMgr().then(()=>{if(!document.querySelector("#arList .al-f.active"))paint();});}catch(e){}},1500);
+  /* 2026-11-25 缺失跳轉列（同 ① 填單內容）：#1 · CODE x.x.x，點一下捲到那條缺失；捲動時黏在工具列下面 */
+  const NAVC=["#1c3a5e","#1f6b4a","#a0631f","#6a3b8f","#a33a3a"];
+  function navPaint(box){
+    let nv=document.getElementById("alNav");
+    if(!nv){nv=document.createElement("div");nv.id="alNav";box.parentNode.insertBefore(nv,box);
+      nv.addEventListener("click",e=>{const b=e.target.closest("[data-j]");if(!b)return;const el=document.querySelector(`#arList .al-def[data-i="${b.dataset.j}"]`);if(el){el.scrollIntoView({behavior:"smooth",block:"start"});setTimeout(()=>{const t=el.getBoundingClientRect().top,nb=nv.getBoundingClientRect().bottom;if(t<nb-2||t>nb+40)el.scrollIntoView({block:"start"});},900);}});
+      const st=document.createElement("style");st.textContent=`#alNav{display:flex;gap:8px;flex-wrap:wrap;padding:8px 16px;border-bottom:1px solid var(--line);position:sticky;top:var(--arbar-h,0px);background:#fff;z-index:5}
+        #alNav button{border:1.5px solid;background:#fff;border-radius:8px;padding:5px 12px;font-weight:800;font-size:13px;cursor:pointer;font-family:inherit}
+        #alNav button:hover{background:#f6f8fb}#alNav:empty{display:none}
+        #arList .al-def{scroll-margin-top:calc(var(--arbar-h,0px) + var(--alnav-h,0px) + 6px)}`;document.head.appendChild(st);}
+    const h=allDrafts.length>1?allDrafts.map((r,k)=>{const dm=itemOf(r)._defectMeta||{},c=NAVC[k%5];const pn=enPend(itemOf(r)),anyCn=F.some(([fk])=>String(itemOf(r)[fk+"Cn"]||"").trim());
+      const fuOn=(()=>{try{const it=itemOf(r),pa=PA(),row=pa&&(pa.A.defRows||[])[r.defect_idx],fu=row&&row.followUp;return fu&&(!it.followAt||(fu.setAt||0)>(+it.followAt||0))?!!fu.on:!!it.followOn;}catch(e){return false;}})();
+      return `<button type="button" data-j="${r.defect_idx}" style="border-color:${c};color:${c}">#${r.defect_idx+1}${dm.code?" · CODE "+esc(dm.code):""}${fuOn?`<span class="eno" title="Follow Up 追蹤中">🔖</span>`:""}${pn?`<span class="enp" title="英文未完成 ${pn} 格">⚠ ${pn}</span>`:anyCn?`<span class="eno" title="英文都已完成">✓</span>`:""}</button>`;}).join(""):"";
+    if(nv._h!==h){nv._h=h;nv.innerHTML=h;}
+    const ab=document.querySelector(".ar-bar");const r=document.documentElement.style;
+    r.setProperty("--arbar-h",(ab&&getComputedStyle(ab).position==="sticky"?ab.offsetHeight:0)+"px");r.setProperty("--alnav-h",nv.offsetHeight+"px");
+  }
+  /* 存一格：切到那條缺失（會先存上一條、再抓雲端最新），改那一格，立刻合併存檔；一次只存一格，照順序 */
+  /* 2026-11-24 缺失內容（缺失詳情、CODE、實際情況、矯正、根本原因、預防）在這裡改，同步回主系統這筆填單的「船上填寫版本」
+     （① 填單內容那邊），兩邊一致。只有從主系統 ② 打開時才同步得到。 */
+  function syncMain(idx,k,v){
+    try{const P=window.parent;if(!P||P===window)return;
+      let A=null;try{A=P.Air||P.eval("typeof Air!=='undefined'?Air:null");}catch(e){} // 主系統的 Air 是 const，不在 window 上
+      if(!A)return;
+      if(String(A.editId)!==String(RID))return;const row=(A.defRows||[])[idx];if(!row)return;
+      A.setDefField(row.id,k,v);try{A.renderDefectRows();}catch(e){}
+      clearTimeout(A._formSaveTimer);A.autoSaveForm();
+      try{if(A._subCur==="view")A.renderView();}catch(e){}
+      notify("✓ 已同步到填單內容（船上填寫版本）","ok2");
+    }catch(e){console.warn("syncMain",e);}
+  }
+  let Q=Promise.resolve(),busy=0;
+  const wait=ms=>new Promise(r=>setTimeout(r,ms));
+  /* 2026-11-25 反方向：在主系統 ① 填單內容改了 CODE／缺失內容，這裡也跟著更新並存進對外回覆案件
+     （只在從主系統 ② 打開、且是同一筆填單時；主系統那格有內容且跟這裡不同才更新） */
+  const PULLK=["code","detail","actual","immediateCause","corrective","rootCause","preventive"];
+  function pullMain(){
+    try{
+      if(busy||saving||!document.getElementById("arList")||document.querySelector("#arList .al-f.active")||!allDrafts.length)return;
+      const P=window.parent;if(!P||P===window)return;
+      let A=null;try{A=P.Air||P.eval("typeof Air!=='undefined'?Air:null");}catch(e){}
+      if(!A||String(A.editId)!==String(RID))return;
+      allDrafts.forEach(r=>{const row=(A.defRows||[])[r.defect_idx];if(!row)return;const dm=itemOf(r)._defectMeta||{};
+        PULLK.forEach(k=>{const v=String(row[k]==null?"":row[k]);if(v.trim()&&v.trim()!==String(dm[k]||"").trim())saveCell(r.defect_idx,k,"m",v,true);});});
+    }catch(e){console.warn("pullMain",e);}
+  }
+  setInterval(pullMain,3000);
+  function saveCell(idx,k,lang,v,fromMain){
+    busy++;Q=Q.then(async()=>{
+      for(let n=0;saving&&n<150;n++)await wait(100);
+      if(!draftRow||draftRow.defect_idx!==idx)await switchDefect(idx);
+      if(!draftRow||draftRow.defect_idx!==idx)throw new Error("找不到這條缺失");
+      if(lang==="m"){if(!defectMeta)defectMeta={};defectMeta[k]=v;} // 缺失內容（船上填寫版本）
+      else{if(!replyData[k])replyData[k]={cn:"",en:""};replyData[k][lang]=v;}
+      if(lang==="m"&&!fromMain)syncMain(idx,k,v); // 先同步主系統（不用等雲端存檔）；從主系統拉過來的不用再回寫
+      await flushAutoSave();
+    }).catch(e=>{try{notify("⚠ 存檔失敗："+e.message,"err");}catch(_){}}).then(()=>{busy--;
+      paint();const c=document.querySelector(`#arList .al-f[data-i="${idx}"][data-k="${k}"][data-l="${lang}"]`);if(c&&!/失敗/.test((document.getElementById("autoSaveNote")||{}).textContent||""))c.classList.add("saved");});
+  }
+  document.addEventListener("click",e=>{
+    const eb=e.target.closest(".al-eb");
+    if(eb){const i=+eb.dataset.i;if(open.has(i))open.delete(i);else open.add(i);paint();return;}
+    const f=e.target.closest("#arList .editing .al-f");
+    if(f&&!f.querySelector("textarea")){
+      const idx=+f.dataset.i,k=f.dataset.k,lang=f.dataset.l,r=allDrafts.find(x=>x.defect_idx===idx);
+      const old=lang==="m"?((itemOf(r)._defectMeta||{})[k]||""):((itemOf(r)[k+(lang==="cn"?"Cn":"En")])||"");
+      const ta=document.createElement("textarea");ta.value=old;f.textContent="";f.classList.remove("empty");f.classList.add("active");f.appendChild(ta);
+      const fit=()=>{ta.style.height="auto";ta.style.height=ta.scrollHeight+"px";};fit();ta.addEventListener("input",fit);ta.focus();
+      ta.addEventListener("keydown",ev=>{if(ev.key==="Escape"){ta.value=old;ta.blur();}});
+      ta.addEventListener("blur",()=>{const v=ta.value;f.classList.remove("active");f.textContent=v;f.classList.toggle("empty",!v.trim());
+        if(v!==old){const nt=document.getElementById("autoSaveNote");if(nt)nt.textContent="● 儲存中…";UNDO.push({idx,k,lang,old});if(UNDO.length>100)UNDO.shift();undoBtn();saveCell(idx,k,lang,v);}});
+    }
+  });
+  /* 其他動作（載入、切換、AI 貼上、匯入 Word、還原版本）畫完原本的畫面後，也更新清單 */
+  const _rs=renderStage;
+  renderStage=function(){const r=_rs.apply(this,arguments);if(!busy)try{paint();}catch(e){}return r;};
+  /* 別人改了其他條缺失：每 20 秒看一次雲端，沒有在打字、沒有在存檔時更新清單 */
+  setInterval(async()=>{
+    if(!RID||saving||autoSaveTimer||document.hidden||document.querySelector("#arList .al-f.active"))return;
+    try{const rows=await api(`${TABLE}?air_record_id=eq.${encodeURIComponent(RID)}&select=id,items`);let ch=false;
+      (rows||[]).forEach(x=>{const r=allDrafts.find(y=>y.id===x.id);const it=x.items&&x.items[0];if(!r||!it||r===draftRow)return;
+        if(JSON.stringify(it)!==JSON.stringify((r.items&&r.items[0])||{})){r.items=x.items;r._base=_clone(it);ch=true;}});
+      if(ch)paint();}catch(e){}
+  },20000);
+
+  /* ════════ 2026-12-02 📋 貼上主管回覆（Operator comment Word）════════
+     主管先在 Word 填好「CODE_英文缺失內容／中文說明／Immediate Cause:／Root Cause:／Corrective Action:／Preventive Action:」，
+     整份複製貼上（或直接選 .docx），自動依 CODE 對到每條缺失，把各段帶入對外回覆的格子；
+     有中文字的行放「中文」、全英文的行放「English」。帶入後一樣可以按「↶ 復原」一步步退回。 */
+  const OPC_H=[[/^(?:initial\s+)?operator'?s?\s+comments?\s*[:：]?\s*/i,"opComment"],[/^immediate\s+causes?\s*[:：]?\s*/i,"immediateCause"],[/^root\s+causes?\s*[:：]?\s*/i,"rootCause"],
+    [/^corrective\s+(?:actions?|measures?)\s*[:：]?\s*/i,"corrective"],[/^preventive\s+(?:actions?|measures?)\s*[:：]?\s*/i,"preventive"],
+    [/^初步說明\s*[:：]?\s*/,"opComment"],[/^直接原因\s*[:：]?\s*/,"immediateCause"],[/^根本原因\s*[:：]?\s*/,"rootCause"],[/^(?:矯正措施|改善措施)\s*[:：]?\s*/,"corrective"],[/^預防措施\s*[:：]?\s*/,"preventive"]];
+  const OPC_DEF=/^\s*(\d+(?:\.\d+){1,4})\s*(?:[_＿]|\s+(?=[A-Za-z(]))\s*(.*)$/;
+  const CJK=/[㐀-鿿豈-﫿]/;
+  function opcParse(text){
+    const out=[];let cur=null,fld=null;
+    String(text||"").replace(/\r/g,"").split("\n").forEach(raw=>{
+      const t=raw.replace(/ /g," ").trim();
+      const m=OPC_DEF.exec(t);
+      if(m&&(!fld||/^[_＿]/.test(t.slice(m[1].length).trim()))){cur={code:m[1],detail:[m[2]],f:{}};out.push(cur);fld=null;return;}
+      if(!cur)return;
+      for(const [re,k] of OPC_H){if(re.test(t)){fld=k;cur.f[k]=cur.f[k]||[];const rest=t.replace(re,"").trim();if(rest)cur.f[k].push(rest);return;}}
+      if(fld)cur.f[fld].push(raw.replace(/\s+$/,""));else if(t)cur.detail.push(t);
+    });
+    out.forEach(b=>{b.v={};Object.keys(b.f).forEach(k=>{const cn=[],en=[];
+      b.f[k].forEach(l=>{if(!l.trim())return;(CJK.test(l)?cn:en).push(l.trim());});
+      b.v[k]={cn:cn.join("\n").trim(),en:en.join("\n").trim()};});});
+    return out;
+  }
+  const normCode=s=>String(s||"").replace(/[^\d.]/g,"").replace(/\.+$/,"");
+  function opcMatch(blocks){
+    return blocks.map((b,j)=>{let r=allDrafts.find(x=>normCode((itemOf(x)._defectMeta||{}).code)===normCode(b.code));
+      if(!r&&blocks.length===allDrafts.length)r=allDrafts[j]; // CODE 對不上但筆數一樣：照順序
+      return {b,r};});
+  }
+  const OPCF=[["opComment","Initial Operator Comment"],["immediateCause","直接原因"],["rootCause","根本原因"],["corrective","矯正措施"],["preventive","預防措施"]];
+  function opcPreview(){
+    const ta=document.getElementById("opcTa"),pv=document.getElementById("opcPv"),go=document.getElementById("opcGo");if(!ta)return;
+    const M=opcMatch(opcParse(ta.value));let n=0;
+    pv.innerHTML=!M.length?`<div class="opc-empty">貼上後，這裡會即時顯示每條缺失要帶入哪些格子</div>`:M.map(({b,r})=>{
+      const dm=r?(itemOf(r)._defectMeta||{}):{};
+      const rows=OPCF.filter(([k])=>b.v[k]&&(b.v[k].cn||b.v[k].en)).map(([k,l])=>{const v=b.v[k];if(r){if(v.cn)n++;if(v.en)n++;}
+        return `<tr><td>${l}</td><td>${v.cn?`<span class="ok">中文 ✓</span>`:`<span class="no">中文 —</span>`}　${v.en?`<span class="ok">EN ✓</span>`:`<span class="no">EN —</span>`}</td><td class="sn">${esc((v.cn||v.en).slice(0,60))}${(v.cn||v.en).length>60?"…":""}</td></tr>`;}).join("");
+      return `<div class="opc-b ${r?"":"bad"}"><div class="opc-h">${r?`✓ <b>${esc(b.code)}</b> → #${r.defect_idx+1}${dm.code?" · CODE "+esc(dm.code):""}`:`⚠ <b>${esc(b.code)}</b> 找不到對應的缺失，這段不會帶入`}</div><div class="opc-d">${esc(b.detail.join(" ").slice(0,120))}</div>${rows?`<table>${rows}</table>`:`<div class="opc-empty" style="padding:6px 0">（沒有找到 Immediate Cause／Root Cause／Corrective Action／Preventive Action 段落）</div>`}</div>`;}).join("");
+    go.disabled=!n;go.textContent=`✓ 帶入對外回覆（${n} 格）`;
+  }
+  async function opcDocx(inp){
+    const f=inp.files&&inp.files[0];inp.value="";if(!f)return;
+    if(!/\.docx$/i.test(f.name)){notify("⚠ 請選 .docx 檔（舊的 .doc 請先用 Word 另存成 .docx）","err");return;}
+    try{const z=await JSZip.loadAsync(await f.arrayBuffer());let x=await z.file("word/document.xml").async("string");
+      x=x.replace(/<w:tab\/>/g,"\t").replace(/<w:br\/>/g,"\n").replace(/<\/w:p>/g,"\n").replace(/<[^>]+>/g,"");
+      const d=document.createElement("textarea");d.innerHTML=x;document.getElementById("opcTa").value=d.value;opcPreview();notify(`✓ 已讀取「${f.name}」`,"ok2");}
+    catch(e){notify("⚠ 讀取 Word 失敗："+(e.message||e),"err");}
+  }
+  function opcApply(){
+    const M=opcMatch(opcParse(document.getElementById("opcTa").value)).filter(x=>x.r);
+    const only=document.getElementById("opcBlank").checked;let n=0,skip=0;
+    M.forEach(({b,r})=>{const it=itemOf(r),idx=r.defect_idx;
+      OPCF.forEach(([k])=>{const v=b.v[k];if(!v)return;[["cn","Cn"],["en","En"]].forEach(([lang,suf])=>{const nv=v[lang];if(!nv)return;
+        const old=String(it[k+suf]||"");if(old.trim()===nv.trim())return;if(only&&old.trim()&&!(lang==="en"&&EN_EMPTY(old))){skip++;return;}
+        UNDO.push({idx,k,lang,old});if(UNDO.length>200)UNDO.shift();saveCell(idx,k,lang,nv);n++;});});});
+    undoBtn();opcClose();
+    notify(n?`✓ 已帶入 ${n} 格${skip?`（${skip} 格原本已有內容，沒有覆蓋）`:""}；可按「↶ 復原」退回`:`沒有需要帶入的內容${skip?`（${skip} 格原本已有內容）`:""}`,"ok2");
+  }
+  function opcClose(){const m=document.getElementById("opcModal");if(m)m.remove();}
+  function opcOpen(){
+    opcClose();
+    if(!document.getElementById("opc-css")){const s=document.createElement("style");s.id="opc-css";s.textContent=`
+      #opcModal{position:fixed;inset:0;background:rgba(15,30,45,.45);z-index:400;display:flex;align-items:center;justify-content:center;padding:14px}
+      #opcModal .bx{background:#fff;border-radius:12px;width:min(1180px,100%);max-height:94vh;display:flex;flex-direction:column;box-shadow:0 12px 40px rgba(0,0,0,.3)}
+      #opcModal .hd{padding:12px 16px;border-bottom:1px solid #e3e9ee;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+      #opcModal .hd b{font-size:16px;color:#1c3a5e}#opcModal .hd span{font-size:12.5px;color:#6b7c8c}
+      #opcModal .bd{padding:12px 16px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px;overflow:auto;flex:1;min-height:0}
+      #opcTa{width:100%;min-height:52vh;border:2px solid #1c3a5e;border-radius:8px;padding:10px;font:inherit;font-size:13.5px;line-height:1.55;resize:vertical;box-sizing:border-box}
+      #opcPv{border:1px solid #e3e9ee;border-radius:8px;padding:10px;overflow:auto;max-height:60vh;background:#fafbfc}
+      .opc-empty{color:#8a96a0;text-align:center;padding:30px 0;font-size:13px}
+      .opc-b{background:#fff;border:1px solid #d5dde3;border-left:4px solid #2e7d4f;border-radius:8px;padding:8px 10px;margin-bottom:8px}
+      .opc-b.bad{border-left-color:#c0392b;background:#fff7f6}
+      .opc-h{font-size:13.5px;color:#1c3a5e}.opc-b.bad .opc-h{color:#b3261e}
+      .opc-d{font-size:12px;color:#6b7c8c;margin:2px 0 6px}
+      .opc-b table{width:100%;border-collapse:collapse;font-size:12.5px}.opc-b td{border-top:1px dashed #e3e9ee;padding:4px 6px;vertical-align:top}
+      .opc-b td:first-child{font-weight:700;color:#3d4f5c;white-space:nowrap;width:1%}.opc-b td:nth-child(2){white-space:nowrap;width:1%}
+      .opc-b .ok{color:#2e7d4f;font-weight:700}.opc-b .no{color:#b2bdc6}.opc-b .sn{color:#52606d}
+      #opcModal .ft{padding:10px 16px;border-top:1px solid #e3e9ee;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+      #opcModal .ft .sp{flex:1}#opcModal .ft label{font-size:13px;display:flex!important;flex-direction:row!important;align-items:center;gap:5px;margin:0}
+      #opcModal .ft input[type=checkbox]{width:16px!important;height:16px;margin:0!important;flex:none}
+      #opcGo{background:#e8842c;border-color:#e8842c;color:#fff;font-weight:800}#opcGo:disabled{opacity:.5}
+      @media(max-width:800px){#opcModal .bd{grid-template-columns:1fr}#opcTa{min-height:32vh}#opcPv{max-height:none}}`;document.head.appendChild(s);}
+    const m=document.createElement("div");m.id="opcModal";
+    m.innerHTML=`<div class="bx"><div class="hd"><b>📋 貼上主管回覆（Operator comment）</b><span>在 Word 按 Ctrl+A 全選、Ctrl+C 複製，貼到左邊；或直接選 .docx 檔。依 CODE 自動對到每條缺失。</span></div>
+      <div class="bd"><div><textarea id="opcTa" placeholder="例：&#10;2.8.1_Question 9.8.24 of HVPQ answered as “Yes”...&#10;HVPQ第9.8.24題的回答為「Yes」…&#10;Immediate Cause:&#10;船上人員於填寫HVPQ…&#10;Root Cause:&#10;1. 人員對HVPQ題意…&#10;Corrective Action:&#10;…&#10;Preventive Action:&#10;…"></textarea>
+        <div style="margin-top:6px;display:flex;gap:8px;flex-wrap:wrap"><label class="btn" style="cursor:pointer">📄 選 Word 檔（.docx）<input type="file" accept=".docx" style="display:none" id="opcFile"></label><button type="button" class="btn" id="opcClr">清空</button></div></div>
+        <div id="opcPv"></div></div>
+      <div class="ft"><label><input type="checkbox" id="opcBlank"> 只填空白的格子（已有內容的不覆蓋）</label><span class="sp"></span><button type="button" class="btn" id="opcCancel">取消</button><button type="button" class="btn" id="opcGo" disabled>✓ 帶入對外回覆（0 格）</button></div></div>`;
+    document.body.appendChild(m);
+    document.getElementById("opcTa").addEventListener("input",opcPreview);
+    document.getElementById("opcFile").addEventListener("change",e=>opcDocx(e.target));
+    document.getElementById("opcClr").onclick=()=>{document.getElementById("opcTa").value="";opcPreview();};
+    document.getElementById("opcCancel").onclick=opcClose;
+    document.getElementById("opcGo").onclick=opcApply;
+    m.addEventListener("click",e=>{if(e.target===m)opcClose();});
+    opcPreview();setTimeout(()=>document.getElementById("opcTa").focus(),50);
+  }
+  window.arOpcOpen=opcOpen;window.arOpcParse=opcParse;
+  function opcBtn(){if(document.getElementById("alOpc"))return;const ai=document.getElementById("alAi");if(!ai)return;
+    const b=document.createElement("button");b.type="button";b.className="btn";b.id="alOpc";b.textContent="📋 貼上主管回覆";b.title="貼上主管填好的 Operator comment（Word），自動依 CODE 帶入每條缺失的對外回覆";b.onclick=opcOpen;b.style.whiteSpace="nowrap";
+    ai.parentNode.insertBefore(b,ai);}
+  setTimeout(opcBtn,900);setTimeout(opcBtn,2500);
+})();
+</script>
+
+</body>
+</html>
