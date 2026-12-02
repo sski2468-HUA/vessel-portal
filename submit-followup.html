@@ -42,6 +42,8 @@ header p{margin:6px 0 0;font-size:13px;color:#c9d8e6;line-height:1.7}
 .fm{display:flex;flex-direction:column;gap:8px;margin-top:6px}
 .fm label.l{font-size:13px;font-weight:700;color:var(--navy)}
 textarea,input[type=text]{width:100%;border:1px solid var(--line);border-radius:8px;padding:9px 10px;font:inherit;font-size:14.5px}
+.byrow{display:flex;gap:8px;flex-wrap:wrap}.byrow select{flex:0 0 190px;border:1px solid var(--line);border-radius:8px;padding:9px 8px;font:inherit;font-size:14.5px;background:#fff}.byrow input{flex:1;min-width:150px;width:auto}
+@media(max-width:480px){.byrow select{flex:1 1 100%}}
 textarea{min-height:80px;resize:vertical}
 .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
 .btn{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);background:#fff;color:var(--ink);padding:9px 14px;border-radius:8px;font:inherit;font-size:14px;cursor:pointer;font-weight:600}
@@ -77,6 +79,9 @@ const QS=new URLSearchParams(location.search),SHIP=QS.get("ship")||"";
 const PV=QS.get("preview")==="1";
 if(PV){const _f=window.fetch.bind(window);window.fetch=(u,o)=>{const m=((o&&o.method)||"GET").toUpperCase();if(m!=="GET"&&m!=="HEAD")return Promise.reject(new Error("預覽模式不會寫入資料"));return _f(u,o);};}
 const WHO_KEY="vsm_fu_who_v1",KEY="fu_ship_"+SHIP;
+const RANKS=["Master 船長","C/O 大副","2/O 二副","3/O 三副","C/E 輪機長","2/E 大管","3/E 二管","4/E 三管",
+  "BSN 水手長","AB 幹練水手","OS 普通水手","COOK 廚師","FTR 銅匠","OLR 加油匠","PM 泵匠",
+  "A.Capt. 見習船長","A.C/O 見習大副","A.2/O 見習二副","A.3/O 見習三副","A.C/E 見習輪機長","A.2/E 見習大管","A.3/E 見習二管","A.4/E 見習三管","其他"];
 const day=t=>{if(!t)return "";const d=new Date(t);return d.getFullYear()+"/"+(d.getMonth()+1)+"/"+d.getDate();};
 const isPdf=f=>!!f&&(f.type==="application/pdf"||/\.pdf$/i.test(f.name||"")||/\.pdf(\?|#|$)/i.test(f.url||""));
 let ITEMS=[],MINE={},TAB="open",SHIPS=[];const PEND={};
@@ -105,6 +110,8 @@ function render(){
   const L=TAB==="open"?op:cl;
   if(!L.length){$("#list").innerHTML=`<div class="empty">${TAB==="open"?"✓ 目前沒有追蹤中的項目":"目前沒有已結案的項目"}</div>`;return;}
   const who=(()=>{try{return localStorage.getItem(WHO_KEY)||"";}catch(e){return "";}})();
+  /* 記住上次的職稱＋姓名（舊格式「職稱 姓名」也拆得回來） */
+  const whoRk=RANKS.find(r=>who===r||who.startsWith(r+" "))||"",whoNm=whoRk?who.slice(whoRk.length).trim():who;
   $("#list").innerHTML=L.map(it=>{
     const ad=adoptedIds(it),mine=(MINE[it.k]||[]);
     const co=(it.log||[]).filter(l=>!l.sid);
@@ -115,7 +122,7 @@ function render(){
       ${it.status!=="closed"?`<div class="fm"><label class="l">補充說明</label><textarea id="nt-${it.k}" placeholder="例：新加坡已收到感測器並完成更換，BWMS 測試正常">${esc((PEND[it.k]&&PEND[it.k].note)||"")}</textarea>
         <div class="fls" id="pf-${it.k}">${filesHtml(PEND[it.k]&&PEND[it.k].files,it.k)}</div>
         <div class="row"><label class="btn" style="cursor:pointer">📎 上傳證據（照片／PDF）<input type="file" accept="image/*,application/pdf,.pdf" multiple style="display:none" onchange="pick('${it.k}',this)"></label></div>
-        <label class="l">填寫人（職稱 姓名）</label><input type="text" id="by-${it.k}" value="${esc(who)}" placeholder="例：C/E 輪機長 王大明">
+        <label class="l">填寫人</label><div class="byrow"><select id="rk-${it.k}"><option value="">— 職稱 —</option>${RANKS.map(r=>`<option ${r===whoRk?"selected":""}>${esc(r)}</option>`).join("")}</select><input type="text" id="by-${it.k}" value="${esc(whoNm)}" placeholder="姓名，例：王大明"></div>
         <div class="row" style="justify-content:flex-end"><button class="btn pri" type="button" id="sb-${it.k}" onclick="submitEv('${it.k}')">送出給海技確認</button></div></div>`:""}
       </div></div>`;}).join("");
 }
@@ -137,9 +144,11 @@ function unpick(k,i){keepNote(k);(PEND[k].files||[]).splice(i,1);const el=$("#pf
 let busy=false;
 async function submitEv(k){
   if(busy)return;keepNote(k);
-  const note=(PEND[k].note||"").trim(),files=(PEND[k].files||[]).slice(),by=($("#by-"+k)?.value||"").trim();
+  const rk=($("#rk-"+k)?.value||"").trim(),nm=($("#by-"+k)?.value||"").trim(),by=(rk+" "+nm).trim();
+  const note=(PEND[k].note||"").trim(),files=(PEND[k].files||[]).slice();
   if(!note&&!files.length){toast("⚠ 請填寫說明或上傳證據",true);return;}
-  if(!by){toast("⚠ 請填寫填寫人（職稱 姓名）",true);$("#by-"+k)?.focus();return;}
+  if(!rk){toast("⚠ 請選擇職稱",true);$("#rk-"+k)?.focus();return;}
+  if(!nm){toast("⚠ 請填寫姓名",true);$("#by-"+k)?.focus();return;}
   if(PV){toast("預覽模式不會送出");return;}
   try{localStorage.setItem(WHO_KEY,by);}catch(e){}
   busy=true;const b=$("#sb-"+k);if(b)b.disabled=true;
