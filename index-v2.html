@@ -1526,6 +1526,12 @@ $("#refMonth").addEventListener("change",renderRef);
   document.addEventListener("click",e=>{
     const a=e.target.closest&&e.target.closest("a[href]");if(!a)return;
     const h=a.getAttribute("href")||"";
+    /* 2026-12-02 線上填單紀錄那一列的「🔖 Follow Up」→ 右邊分割畫面打開（左邊清單留著，不用再返回） */
+    if(/submit-followup\.html/.test(h)&&a.closest("#p-air")){
+      e.preventDefault();e.stopImmediatePropagation();
+      let u=a.href;try{if(typeof isPreview==="function"&&isPreview()&&!/[?&]preview=/.test(u))u+=(u.includes("?")?"&":"?")+"preview=1";}catch(x){}
+      PSplit.open(u,{title:"🔖 Follow Up 追蹤・補傳證據",editing:true,mark:a.closest("tr")});return;
+    }
     if(typeof isPreview==="function"&&isPreview())return; // 預覽模式維持原本另開分頁
     const air=/submit-airform\.html/.test(h),share=/submit-selfcheck-share\.html/.test(h);
     if(!air&&!share)return;
@@ -1756,7 +1762,7 @@ header h1 .ic{width:22px;height:22px;margin-right:6px;vertical-align:-.2em}
   const HINT={"intaudit-reply.html":"本船歷次內部檢查改善單，填寫改善回報","submit-airform.html":"外部檢查結束後填寫檢查結果與缺失","submit-selfcheck-share.html":"依公司分享的缺失做自查並回報","submit-selfcheck.html":"專案自查任務"};
   let loads=0;
   const sec=document.createElement("section");sec.className="page";sec.id="p-emb";
-  sec.innerHTML=`<div class="eb"><h2 class="pt" id="embT"></h2><span style="flex:1"></span><button type="button" class="bk" id="embBack" style="display:none">‹ 返回上一頁</button><a class="nw" style="margin-left:0;display:none" id="embGuide" href="airform-guide.pdf" target="_blank" rel="noopener" title="線上填單操作說明（PDF）">📖 填單操作說明</a><a class="nw" style="margin-left:0" id="embNew" target="_blank" rel="noopener" title="需要時可另開新視窗">↗ 另開新視窗</a></div><iframe id="embF" title="內嵌頁面" allowtransparency="true"></iframe><div class="ld" id="embLd">讀取中…</div>`;
+  sec.innerHTML=`<div class="eb"><button type="button" class="bk" id="embRet" title="回到剛才的頁面">‹ 返回</button><h2 class="pt" id="embT"></h2><span style="flex:1"></span><button type="button" class="bk" id="embBack" style="display:none">‹ 返回上一頁</button><a class="nw" style="margin-left:0;display:none" id="embGuide" href="airform-guide.pdf" target="_blank" rel="noopener" title="線上填單操作說明（PDF）">📖 填單操作說明</a><a class="nw" style="margin-left:0" id="embNew" target="_blank" rel="noopener" title="需要時可另開新視窗">↗ 另開新視窗</a></div><iframe id="embF" title="內嵌頁面" allowtransparency="true"></iframe><div class="ld" id="embLd">讀取中…</div>`;
   main.appendChild(sec);
   RENDER.emb=()=>{};
   /* 選單：內部檢查改善單 */
@@ -1780,7 +1786,7 @@ header h1 .ic{width:22px;height:22px;margin-right:6px;vertical-align:-.2em}
     const u=new URL(url,location.href),fn=u.pathname.split("/").pop(),info=PAGES[fn]||["",""];
     /* 預覽模式（海技從主系統看船上畫面）：一律加 preview=1，該頁所有寫入都擋下 */
     try{if(typeof isPreview==="function"&&isPreview()&&!u.searchParams.has("preview"))u.searchParams.set("preview","1");}catch(e){}
-    const cur=document.querySelector(".page.on");if(cur&&cur.id!=="p-emb")prev=cur.id.replace(/^p-/,"");
+    const cur=document.querySelector(".page.on");if(cur&&cur.id!=="p-emb")prev=cur.id.replace(/^p-/,"");try{retLabel();}catch(e){}
     _go("emb");mark(info[1]);curKey=info[1];
     document.getElementById("embT").innerHTML=`${info[0]} <span class="hint">${HINT[fn]||""}</span>`;
     document.getElementById("embNew").href=u.href;document.getElementById("embGuide").style.display=fn==="submit-airform.html"?"":"none";
@@ -1793,6 +1799,10 @@ header h1 .ic{width:22px;height:22px;margin-right:6px;vertical-align:-.2em}
     if(history.state&&history.state.emb){history.back();return;}
     _go(prev||"home");
   }
+  /* 2026-12-02 內嵌頁左上角固定一顆「‹ 返回○○」：回到打開它的那一頁（線上填單紀錄、首頁…），不用找上方選單 */
+  const RET_LBL={home:"首頁",air:"線上填單紀錄",insp:"檢查紀錄",ia:"內部檢查改善單",pos:"正面評價",camp:"分享缺失自查",ntf:"緊急通報名單",refinfo:"通報單／其他資訊",ref:"通報單／其他資訊",bp:"船隊優良作法"};
+  function retLabel(){const b=document.getElementById("embRet");if(!b)return;const n=RET_LBL[prev];b.textContent="‹ 返回"+(n||"");b.title=n?`回到「${n}」`:"回到剛才的頁面";}
+  document.getElementById("embRet").onclick=()=>{const g=guard();if(g&&g.dirty()){g.ask(()=>back());return;}back();};
   document.getElementById("embBack").onclick=()=>{const g=guard();if(g&&g.dirty()){g.ask(()=>{if(loads>1){loads-=2;try{F().contentWindow.history.back();return;}catch(e){}}back();});return;}if(loads>1){loads-=2;try{F().contentWindow.history.back();return;}catch(e){}}back();};
   addEventListener("popstate",e=>{
     const st=e.state;
@@ -1824,6 +1834,7 @@ header h1 .ic{width:22px;height:22px;margin-right:6px;vertical-align:-.2em}
     if(e.ctrlKey||e.metaKey||e.shiftKey||e.button!==0)return;
     const a=e.target.closest&&e.target.closest("a[href]");const u=internal(a);if(!u)return;
     if(a.closest("#p-emb"))return;
+    if(a.closest("#p-air")&&/submit-followup\.html/.test(a.getAttribute("href")||"")&&window.PSplit)return; /* 線上填單紀錄的 Follow Up → 交給右邊分割畫面 */
     e.preventDefault();e.stopPropagation();open(u);
   },true);
   /* iframe 裡：「回平台」的連結改成回到平台頁籤；其他照常在框內換頁 */
