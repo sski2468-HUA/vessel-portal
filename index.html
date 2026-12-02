@@ -101,6 +101,18 @@ table.tb td.d{white-space:nowrap;font-family:var(--mono);font-size:12.5px}
 .todolist .tgo{font:inherit;font-weight:700;font-size:13px;border-radius:8px;padding:7px 14px;white-space:nowrap;text-decoration:none;background:#fff;color:var(--navy);border:1px solid var(--line)}
 .todolist .trow.has .tgo{background:var(--navy);color:#fff;border-color:var(--navy)}
 @media(max-width:560px){.todolist .trow{grid-template-columns:28px minmax(0,1fr)}.todolist .tgo{grid-column:2;justify-self:start}}
+/* 2026-12-02 待辦精簡：說明收起來（ⓘ 展開），狀態做成醒目的標籤，要處理的加「👉 要做的事」 */
+.todolist .trow{padding:9px 16px}
+.todolist .tt small{display:none}
+.todolist .trow.open .tt small{display:block}
+.todolist .tt .stx{display:inline-block;margin-left:10px;padding:1px 10px;border-radius:999px;font-size:13px;font-weight:800;vertical-align:1px}
+.todolist .trow.has .tt .stx{background:#c0392b;color:#fff!important}
+.todolist .trow:not(.has) .tt .stx{padding:0;margin-left:8px;background:none}
+.todolist .tt .tinf{border:0;background:none;color:#9aa7b1;font-size:13px;cursor:pointer;padding:0 4px;margin-left:4px;vertical-align:1px}
+.todolist .tt .tinf:hover{color:var(--navy)}
+.todolist .tt .tdo{display:block;margin-top:4px;font-size:13.5px;font-weight:700;color:#7a1f16}
+.todolist .trow:not(.has) .tt{font-size:14px;font-weight:700;color:#3d4f5c}
+.todolist .trow:not(.has) .ic{opacity:.6}
 .entry{background:#fff;border:1px solid var(--line);border-radius:12px;padding:16px;display:flex;flex-direction:column;gap:8px;text-decoration:none;color:inherit;transition:border-color .15s,box-shadow .15s}
 .entry:hover{border-color:var(--navy2);box-shadow:0 4px 14px rgba(28,58,94,.08)}
 .entry .t{font-size:16.5px;font-weight:800;color:var(--navy)}
@@ -757,8 +769,12 @@ function renderHome(){
   ];
   const nHas=todo.filter(x=>x.has).length;
   const sub=$("#homeTodoSub");if(sub)sub.innerHTML=nHas?`公司發給本船、需要處理的事項（<b style="color:#c0392b">${nHas} 項待處理</b>，紅色＝要做）`:"公司發給本船、需要處理的事項（目前都已完成 ✓）";
+  /* 2026-12-02 精簡版：一列只放「標題＋狀態」；要處理的多一行「👉 要做的事」；完整說明收在 ⓘ（點一下才展開），不讓說明搶走重點 */
+  const DO={"內部檢查改善單":"逐筆填寫改善措施、完成日期，並上傳改善後照片","分享缺失自查":"逐題回覆本船狀況後送出",
+    "分享缺失自查・需追蹤結案":"改善完成後，回到該自查勾「已完成改善（結案）」再送出","Follow Up 追蹤・補傳證據":"改善有進度時，寫說明並上傳照片／PDF 證據",
+    "其他資訊":"下載或閱讀新的文件","緊急通報名單 Notification List":"重新列印，並抽換 SOPEP／SMPEP 內的名單"};
   $("#homeEntries").innerHTML=todo.map(x=>`<div class="trow${x.has?" has":""}"><div class="ic">${x.ic}</div>
-    <div class="tt">${esc(x.t)}<span class="stx">${esc(x.st)}</span><small>${esc(x.d)}</small></div>
+    <div class="tt">${esc(x.t)}<span class="stx">${esc(x.st)}</span><button type="button" class="tinf" title="${esc(x.d)}" onclick="this.closest('.trow').classList.toggle('open')">ⓘ</button>${x.has&&DO[x.t]?`<span class="tdo">👉 ${esc(DO[x.t])}</span>`:""}<small>${esc(x.d)}</small></div>
     <a class="tgo" href="${x.go?"#"+x.go:esc(x.href)}" ${x.go?`onclick="event.preventDefault();go('${x.go}')"`:`target="_blank" rel="noopener"`}>${x.has?x.b+" →":"查看 →"}</a></div>`).join("");
   // 第一排右側：填報（外部檢查線上填單）
   $("#homeFill").innerHTML=[
