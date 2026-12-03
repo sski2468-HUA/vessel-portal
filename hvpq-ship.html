@@ -37,7 +37,11 @@ table{width:100%;border-collapse:collapse;font-size:13px}th,td{border-bottom:1px
 #side.on{display:flex}#side .sh{display:flex;gap:8px;align-items:center;padding:10px 12px;border-bottom:1px solid var(--line);background:#f5f8fb}#side .sh b{flex:1;color:var(--navy)}#side .sb{overflow:auto;padding:10px 14px;flex:1}
 .empty{padding:26px;text-align:center;color:var(--ink3)}
 #toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:#1d2a33;color:#fff;padding:9px 16px;border-radius:9px;display:none;z-index:99;max-width:90vw}#toast.err{background:var(--bad)}
-@media(max-width:700px){.kp{grid-template-columns:1fr}.mx-wrap{display:none}.mx-cards{display:block!important}#side{width:100%}}
+.nl{width:100%;border-collapse:collapse;font-size:13px}.nl th{background:#f5f8fb;color:var(--ink2);white-space:nowrap;text-align:left;padding:7px 8px;border-bottom:1px solid var(--line)}.nl td{padding:7px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+.nl tr.r td:first-child{box-shadow:inset 4px 0 0 var(--bad)}.nl tr.o td:first-child{box-shadow:inset 4px 0 0 var(--or)}.nl .sn{font-size:12.5px;margin-bottom:4px;line-height:1.55}.nl .cr{color:var(--navy);font-size:12px}.nl .ok{color:#5c3a10;background:#fff8ef;border-radius:4px;padding:1px 4px;font-size:12.5px;line-height:1.6}
+.nl td:nth-child(5){min-width:260px}.nl td:nth-child(6){min-width:200px}
+@media(max-width:700px){.nl thead{display:none}.nl,.nl tbody,.nl tr,.nl td{display:block;width:100%}.nl tr{border-bottom:6px solid var(--bg);padding:6px 10px}.nl td{border:0;padding:3px 0;min-width:0!important}.nl td.qn{display:inline-block;width:auto;margin-right:6px}.nl td[data-l]:not([data-l=""])::before{content:attr(data-l)"：";color:var(--ink2);font-size:12px}
+.kp{grid-template-columns:1fr}.mx-wrap{display:none}.mx-cards{display:block!important}#side{width:100%}}
 </style></head><body>
 <header>📑 HVPQ 填寫參考</header>
 <main>
@@ -173,14 +177,19 @@ function paintNote(){const d=S.docs[SHIP];const byQ={};
   const L=Object.values(byQ).map(x=>Object.assign(x,{st:status(x.k),last:Math.max(0,...x.own.map(h=>Date.parse(String(h.date).replace(/\//g,"-"))||0),...x.sis.map(s=>Date.parse(String(s.d).replace(/\//g,"-"))||0))})).sort((a,b)=>({r:0,o:1,ok:2}[a.st]-{r:0,o:1,ok:2}[b.st])||((b.own.length?1:0)-(a.own.length?1:0))||b.last-a.last); /* 現在有問題的優先，其次本船被開過的，再依最近 */
   /* 船隊最近常開（近 12 個月）也列前幾名 */
   const since=Date.now()-365*86400000;const fleet=Object.entries(S.cited).map(([k,L])=>({k,n:L.filter(x=>(Date.parse(String(x.d).replace(/\//g,"-"))||0)>=since).length})).filter(x=>x.n&&!byQ[x.k]).sort((a,b)=>b.n-a.n).slice(0,5);
-  const stTag=s=>s==="r"?`<span class="tag t-r">目前 HVPQ 仍空白／有問題</span>`:s==="o"?`<span class="tag t-o">目前跟姊妹船不同，請確認</span>`:`<span class="tag t-g">目前跟姊妹船一致</span>`;
+  const stTag=s=>s==="r"?`<span class="tag t-r">仍空白／有問題</span>`:s==="o"?`<span class="tag t-o">跟姊妹船不同</span>`:`<span class="tag t-g">一致</span>`;
+  /* 從缺失內容抓出跟這一題有關的那一句（找到題號，往前往後取到句點／分號／換行） */
+  const snip=(t,k)=>{t=String(t||"");const re=new RegExp(k.replace(/\./g,"\\.")+"(?:\\.\\d+)*");const m=re.exec(t);if(!m)return t.slice(0,140);
+    let a=m.index,b=m.index+m[0].length;while(a>0&&!/[\n。;；]/.test(t[a-1])&&!(t[a-1]==="."&&t[a]===" ")&&m.index-a<140)a--;while(b<t.length&&!/[\n。;；]/.test(t[b])&&!(t[b]==="."&&(t[b+1]===" "||t[b+1]==="\n"))&&b-m.index<200)b++;
+    return t.slice(a,b+1).trim();};
+  const row=x=>{const n=noteOf(x.k);const hit=x.own.map(h=>`<div class="sn">${x.own.length>1?`<b>${esc(h.date)}</b> `:""}${esc(snip(h.detail,x.k))}${(h.correctiveReply||h.corrective)?`<div class="cr">改善：${esc(String(h.correctiveReply||h.corrective).slice(0,160))}</div>`:""}</div>`).join("");
+    return `<tr class="${x.st==="r"?"r":x.st==="o"?"o":""}"><td class="qn" data-l="">${esc(x.k)}</td><td data-l="題目"><b>${esc(qt(x.k))}</b></td><td data-l="現況">${stTag(x.st)}</td>
+      <td data-l="被開過">${x.own.length?`<span class="tag t-k">本船</span>${x.own.map(h=>esc(h.date)).join("、")}`:""}${x.sis.length?`<div class="hint">同型船：${x.sis.map(s=>`${esc(s.s)} ${esc(s.d)}`).join("、")}</div>`:""}</td>
+      <td data-l="當時被開的內容">${hit||'<span class="hint">—</span>'}</td><td data-l="正確填法">${n?`<span class="ok">${esc(n)}</span>`:'<span class="hint">—</span>'}</td></tr>`;};
   $("#body").innerHTML=`<div class="card" style="border-color:#f0d2b0;background:#fff8ef"><b style="color:#8a4b12">📌 本船 HVPQ 交接注意清單</b><div class="hint" style="margin-top:4px"><b>接任船長請留意：</b>以下是本船以前 HVPQ 被檢查官開過的項目、同型船被開過的項目和正確填法。這些題目以前改過，但換人後最容易又填回舊資料，<b>更新 HVPQ 前請逐項再確認一次</b>。</div></div>
-    ${L.length?L.map(x=>{const n=noteOf(x.k);return `<div class="it ${x.st==="r"?"r":x.st==="o"?"o":""}"><div class="h"><span class="qn">${esc(x.k)}</span><b>${esc(qt(x.k))}</b>${stTag(x.st)}</div>
-      ${x.own.length?`<div class="hint" style="margin-top:4px">本船被開過：${x.own.map(h=>`<b>${esc(h.date)}</b> ${esc(h.itype||"")}`).join("、")}</div>`:""}
-      ${x.sis.length?`<div class="hint">同型船被開過：${x.sis.map(s=>`${esc(s.s)} ${esc(s.d)}`).join("、")}</div>`:""}
-      ${n?`<div class="tip"><b>正確填法：</b>${esc(n)}</div>`:""}
-      ${x.own.length?`<details style="margin-top:4px"><summary class="hint">看本船當時被開的內容</summary>${x.own.map(h=>`<div style="font-size:12.5px;white-space:pre-wrap;border-top:1px dashed var(--line);padding-top:4px;margin-top:4px">${esc(String(h.detail||"").slice(0,600))}${(h.correctiveReply||h.corrective)?`<div style="color:var(--navy);margin-top:2px"><b>當時改善措施：</b>${esc(h.correctiveReply||h.corrective)}</div>`:""}</div>`).join("")}</details>`:""}</div>`;}).join(""):`<div class="card empty">本船和同型船目前沒有 HVPQ 被開過的紀錄</div>`}
-    ${fleet.length?`<div class="card"><h3>船隊最近（近 12 個月）也常被開</h3>${fleet.map(f=>{const n=noteOf(f.k);return `<div style="margin:4px 0"><span class="qn">${esc(f.k)}</span> ${esc(qt(f.k))} <span class="hint">（${f.n} 次）</span>${n?`<div class="tip">${esc(n)}</div>`:""}</div>`;}).join("")}</div>`:""}`;}
+    ${L.length?`<div class="card" style="padding:0;overflow:hidden"><div style="overflow-x:auto"><table class="nl"><thead><tr><th>題號</th><th>題目</th><th>現況</th><th>被開過</th><th>當時被開的內容</th><th>正確填法</th></tr></thead><tbody>${L.map(row).join("")}</tbody></table></div></div>
+      <div class="hint">共 ${L.length} 題：紅＝目前 HVPQ 仍空白／有問題、橘＝跟姊妹船不同請確認、綠＝目前跟姊妹船一致（以前改過，換人後請留意不要填回舊資料）。</div>`:`<div class="card empty">本船和同型船目前沒有 HVPQ 被開過的紀錄</div>`}
+    ${fleet.length?`<div class="card" style="margin-top:10px"><h3>船隊最近（近 12 個月）也常被開</h3><table class="nl"><thead><tr><th>題號</th><th>題目</th><th>次數</th><th>正確填法</th></tr></thead><tbody>${fleet.map(f=>{const n=noteOf(f.k);return `<tr><td class="qn">${esc(f.k)}</td><td data-l="題目">${esc(qt(f.k))}</td><td data-l="次數">${f.n}</td><td data-l="正確填法">${n?`<span class="ok">${esc(n)}</span>`:'<span class="hint">—</span>'}</td></tr>`;}).join("")}</tbody></table></div>`:""}`;}
 
 /* ── 表格題：同型船每一列並排 ── */
 const Tbl={cache:{},
