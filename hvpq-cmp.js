@@ -12,6 +12,14 @@ const esc=s=>String(s==null?"":s).replace(/[&<>"']/g,m=>({"&":"&amp;","<":"&lt;"
 const NZ=v=>String(v==null?"":v).toLowerCase().replace(/[^a-z0-9.]/g,"");
 const bq=k=>String(k).split("~")[0];
 const isTbl=v=>/ 列$/.test(String(v||""));
+const MON=["January","February","March","April","May","June","July","August","September","October","November","December"];
+/* PDF 日期「15 July 2010」／2010-07-15／2010/7/15 → 2010-07-15 */
+function toISO(s){s=String(s||"").trim();let m=s.match(/^(\d{4})[-\/.](\d{1,2})[-\/.](\d{1,2})/);if(m)return `${m[1]}-${m[2].padStart(2,"0")}-${m[3].padStart(2,"0")}`;
+  m=s.match(/^(\d{1,2})\s+([A-Za-z]+)\.?\s+(\d{4})/);if(m){const i=MON.findIndex(x=>x.toLowerCase().startsWith(m[2].toLowerCase().slice(0,3)));if(i>=0)return `${m[3]}-${String(i+1).padStart(2,"0")}-${m[1].padStart(2,"0")}`;}return "";}
+function fromISO(s){const m=String(s||"").match(/^(\d{4})-(\d{2})-(\d{2})/);return m?`${m[3]} ${MON[+m[2]-1]} ${m[1]}`:String(s||"");}
+function numOf(s){const m=String(s==null?"":s).replace(/,/g,"").match(/^\s*(-?\d+(?:\.\d+)?)/);return m?Number(m[1]):null;}
+/* 新答案是不是跟標註的一樣（日期、數字照值比，不管寫法） */
+function same(a,b){a=String(a==null?"":a);b=String(b==null?"":b);if(NZ(a)===NZ(b))return true;const da=toISO(a),db=toISO(b);if(da&&db)return da===db;const na=numOf(a),nb=numOf(b);if(na!=null&&nb!=null&&/^[\s\d.,-]+[A-Za-z%°\s]*$/.test(a)&&/^[\s\d.,-]+[A-Za-z%°\s]*$/.test(b))return na===nb;return false;}
 const STY=`
 .cmp-bar{display:flex;gap:8px 10px;align-items:center;flex-wrap:wrap;margin-bottom:8px}
 .cmp-bar h2{margin:0;font-size:15.5px;color:var(--navy)}
@@ -78,6 +86,11 @@ table.cmp-t{border-collapse:separate;border-spacing:0;width:100%;font-size:12.5p
 #cmpEd .row{display:flex;gap:6px}#cmpEd .row select{width:110px}
 #cmpEd .btns{display:flex;gap:6px;flex-wrap:wrap;margin-top:4px}
 #cmpEd .tipx{background:#eaf2fa;border-left:4px solid #2f6690;border-radius:6px;padding:5px 9px;font-size:12.5px}
+#cmpEd .cmp-yn{display:inline-flex;border:1px solid #c9d5e0;border-radius:8px;overflow:hidden;align-self:flex-start}#cmpEd .cmp-yn button{border:0;background:#fff;padding:6px 22px;font:inherit;font-weight:800;cursor:pointer}#cmpEd .cmp-yn button+button{border-left:1px solid #c9d5e0}#cmpEd .cmp-yn button.on{background:var(--navy);color:#fff}
+#cmpEd .cmp-ms{display:flex;flex-wrap:wrap;gap:4px 12px}#cmpEd .cmp-ms label{display:flex;gap:4px;align-items:center}#cmpEd .cmp-ms input{width:auto}
+#cmpEd .unit{align-self:center;color:var(--ink2);white-space:nowrap}
+#cmpEd details.cmp-lnk{border:1px solid var(--line);border-radius:8px;padding:5px 9px;font-size:12.5px;background:#fbfcfd}#cmpEd details.cmp-lnk summary{cursor:pointer;font-weight:700;color:var(--navy)}#cmpEd details.cmp-lnk>div{margin-top:4px;line-height:1.6}
+#cmpEd .hit{border-top:1px dashed var(--line);padding:4px 0;line-height:1.55}#cmpEd .hit:first-of-type{border-top:0}#cmpEd .hit mark{background:#fff3b0}
 .cmp-sum{width:100%;border-collapse:collapse;font-size:12.5px}.cmp-sum th,.cmp-sum td{border-bottom:1px solid var(--line);padding:5px 6px;text-align:left;vertical-align:top}
 .cmp-sum th{background:#f5f8fb;white-space:nowrap}.cmp-sum tr.go{cursor:pointer}.cmp-sum tr.go:hover td{background:#f7fafc}
 .cmp-sum td.o{color:#a0474b}.cmp-sum td.n{color:#1f6b3d;font-weight:700}
@@ -141,7 +154,7 @@ const Cmp={o:null,gid:"",cur:"",mode:"all",rows:[],chs:[],
     const top=(this.o.top||50)+4;const r=this.el.querySelector("#cmpMain").getBoundingClientRect();if(r.top<0||r.top>window.innerHeight*0.6)window.scrollBy(0,r.top-top);},
   pass(r){return this.mode==="all"||(this.mode==="diff"&&(r.diff||this.hasMk(r)))||(this.mode==="mk"&&this.hasMk(r));},
   cell(r,j,ri,ships){const o=this.o,s=ships[j],v=r.vals[j],m=this.mk(s,r.k),can=o.canMark(s);let inner;
-    if(m){const done=m.to&&NZ(v)===NZ(m.to);inner=`<div class="cmp-old"><del>${esc(m.from||"（空白）")}</del></div><div class="cmp-new">→ ${esc(m.to)}</div>${m.why?`<div class="cmp-why">${esc(m.why)}</div>`:""}<div class="cmp-by">${m.src==="co"?`<b class="co">公司建議</b>`:"船上標註"} ${esc(m.by||"")}${done?` <b class="ok">✓ 已改好</b>`:""}</div>`;}
+    if(m){const done=m.to&&!isTbl(v)&&same(v,m.to);inner=`<div class="cmp-old"><del>${esc(m.from||"（空白）")}</del></div><div class="cmp-new">→ ${esc(m.to)}</div>${m.why?`<div class="cmp-why">${esc(m.why)}</div>`:""}<div class="cmp-by">${m.src==="co"?`<b class="co">公司建議</b>`:"船上標註"} ${esc(m.by||"")}${done?` <b class="ok">✓ 已改好</b>`:""}</div>`;}
     else inner=r.hd?"":v?(isTbl(v)&&o.onTable?`<a class="tl" data-k="${esc(r.k)}" data-s="${s}">${esc(v)} ▸</a>`:esc(v)):(r.cats[j]==="e"?"（空白）":"");
     return `<td class="v ${m?"mk":r.cats[j]} ${s===o.me?"me":""} ${can&&!r.hd?"can":""}" data-r="${ri}" data-j="${j}" title="${can&&!r.hd?"點一下標註要改成什麼":""}">${inner}</td>`;},
   paintMain(){const o=this.o,ships=this.ships(),main=this.el.querySelector("#cmpMain");
@@ -169,28 +182,64 @@ const Cmp={o:null,gid:"",cur:"",mode:"all",rows:[],chs:[],
       ${note?`<div class="tipx"><b>公司說明：</b>${esc(note)}</div>`:""}
       <div class="lab">目前 HVPQ 填的</div><div class="cur">${v?esc(v):'<span style="color:var(--bad)">（空白）</span>'}</div>
       ${chips?`<div class="lab">同型船怎麼填（點一下帶入）</div><div class="chips">${chips}</div>`:""}
-      <div class="lab">改成${isTbl(v)?"（表格題：請寫要補／改哪幾列）":""}</div><textarea id="cmpTo">${esc(m?m.to:(isTbl(v)?"":v))}</textarea>
+      ${this.inputHtml(r.k,v,m)}
+      ${this.linkHtml(r.k,s)}
       <div class="lab">原因／說明（選填）</div><input id="cmpWhy" value="${esc(m&&m.src===o.src?m.why||"":"")}" placeholder="例：依現有設備、證書更新">
       ${o.whoHtml?o.whoHtml():""}
       <div class="btns"><button class="btn p" data-a="save">💾 儲存標註</button>${m?`<button class="btn" data-a="del">🗑 取消標註</button>`:""}<button class="btn" data-a="x">關閉</button></div>
       <div class="hint">標註只是記下「要改成什麼」，HVPQ 本身還是要在 OCIMF 編輯器修改後回傳公司。</div></div>`;
     ed.classList.add("on");
-    ed.querySelectorAll(".chips button").forEach(b=>b.onclick=()=>{const x=this._opts[+b.dataset.i];const t=ed.querySelector("#cmpTo");t.value=isTbl(x.v)?`參考 ${x.s.join("、")} 的寫法（${x.v}）`:x.v;t.focus();});
+    ed.querySelectorAll(".chips button").forEach(b=>b.onclick=()=>{const x=this._opts[+b.dataset.i];this.fill(isTbl(x.v)?`參考 ${x.s.join("、")} 的寫法（${x.v}）`:x.v);});
     ed.querySelectorAll("[data-a]").forEach(b=>b.onclick=()=>this.act(b.dataset.a));
-    setTimeout(()=>{const t=ed.querySelector("#cmpTo");if(t){t.focus();t.select();}},30);},
+    ed.querySelectorAll(".cmp-yn button").forEach(b=>b.onclick=()=>{ed.querySelectorAll(".cmp-yn button").forEach(x=>x.classList.toggle("on",x===b));});
+    setTimeout(()=>{const t=ed.querySelector("#cmpTo");if(t){t.focus();if(t.select)t.select();}},30);},
+  /* ── 依 HVPQ 題庫的欄位型態輸入（下拉、Yes/No、多選、日期、數字），標註的內容才能直接套用到 .ocimf ── */
+  fi(k){const F=window.HVPQ_FIELDS;if(!F)return null;const f=F.f[bq(k)];if(!f)return null;return {type:f[0],opts:f[1]>=0?F.lk[f[1]]:null,unit:f[2],label:f[3]};},
+  inputHtml(k,v,m){const f=this.fi(k)||{type:isTbl(v)?"gridentry":"text"};const init=m?m.to:v;this._f=f;
+    const lab=t=>`<div class="lab">改成${t?`<span style="font-weight:400">　${t}</span>`:""}</div>`;
+    switch(f.type){
+      case "yesno":{const x=String(init||"").toLowerCase();return lab("Yes／No 題")+`<div class="cmp-yn">${["Yes","No"].map(o=>`<button type="button" class="${x===o.toLowerCase()?"on":""}" data-v="${o}">${o}</button>`).join("")}</div>`;}
+      case "lookup":{const L=f.opts||[];const cur=L.find(o=>NZ(o)===NZ(init));return lab("下拉選單（OCIMF 編輯器的選項）")+`<select id="cmpTo"><option value=""></option>${L.map(o=>`<option ${cur===o?"selected":""}>${esc(o)}</option>`).join("")}</select>${init&&!cur?`<div class="hint">目前「${esc(init)}」不在選項裡，請選一個</div>`:""}`;}
+      case "multiselect":{const sel=String(init||"").split(/\s*,\s*/).map(NZ);return lab("可複選")+`<div class="cmp-ms" id="cmpTo">${(f.opts||[]).map(o=>`<label><input type="checkbox" value="${esc(o)}" ${sel.includes(NZ(o))?"checked":""}> ${esc(o)}</label>`).join("")}</div>`;}
+      case "date":return lab("日期")+`<input type="date" id="cmpTo" value="${esc(toISO(init))}">`;
+      case "decimal":case "integer":{const n=numOf(init);return lab(f.type==="integer"?"整數":"數字")+`<div class="row"><input type="text" inputmode="decimal" id="cmpTo" value="${n==null?"":esc(String(n))}" style="flex:1">${f.unit?`<span class="unit">${esc(f.unit)}</span>`:""}</div>`;}
+      case "gridentry":case "multientry":return lab("表格題：請寫要補／改哪幾列")+`<textarea id="cmpTo">${esc(m?m.to:"")}</textarea>`;
+      default:return lab(f.type==="memo"?"文字（可多行）":"文字")+`<textarea id="cmpTo">${esc(init||"")}</textarea>`;}},
+  fill(txt){const ed=document.getElementById("cmpEd"),f=this._f||{type:"text"},t=ed.querySelector("#cmpTo");
+    if(f.type==="yesno"){ed.querySelectorAll(".cmp-yn button").forEach(b=>b.classList.toggle("on",NZ(b.dataset.v)===NZ(txt)));return;}
+    if(f.type==="lookup"){const o=(f.opts||[]).find(x=>NZ(x)===NZ(txt));if(o)t.value=o;else toast("⚠ 這個寫法不在下拉選項裡",true);return;}
+    if(f.type==="multiselect"){const sel=String(txt).split(/\s*,\s*/).map(NZ);t.querySelectorAll("input").forEach(c=>c.checked=sel.includes(NZ(c.value)));return;}
+    if(f.type==="date"){t.value=toISO(txt);return;}
+    if(f.type==="decimal"||f.type==="integer"){const n=numOf(txt);t.value=n==null?"":String(n);return;}
+    t.value=txt;t.focus();},
+  /* 讀出輸入：to＝顯示用（跟 PDF 同樣寫法）、v＝寫進 .ocimf 的值 */
+  readInput(){const ed=document.getElementById("cmpEd"),f=this._f||{type:"text"},t=ed.querySelector("#cmpTo");
+    switch(f.type){
+      case "yesno":{const b=ed.querySelector(".cmp-yn button.on");if(!b)return {err:"請選 Yes 或 No"};return {to:b.dataset.v,v:b.dataset.v.toLowerCase()};}
+      case "lookup":if(!t.value)return {err:"請選一個選項"};return {to:t.value,v:t.value};
+      case "multiselect":{const L=[...t.querySelectorAll("input:checked")].map(c=>c.value);if(!L.length)return {err:"請至少勾一個"};return {to:L.join(", "),v:L.join(", ")};}
+      case "date":{if(!t.value)return {err:"請選日期"};return {to:fromISO(t.value),v:t.value};}
+      case "decimal":case "integer":{const s=t.value.trim().replace(/,/g,"");if(!/^-?\d+(\.\d+)?$/.test(s))return {err:"請填數字"};const n=Number(s);if(f.type==="integer"&&!Number.isInteger(n))return {err:"這題要填整數"};const v=f.type==="decimal"?n.toFixed(2):String(n);return {to:v+(f.unit?" "+f.unit:""),v};}
+      case "gridentry":case "multientry":{const s=t.value.trim();if(!s)return {err:"請寫要怎麼改"};return {to:s,v:null};}
+      default:{const s=t.value.trim();if(!s)return {err:"請寫要改成什麼"};return {to:s,v:s};}}},
+  /* 相關資料：以前被開過的缺失（主程式提供）＋ SIRE 2.0 第 2.8.1 題／程序書 */
+  linkHtml(k,s){const o=this.o;const h=o.hits?o.hits(k,s):"";const ch=bq(k).split(".")[0];const chn=SECN.chn[ch]||"";
+    const key=/General Information|Certificates|Crew|Navigation|Structural|Propulsion/i.test(chn);
+    return `${h?`<details class="cmp-lnk" open><summary>📋 以前被開過的缺失</summary>${h}</details>`:""}
+      <details class="cmp-lnk"><summary>📘 SIRE 2.0 第 2.8.1 題／程序書</summary><div>檢查官會核對 HVPQ 是否正確反映船舶結構、設備、管理及證書，填錯會被開 <b>SIRE 2.8.1</b>（HVPQ accurately completed）。相關程序書：<b>SAR-006</b>。${key?`<div style="margin-top:3px">⚠ 本題在第 ${ch} 章（${esc(chn)}），是檢查官登輪前會<b>特別核對</b>的章節。</div>`:""}</div></details>`;},
   close(){const ed=document.getElementById("cmpEd");if(ed)ed.classList.remove("on");},
   async act(a){if(a==="x")return this.close();const o=this.o,E=this._e,ed=document.getElementById("cmpEd");if(!E)return;
     let rec=null;
-    if(a==="save"){const to=ed.querySelector("#cmpTo").value.trim(),why=ed.querySelector("#cmpWhy").value.trim();
-      if(!to){toast("⚠ 請寫要改成什麼",true);return;}
-      if(!E.m&&NZ(to)===NZ(E.v)){toast("⚠ 跟目前填的一樣，不用標註",true);return;}
+    if(a==="save"){const R=this.readInput(),why=ed.querySelector("#cmpWhy").value.trim();
+      if(R.err){toast("⚠ "+R.err,true);return;}
+      if(!E.m&&same(R.to,E.v)){toast("⚠ 跟目前填的一樣，不用標註",true);return;}
       const by=o.by();if(!by)return;
-      rec={to,from:E.m?E.m.from:E.v,why,src:o.src,by,at:Date.now()};}
+      rec={to:R.to,from:E.m?E.m.from:E.v,why,src:o.src,by,at:Date.now(),ft:(this._f||{}).type||"text"};if(R.v!=null)rec.v=R.v;}
     else if(a==="del"){if(!o.by())return;}
     try{await o.save(E.s,E.r.k,rec);(o.chg[E.s]=o.chg[E.s]||{});if(rec)o.chg[E.s][E.r.k]=rec;else delete o.chg[E.s][E.r.k];
       this.close();toast(rec?"✓ 已標註":"已取消標註");this.paint();}catch(e){toast("⚠ 沒有存成功："+e.message,true);}},
   /* ── 修改清單（彙總）── */
-  list(){const L=[];this.ships().forEach(s=>Object.entries(this.o.chg[s]||{}).forEach(([k,m])=>{const r=this.rows.find(x=>x.k===k);const cur=this.val(s,k);L.push({s,k,q:r?r.q:"",m,cur,done:m.to&&NZ(cur)===NZ(m.to)});}));
+  list(){const L=[];this.ships().forEach(s=>Object.entries(this.o.chg[s]||{}).forEach(([k,m])=>{const r=this.rows.find(x=>x.k===k);const cur=this.val(s,k);L.push({s,k,q:r?r.q:"",m,cur,done:m.to&&!isTbl(cur)&&same(cur,m.to)});}));
     return L.sort((a,b)=>a.s.localeCompare(b.s)||kcmp(a.k,b.k));},
   summary(){const o=this.o,L=this.list();const g=this.G();
     const rows=L.map((x,i)=>`<tr class="go" data-i="${i}"><td>${x.s}</td><td class="qn" style="white-space:nowrap">${esc(bq(x.k))}</td><td>${esc(x.q)}</td><td class="o">${esc(x.m.from||"（空白）")}</td><td class="n">${esc(x.m.to)}</td><td>${esc(x.m.why||"")}</td><td style="white-space:nowrap">${x.m.src==="co"?"公司建議":"船上"}<div class="hint">${esc(x.m.by||"")}</div></td><td>${x.done?'<b style="color:var(--ok)">✓ 已改好</b>':'<span style="color:#b5610f">待修改</span>'}</td></tr>`).join("");

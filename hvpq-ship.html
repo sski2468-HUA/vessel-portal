@@ -53,6 +53,7 @@ table{width:100%;border-collapse:collapse;font-size:13px}th,td{border-bottom:1px
 <input type="file" id="upIn" accept=".ocimf,.pdf,application/pdf" style="display:none">
 <div id="toast"></div>
 <script src="photo-cloud.js"></script>
+<script src="hvpq6-fields.js?v=20261203"></script>
 <script src="hvpq-cmp.js?v=20261203"></script>
 <script>
 /* ════════ 船上平台：HVPQ 填寫參考（2026-12-03）════════
@@ -169,6 +170,12 @@ function paintMx(){$("#body").innerHTML=`<div class="card" style="padding:10px 1
     whoHtml:()=>{const w=who();return `<div class="lab">標註人</div><div class="row"><select id="cmpWR">${["Master","C/O","C/E","1/E","2/O","2/E","其他"].map(r=>`<option ${w.rank===r?"selected":""}>${r}</option>`).join("")}</select><input id="cmpWN" placeholder="姓名" value="${esc(w.name||"")}"></div>`;},
     by:()=>{const rk=($("#cmpWR")||{}).value||who().rank||"",nm=(($("#cmpWN")||{}).value||who().name||"").trim();if(!nm){toast("⚠ 請填標註人姓名",true);const x=$("#cmpWN");if(x)x.focus();return null;}try{localStorage.setItem(WHO_KEY,JSON.stringify({rank:rk,name:nm}));}catch(e){}return (rk+" "+nm).trim();},
     save:async(s,k,rec)=>{if(PV)throw new Error("預覽模式不會寫入");const cur=await getKey("hvpq_chg_"+SHIP)||{};if(rec)cur[k]=rec;else delete cur[k];await setKey("hvpq_chg_"+SHIP,cur,(who().rank||"")+" "+(who().name||""));S.chg[SHIP]=cur;Cmp.o.chg=S.chg;setTimeout(chgBadge,0);},
+    /* 標註視窗：本船以前被開過的缺失原文＋同型船被開過（只有船名、日期） */
+    hits:k=>{const c=citedOf(k);if(!c)return "";const re=new RegExp("("+c.replace(/\./g,"\\.")+"(?:\\.\\d+)*)","g");
+      const own=S.own.filter(h=>{re.lastIndex=0;return re.test(h.detail||"");});const sis=(S.cited[c]||[]).filter(x=>x.s!==SHIP&&S.G.ships.includes(x.s));
+      return own.map(h=>`<div class="hit"><b>本船</b> ${esc(h.date)}：${esc(String(h.detail||"").slice(0,260)).replace(re,"<mark>$1</mark>")}${(h.correctiveReply||h.corrective)?`<div class="hint">改善：${esc(String(h.correctiveReply||h.corrective).slice(0,140))}</div>`:""}</div>`).join("")
+        +(sis.length?`<div class="hit">同型船也被開過：${sis.map(x=>`${esc(x.s)} ${esc(x.d)}`).join("、")}</div>`:"")
+        +(!own.length&&!sis.length?`<div class="hit">船隊其他船被開過 ${(S.cited[c]||[]).length} 次</div>`:"");},
     onTable:k=>Tbl.show(k),side:(t,h)=>Side.open(t,h),
     sumExtra:()=>PV?"":`<button class="btn" onclick="Up.pick()">📤 改好後回傳更新的 HVPQ</button>`});}
 /* ── 交接注意清單（給接任船長／大副／輪機長）── */
