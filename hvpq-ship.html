@@ -54,7 +54,11 @@ html.pgfull #cmpRoot .cmp-toc{position:static;max-height:none!important;height:1
 html.pgfull #cmpRoot .cmp-main{display:flex;flex-direction:column;min-height:0;height:100%}
 html.pgfull #cmpRoot .cmp-tw{flex:1;min-height:0;max-height:none!important}
 @media(max-width:860px){html.pgfull main{padding:4px}html.pgfull #cmpRoot .cmp-lay{grid-template-rows:minmax(0,1fr)}html.pgfull #cmpRoot .cmp-lg{display:none}}
-</style></head><body>
+/* 2026-12-03 右側視窗捲動時表格格線殘影（文字有動、格線沒動）：捲動區獨立繪製層＋表格不用 collapse 框線 */
+#side .sb,#sideB{transform:translateZ(0);will-change:scroll-position;contain:paint;-webkit-overflow-scrolling:touch}
+#side .rt{border-collapse:separate!important;border-spacing:0;border-top:1px solid var(--line);border-left:1px solid var(--line)}
+#side .rt th,#side .rt td{border:0!important;border-right:1px solid var(--line)!important;border-bottom:1px solid var(--line)!important}
+#side details>summary{cursor:pointer;padding:3px 0}</style></head><body>
 <header>📑 HVPQ 填寫參考</header>
 <main>
   <div id="pv" style="display:none;background:#efe7f8;border:1px solid #7b4fa8;color:#3d2160;border-radius:8px;padding:8px 12px;margin-bottom:8px">👁 預覽模式：這是船上看到的畫面，不會寫入任何資料。</div>
