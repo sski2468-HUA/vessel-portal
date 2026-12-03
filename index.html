@@ -657,7 +657,7 @@ async function loadAll(code){
     // 外部檢查線上填單：本船送出過的（唯讀）
     // 只讀基本資料（日期／檢查來源／缺失數），不讀缺失內容
     api(`air_submissions?select=id,status,created_at,imported_at,basic:payload->basic,revOf:payload->revOf,revReason:payload->revReason&submitted_ship=eq.${encodeURIComponent(code)}&order=id.desc&limit=500`)
-      .then(a=>D.air=(a||[]).map(r=>{const b=r.basic||{};return {id:r.id,status:r.status,created_at:r.created_at,imported_at:r.imported_at,revOf:r.revOf||null,revReason:r.revReason||"",basic:{date:b.date||"",itype:b.itype||"",ndef:b.ndef,flagType:b.flagType||""}};}).filter(r=>shipVisible(r.basic))).catch(()=>{D.air=[];}),
+      .then(a=>D.air=(a||[]).map(r=>{const b=r.basic||{};return {id:r.id,status:r.status,created_at:r.created_at,imported_at:r.imported_at,revOf:r.revOf||null,revReason:r.revReason||"",basic:{date:b.date||"",itype:b.itype||"",ndef:b.ndef,flagType:b.flagType||""}};}).filter(r=>shipVisible(r.basic))).catch(()=>{D.air=[];}).then(()=>airCoNdef(code)),
     loadCampaigns(code).catch(()=>{}),
     loadIA(code).catch(()=>{}),
     // 跑馬燈公告（主系統 Owner 在資料管理新增；唯讀）
@@ -670,6 +670,17 @@ async function loadAll(code){
     getKey("fu_open").then(p=>{D.fu=((p&&p.ships&&p.ships[code])||[]);}).catch(()=>{D.fu=[];})
   ];
   await Promise.all(tasks.map(p=>p.catch(e=>console.warn(e))));
+}
+/* 2026-12-03 線上填單清單的缺失數：海技已收錄的，直接用公司整理後的數字（合併過的不算），不用先點「查看」。
+   只讀本船自己的 sync_air；讀不到就維持船上送出時的數字。 */
+async function airCoNdef(code){
+  const imp=(D.air||[]).filter(r=>r.status==="imported");if(!imp.length)return;
+  const ids=new Set();imp.forEach(r=>{let q=r,k=0;while(q&&k++<6){ids.add(String(q.id));q=q.revOf?(D.air||[]).find(x=>String(x.id)===String(q.revOf)):null;}});
+  let rows=[];
+  try{rows=await api(`sync_air?select=qid:payload->>importedFromQueueId,ds:payload->defects&payload->>ship=eq.${encodeURIComponent(code)}&payload->>importedFromQueueId=in.(${[...ids].map(encodeURIComponent).join(",")})&limit=500`)||[];}catch(e){return;}
+  const by={};rows.forEach(x=>{if(x&&x.qid!=null&&Array.isArray(x.ds))by[String(x.qid)]=x.ds.filter(d=>d&&d.mergedInto==null).length;});
+  imp.forEach(r=>{let q=r,k=0,n=null;while(q&&k++<6&&n==null){n=by[String(q.id)];if(n==null)q=q.revOf?(D.air||[]).find(x=>String(x.id)===String(q.revOf)):null;}
+    if(n!=null&&r.basic)r.basic.ndef=n;});
 }
 /* 分享缺失自查：進行中的活動，扣掉「本船就是缺失來源船」與不在指定範圍內的 */
 async function loadCampaigns(code){
