@@ -81,7 +81,7 @@ async function buildDocBody(r,ctx,replyOf,opts){
   b+=wPara(wRun("檢查缺失具體項目記錄表 Audit N/C / Deficiency Items Details Records",{sz:28}),{jc:"center",after:ver?20:120});
   if(ver)b+=wPara(wRun(shipVer?"給船上版 For Vessel（FLOW 缺失）":"呈主管版 For Management（全部缺失，含內控／系統內結案）",{sz:18,color:"666666"}),{jc:"center",after:120});
   const specialKeysInR=(r.types||[]).filter(k=>typeof k==="string"&&(k===SPECIAL_TYPE_K||k.startsWith(SPECIAL_PREFIX)));
-  const typeChecks=TYPE_DEFS.filter(t=>t.k!==SPECIAL_TYPE_K).map(t=>`${(r.types||[]).includes(t.k)?"☑":"☐"} ${t.label} ${t.en}`).join("　　")
+  const typeChecks=TYPE_DEFS.filter(t=>t.k!==SPECIAL_TYPE_K).map(t=>`${(r.types||[]).includes(t.k)?"☑":"☐"} ${t.label} ${t.en}${t.k==="onboard visit"&&r.remote&&(r.types||[]).includes(t.k)?"（遠端 Remote）":""}`).join("　　")
     +`　　${specialKeysInR.length?"☑":"☐"} 專項檢查 Special Inspection`
     +(specialKeysInR.length?`（${specialKeysInR.map(k=>k===SPECIAL_TYPE_K?"":k.slice(SPECIAL_PREFIX.length)).filter(Boolean).join("、")}）`:"");
   b+=wTbl([2400,4939,2400,4939],[
