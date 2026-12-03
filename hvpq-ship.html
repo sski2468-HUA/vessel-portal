@@ -55,7 +55,7 @@ table{width:100%;border-collapse:collapse;font-size:13px}th,td{border-bottom:1px
 <script src="photo-cloud.js"></script>
 <script>
 /* ════════ 船上平台：HVPQ 填寫參考（2026-12-03）════════
-   資料來源（主系統 HVPQ 分析網上傳／整理）：app_db hvpq_index、hvpq_doc_<船>、hvpq_rows_<船>、hvpq_notes、hvpq_ignore、hvpq_cited
+   資料來源（主系統 HVPQ 分析上傳／整理）：app_db hvpq_index、hvpq_doc_<船>、hvpq_rows_<船>、hvpq_notes、hvpq_ignore、hvpq_cited
    船上可以看：本船＋同型船的 HVPQ 答案、本船以前被開過的 HVPQ 缺失、同型船被開過的題號＋公司說明
    船上不會看到：別艘船的缺失原文、公司內部確認狀態與備註
    船上回覆：app_db hvpq_reply_<本船>（每題 已更新／本船確實不同＋說明；回傳更新後的檔案 _files） */
@@ -80,7 +80,7 @@ function fmtT(t){try{return new Date(t).toLocaleString("zh-TW",{hour12:false,mon
 const S={G:null,docs:{},notes:{},ignore:{},cited:{},citedShips:{},reply:{},own:[],tab:"todo",items:[],mine:{r:[],o:[]}};
 function citedOf(k){const a=baseQ(k).split(".");for(let n=a.length;n>=3;n--){const p=a.slice(0,n).join(".");if(S.cited[p])return p;}return "";}
 function valOf(d,k){const b=d&&d.map[k];if(!b)return "";return b.n>0?b.n+" 列":(b.a||"");}
-/* 判斷規則跟主系統 HVPQ 分析網相同 */
+/* 判斷規則跟主系統 HVPQ 分析相同 */
 function classify(vals,c,must,q){const n=vals.length;if(/^if\b/i.test(q||""))return vals.map(()=>"");const filled=vals.filter(Boolean);if(must)return vals.map(v=>v?"":"r");
   const cnt={};filled.forEach(v=>cnt[NZ(v)]=(cnt[NZ(v)]||0)+1);const E=Object.entries(cnt).sort((a,b)=>b[1]-a[1]);if(!E.length)return vals.map(()=>"");const [tn,tc]=E[0];const top=filled.find(v=>NZ(v)===tn);
   return vals.map(v=>{if(!v)return (filled.length>=Math.ceil(n/2)&&(c||filled.length>=n-1))?"r":"";if(NZ(v)===tn||tc<2)return "";

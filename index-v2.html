@@ -668,7 +668,7 @@ async function loadAll(code){
     loadRef(code).then(()=>refBadge()).catch(()=>{}),
     // 2026-12-01 Follow Up 追蹤（主系統海技維護 app_db fu_open）：本船追蹤中的項目數，首頁待辦／跑馬燈提示補傳證據
     getKey("fu_open").then(p=>{D.fu=((p&&p.ships&&p.ships[code])||[]);}).catch(()=>{D.fu=[];}),
-    /* 2026-12-03 HVPQ：本船必改／需確認題號（主系統 HVPQ 分析網整理）＋本船已回覆的題目 */
+    /* 2026-12-03 HVPQ：本船必改／需確認題號（主系統 HVPQ 分析整理）＋本船已回覆的題目 */
     Promise.all([getKey("hvpq_ship_sum"),getKey("hvpq_reply_"+code),getKey("hvpq_index")]).then(([s,r,ix])=>{const m=s&&s.ships&&s.ships[code];const off=ix&&ix.ships&&ix.ships[code]&&ix.ships[code].shipOff;D.hvpq=m&&!off?{r:(m.r||[]).filter(k=>!(r&&r[k])).length,o:(m.o||[]).filter(k=>!(r&&r[k])).length}:null;}).catch(()=>{D.hvpq=null;})
   ];
   await Promise.all(tasks.map(p=>p.catch(e=>console.warn(e))));
