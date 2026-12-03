@@ -42,6 +42,18 @@ table{width:100%;border-collapse:collapse;font-size:13px}th,td{border-bottom:1px
 .nl td:nth-child(5){min-width:260px}.nl td:nth-child(6){min-width:200px}
 @media(max-width:700px){.nl thead{display:none}.nl,.nl tbody,.nl tr,.nl td{display:block;width:100%}.nl tr{border-bottom:6px solid var(--bg);padding:6px 10px}.nl td{border:0;padding:3px 0;min-width:0!important}.nl td.qn{display:inline-block;width:auto;margin-right:6px}.nl td[data-l]:not([data-l=""])::before{content:attr(data-l)"：";color:var(--ink2);font-size:12px}
 .kp{grid-template-columns:1fr}.mx-wrap{display:none}.mx-cards{display:block!important}#side{width:100%}}
+/* 全螢幕（2026-12-03）：同型船逐章比對放大蓋滿整個船上平台畫面；按「↩ 返回平台」或 Esc 回來 */
+html.pgfull,html.pgfull body{height:100%;overflow:hidden}
+html.pgfull header,html.pgfull #st{display:none!important}
+html.pgfull main{max-width:none;height:100%;padding:8px 10px;display:flex;flex-direction:column}
+html.pgfull #body{flex:1;min-height:0}
+html.pgfull #body>.card{height:100%;margin:0;display:flex;flex-direction:column}
+html.pgfull #cmpRoot{flex:1;min-height:0;display:flex;flex-direction:column}
+html.pgfull #cmpRoot .cmp-lay{flex:1;min-height:0;align-items:stretch}
+html.pgfull #cmpRoot .cmp-toc{position:static;max-height:none!important;height:100%}
+html.pgfull #cmpRoot .cmp-main{display:flex;flex-direction:column;min-height:0;height:100%}
+html.pgfull #cmpRoot .cmp-tw{flex:1;min-height:0;max-height:none!important}
+@media(max-width:860px){html.pgfull main{padding:4px}html.pgfull #cmpRoot .cmp-lay{grid-template-rows:minmax(0,1fr)}html.pgfull #cmpRoot .cmp-lg{display:none}}
 </style></head><body>
 <header>📑 HVPQ 填寫參考</header>
 <main>
@@ -114,7 +126,7 @@ function chgBadge(){const L=chgList(),n=L.filter(x=>!x.done).length,b=$("#nChg")
 const rank=a=>a.slice().sort((x,y)=>((y.ck?1:0)-(x.ck?1:0))||x.k.localeCompare(y.k,undefined,{numeric:true}));
 function noteOf(k){const c=citedOf(k);const n=S.notes[c]||S.notes[baseQ(k)];return n&&n.text?n.text:"";}
 function citedTag(k){const c=citedOf(k);if(!c)return "";const L=S.cited[c]||[];const ownHit=L.some(x=>x.s===SHIP);const sis=L.filter(x=>x.s!==SHIP&&S.G.ships.includes(x.s));return ownHit?`<span class="tag t-k">本船被開過</span>`:sis.length?`<span class="tag t-k">同型船被開過</span>`:`<span class="tag t-b">船隊常開</span>`;}
-function paint(){document.querySelectorAll("#st button").forEach(b=>b.classList.toggle("on",b.dataset.t===S.tab));({todo:paintTodo,mx:paintMx,note:paintNote})[S.tab]();}
+function paint(){if(S.tab!=="mx"&&typeof Full!=="undefined")Full.exit();document.querySelectorAll("#st button").forEach(b=>b.classList.toggle("on",b.dataset.t===S.tab));({todo:paintTodo,mx:paintMx,note:paintNote})[S.tab]();}
 document.querySelectorAll("#st button").forEach(b=>b.onclick=()=>{S.tab=b.dataset.t;paint();window.scrollTo(0,0);});
 
 /* ── 本船待確認 ── */
@@ -177,7 +189,27 @@ function paintMx(){$("#body").innerHTML=`<div class="card" style="padding:10px 1
         +(sis.length?`<div class="hit">同型船也被開過：${sis.map(x=>`${esc(x.s)} ${esc(x.d)}`).join("、")}</div>`:"")
         +(!own.length&&!sis.length?`<div class="hit">船隊其他船被開過 ${(S.cited[c]||[]).length} 次</div>`:"");},
     onTable:k=>Tbl.show(k),side:(t,h)=>Side.open(t,h),
-    sumExtra:()=>PV?"":`<button class="btn" onclick="Up.pick()">📤 改好後回傳更新的 HVPQ</button>`});}
+    sumExtra:()=>PV?"":`<button class="btn" onclick="Up.pick()">📤 改好後回傳更新的 HVPQ</button>`});
+  const sb=document.querySelector('#cmpRoot [data-x="sum"]');if(sb){const b=document.createElement("button");b.id="mxFullBtn";b.className="btn";b.title="比對表放大蓋滿整個平台畫面";b.onclick=()=>Full.toggle();sb.parentNode.insertBefore(b,sb);Full.btn();}}
+/* 全螢幕：在船上平台框框（iframe）裡時，把框框本身放大蓋滿平台畫面。
+   平台在手機上每 0.7 秒會依內容重設框框高度 → 用 MutationObserver 看到被改就蓋回來 */
+const Full={on:false,_st:"",_want:"",
+  fe(){try{return window.frameElement;}catch(e){return null;}},
+  toggle(){this.on?this.exit():this.enter();},
+  enter(){this.on=true;document.documentElement.classList.add("pgfull");const fe=this.fe();
+    if(fe){this._st=fe.getAttribute("style")||"";this.fit();try{const T=window.top;this._ov=T.document.body.style.overflow;T.document.body.style.overflow="hidden";T.addEventListener("resize",this._rs=()=>setTimeout(()=>this.fit(),30));
+      this._mo=new MutationObserver(()=>{if(this.on&&fe.getAttribute("style")!==this._want)this.fit();});this._mo.observe(fe,{attributes:true,attributeFilter:["style"]});}catch(e){}}
+    this.btn();window.scrollTo(0,0);},
+  exit(){if(!this.on)return;this.on=false;document.documentElement.classList.remove("pgfull");const fe=this.fe();
+    if(fe){try{this._mo&&this._mo.disconnect();}catch(e){}fe.setAttribute("style",this._st||"");try{const T=window.top;T.document.body.style.overflow=this._ov||"";T.removeEventListener("resize",this._rs);T.dispatchEvent(new Event("resize"));}catch(e){}}
+    this.btn();},
+  /* 平台有字級放大（html zoom）時，寬高要除回去，才不會超出螢幕 */
+  fit(){const fe=this.fe();if(!fe||!this.on)return;let T=window.top,z=1;try{z=parseFloat(T.getComputedStyle(T.document.documentElement).zoom)||1;}catch(e){}
+    this._want=(this._st||"").replace(/(^|;)\s*height:[^;]*/g,"")+`;position:fixed;left:0;top:0;width:${Math.floor(T.innerWidth/z)}px;height:${Math.floor(T.innerHeight/z)}px;max-width:none;z-index:2147483000;background:#f1f4f7;border:0;margin:0;display:block`;
+    fe.setAttribute("style",this._want);},
+  btn(){const b=$("#mxFullBtn");if(!b)return;b.innerHTML=this.on?"↩ 返回平台":"⛶ 全螢幕";b.className=this.on?"btn o":"btn";}
+};
+document.addEventListener("keydown",e=>{if(e.key==="Escape"&&Full.on&&!$("#side").classList.contains("on")&&!document.querySelector("#cmpEd.on"))Full.exit();},true);
 /* ── 交接注意清單（給接任船長／大副／輪機長）── */
 function paintNote(){const d=S.docs[SHIP];const byQ={};
   /* 本船以前被開過：從本船缺失抓題號（本船的缺失原文可以看） */
