@@ -677,10 +677,12 @@ async function airCoNdef(code){
   const imp=(D.air||[]).filter(r=>r.status==="imported");if(!imp.length)return;
   const ids=new Set();imp.forEach(r=>{let q=r,k=0;while(q&&k++<6){ids.add(String(q.id));q=q.revOf?(D.air||[]).find(x=>String(x.id)===String(q.revOf)):null;}});
   let rows=[];
-  try{rows=await api(`sync_air?select=qid:payload->>importedFromQueueId,ds:payload->defects&payload->>ship=eq.${encodeURIComponent(code)}&payload->>importedFromQueueId=in.(${[...ids].map(encodeURIComponent).join(",")})&limit=500`)||[];}catch(e){return;}
-  const by={};rows.forEach(x=>{if(x&&x.qid!=null&&Array.isArray(x.ds))by[String(x.qid)]=x.ds.filter(d=>d&&d.mergedInto==null).length;});
+  try{rows=await api(`sync_air?select=qid:payload->>importedFromQueueId,ds:payload->defects,ret:payload->returnReq&payload->>ship=eq.${encodeURIComponent(code)}&payload->>importedFromQueueId=in.(${[...ids].map(encodeURIComponent).join(",")})&limit=500`)||[];}catch(e){return;}
+  const by={},cob={};rows.forEach(x=>{if(x&&x.qid!=null&&Array.isArray(x.ds)){const vis=x.ds.filter(d=>d&&d.mergedInto==null);by[String(x.qid)]=vis.length;
+    /* 2026-12-03 公司退回／請重填：ret＝整份退回；redo＝請重填的條數 */
+    cob[String(x.qid)]={ret:x.ret||null,redo:vis.filter(d=>d.redo).length};}});
   imp.forEach(r=>{let q=r,k=0,n=null;while(q&&k++<6&&n==null){n=by[String(q.id)];if(n==null)q=q.revOf?(D.air||[]).find(x=>String(x.id)===String(q.revOf)):null;}
-    if(n!=null&&r.basic)r.basic.ndef=n;});
+    if(n!=null&&r.basic)r.basic.ndef=n;if(n!=null&&q)r.co=cob[String(q.id)]||null;});
 }
 /* 分享缺失自查：進行中的活動，扣掉「本船就是缺失來源船」與不在指定範圍內的 */
 async function loadCampaigns(code){
@@ -733,6 +735,7 @@ function renderMarquee(){
     campOverdue().length?`⏰ 分享缺失自查：${campOverdue().length} 項發佈超過 1 個月仍未送出，請儘速填寫`:"",
     openCamps?`🔍 分享缺失自查：${openCamps} 項尚未送出`:"",
     trk?`⚠ 分享缺失自查：${trk} 項需追蹤未結案`:"",
+    airRetN()?`↩ 線上填單：公司退回／請你重填 ${airRetN()} 份，請依公司意見修改後重送`:"",
     (D.fu||[]).filter(x=>x.status!=="closed").length?`🔖 Follow Up 追蹤：${(D.fu||[]).filter(x=>x.status!=="closed").length} 項追蹤中，改善有進度請補傳證據`:"",
     ntfNeedsPrint()?"🔔 緊急通報名單已更新，請重新列印":"",
     refPending().filter(d=>d.marquee!==false).length?`📋 其他資訊：${refPending().filter(d=>d.marquee!==false).map(d=>d.title).join("、")}`:"" /* 「顯示在跑馬燈」沒勾的（例：LISCR 彙整）只靠紅點提醒 */
@@ -767,6 +770,9 @@ function renderHome(){
     {ic:"⚠️",t:"分享缺失自查・需追蹤結案",has:trk>0,
      st:trk?`${trk} 項未結案`:"✓ 沒有未結案項目",
      d:"答「有，需處理／未完成」的項目，改善完成後請回到該自查勾「已完成改善（結案）」再送出一次。",go:"camp",b:"前往結案"},
+    {ic:"↩",t:"線上填單・公司退回／請重填",has:airRetN()>0,
+     st:airRetN()?`${airRetN()} 份需要修改`:"✓ 沒有退回的填單",
+     d:"海技審核後，請本船針對某幾條缺失重新填寫，或整份退回修改。修改時看到的是公司整理後的版本。",go:"air",b:"前往修改"},
     {ic:"🔖",t:"Follow Up 追蹤・補傳證據",has:(D.fu||[]).filter(x=>x.status!=="closed").length>0,
      st:(D.fu||[]).filter(x=>x.status!=="closed").length?`${(D.fu||[]).filter(x=>x.status!=="closed").length} 項追蹤中`:"✓ 目前沒有追蹤中的項目",
      d:"海技組列為 Follow Up 追蹤的缺失（例如等待備品、待修）。改善有進度時，請寫說明並上傳照片或 PDF 證據。",
@@ -921,11 +927,14 @@ function renderCamp(){
 const AIR_ST={pending:["warn","已送出・海技審核中"],imported:["ok","海技已收錄"],rejected:["mute","未採用（重複或測試）"],superseded:["mute","已由修訂版取代"]};
 const AIR_REV_DAYS=30;   // 海技收錄後 30 天內可修改後重送
 /* 2026-11-06 可修改後重送：審核中隨時可改；已收錄 30 天內可改；已有一份修訂在審核中就先不能再改（避免同時好幾份修訂） */
+/* 2026-12-03 公司退回／請重填、而且本船還沒重送的填單份數 */
+function airRetN(){try{return (D.air||[]).filter(r=>{const c=airCanRevise(r);return c.ok&&c.ret;}).length;}catch(e){return 0;}}
 function airCanRevise(r){
   if(D.air.some(x=>x.revOf===r.id&&x.status==="pending"))return {ok:false,why:"修訂審核中"};
   // 已經有修訂版被採用 → 要改請改最新的那一份（才會帶到前一次修改後的內容）
   if(D.air.some(x=>x.revOf===r.id&&x.status==="imported"))return {ok:false,why:"已有修訂版，請改最新的那一份"};
   if(r.status==="pending")return {ok:true};
+  if(r.status==="imported"&&r.co&&(r.co.ret||r.co.redo))return {ok:true,ret:true}; // 2026-12-03 公司退回／請重填：不受 30 天限制
   if(r.status==="imported"){
     // 30 天從「第一次收錄」算起：修訂版沿著原送出往回找最早那一份的收錄日，不會因為改過一次就重新起算
     let root=r,guard=0;while(root.revOf&&guard++<20){const p=D.air.find(x=>x.id===root.revOf);if(!p)break;root=p;}
@@ -945,10 +954,11 @@ function renderAir(){
   const n=k=>all.filter(r=>r.status===k).length;
   $("#aSum").innerHTML=`<span class="chip">共送出 <b>${all.length-n("rejected")-n("superseded")}</b> 份</span><span class="chip"><span class="pill ok">海技已收錄</span> <b>${n("imported")}</b></span>${n("pending")?`<span class="chip"><span class="pill warn">審核中</span> <b>${n("pending")}</b></span>`:""}${n("rejected")+n("superseded")?`<span class="chip hint">未採用／已取代 ${n("rejected")+n("superseded")} 份（勾選上方可顯示）</span>`:""}`;
   const base=`${location.href.replace(/[^/]*$/,"")}submit-airform.html`;
+  {const need=all.filter(r=>{const c=airCanRevise(r);return c.ok&&c.ret;});if(need.length)$("#aSum").insertAdjacentHTML("afterbegin",`<div style="flex-basis:100%;padding:8px 12px;margin-bottom:6px;background:#fff6e8;border:1px solid #f0d2b0;border-radius:8px;color:#8a4b12;font-size:13.5px">⚠ 公司退回／請你重填：${need.map(r=>`<b>${esc((pd(r.basic.date)||{}).txt||r.basic.date||"")} ${esc(r.basic.itype||"")}</b>${r.co.ret?"（整份）":`（${r.co.redo} 條）`}`).join("、")}。請按「✎ 依公司意見修改」。</div>`);}
   $("#aList").innerHTML=rows.length?`<div class="tbwrap"><table class="tb"><thead><tr><th>檢查日期</th><th>檢查來源</th><th>缺失數</th><th>狀態</th><th class="noprint">內容</th></tr></thead><tbody>${rows.map(r=>{const b=r.basic,st=AIR_ST[r.status]||AIR_ST.pending,cr=airCanRevise(r);
-      return `<tr style="${hide(r.status)?"opacity:.6":""}"><td class="d">${esc((pd(b.date)||{}).txt||b.date||"")}</td><td>${ioTag(b.itype)}${esc(b.itype||"")}${/flag/i.test(b.itype||"")?flagTags(b.flagType):""}${r.revOf?`<div class="hint" style="color:#a05a10">✎ 修訂版（原 #${r.revOf}）${r.revReason?"："+esc(r.revReason):""}</div>`:""}</td><td class="n">${esc(b.ndef??"")}</td><td><span class="pill ${st[0]}">${st[1]}</span></td>
+      return `<tr style="${hide(r.status)?"opacity:.6":""}"><td class="d">${esc((pd(b.date)||{}).txt||b.date||"")}</td><td>${ioTag(b.itype)}${esc(b.itype||"")}${/flag/i.test(b.itype||"")?flagTags(b.flagType):""}${r.revOf?`<div class="hint" style="color:#a05a10">✎ 修訂版（原 #${r.revOf}）${r.revReason?"："+esc(r.revReason):""}</div>`:""}</td><td class="n">${esc(b.ndef??"")}</td><td><span class="pill ${st[0]}">${st[1]}</span>${cr.ret?`<div style="margin-top:4px"><span class="pill" style="background:#fff0de;color:#9a5414;border:1px solid #f0d2b0">${r.co.ret?"↩ 公司退回，請修改":`↩ 公司請你重填 ${r.co.redo} 條`}</span>${r.co.ret&&r.co.ret.reason?`<div class="hint" style="font-size:11.5px;color:#8a4b12;margin-top:2px">${esc(r.co.ret.reason)}</div>`:""}</div>`:""}</td>
         <td class="noprint" style="white-space:nowrap"><button class="btn sm" onclick="airView(${r.id})">👁 查看</button>
-          ${cr.ok?`<a class="btn sm dark" href="${esc(base)}?rev=${r.id}&ship=${encodeURIComponent(D.ship)}" target="_blank" rel="noopener" title="${cr.left!=null?"還剩 "+cr.left+" 天可修改":"審核中，可修改"}">✎ 修改後重送</a>${cr.left!=null?`<div class="hint" style="font-size:11px">還剩 ${cr.left} 天可改</div>`:""}`:(cr.why?`<span class="hint" style="font-size:11.5px">${esc(cr.why)}</span>`:"")}${(()=>{ /* 2026-12-01 這份填單有被列 Follow Up 追蹤的缺失 → 顯示數量＋前往補傳證據 */
+          ${cr.ok?`<a class="btn sm dark" href="${esc(base)}?rev=${r.id}&ship=${encodeURIComponent(D.ship)}" target="_blank" rel="noopener" title="${cr.ret?"公司退回／請重填，依公司意見修改後重送":cr.left!=null?"還剩 "+cr.left+" 天可修改":"審核中，可修改"}" ${cr.ret?'style="background:#d97a2b;border-color:#d97a2b"':""}>${cr.ret?"✎ 依公司意見修改":"✎ 修改後重送"}</a>${!cr.ret&&cr.left!=null?`<div class="hint" style="font-size:11px">還剩 ${cr.left} 天可改</div>`:""}`:(cr.why?`<span class="hint" style="font-size:11.5px">${esc(cr.why)}</span>`:"")}${(()=>{ /* 2026-12-01 這份填單有被列 Follow Up 追蹤的缺失 → 顯示數量＋前往補傳證據 */
             const L=(D.fu||[]).filter(x=>(x.q||[]).map(String).includes(String(r.id)));if(!L.length)return "";const op=L.filter(x=>x.status!=="closed").length;
             return `<div style="margin-top:4px"><a class="btn sm" style="${op?"background:#fff3dc;border-color:#e0a54f;color:#8a4b12;font-weight:800":""}" href="${esc(location.href.replace(/[^/]*$/,""))}submit-followup.html?ship=${encodeURIComponent(D.ship)}&q=${r.id}" target="_blank" rel="noopener" title="這份填單有 ${L.length} 項缺失列為 Follow Up 追蹤">🔖 Follow Up ${op?`追蹤中 ${op} 項・補傳證據`:`${L.length} 項已結案`}</a></div>`;})()}</td></tr>`;}).join("")}</tbody></table></div>`
     :`<div class="empty">${D.air.length?"沒有符合條件的填單紀錄":"本船還沒有送出過外部檢查線上填單"}</div>`;
