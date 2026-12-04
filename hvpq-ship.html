@@ -105,7 +105,7 @@ html.pgfull #bn{display:none!important}
 <header>🧰 HVPQ 工具</header>
 <main>
   <div id="pv" style="display:none;background:#efe7f8;border:1px solid #7b4fa8;color:#3d2160;border-radius:8px;padding:8px 12px;margin-bottom:8px">👁 預覽模式：這是船上看到的畫面，不會寫入任何資料。</div>
-  <div class="st" id="st"><button data-t="mx">🔍 同型船逐章比對<span class="n" id="nChg" style="display:none;background:var(--ok)"></span></button><button class="on" data-t="list">📋 不一樣清單<span class="n" id="nTodo" style="display:none"></span></button><button data-t="ed">✏️ 線上編輯器<span class="n or" id="nDraft" style="display:none">草稿</span></button><button data-t="mine">🗂 我的送出紀錄<span class="n bl" id="nMine" style="display:none"></span></button><button data-t="note">📝 交接注意</button><button class="chat" id="chatBtn" type="button">💬 和督導溝通<span class="n" id="nChat" style="display:none"></span></button></div>
+  <div class="st" id="st"><button data-t="mx">🔍 同型船逐章比對<span class="n" id="nChg" style="display:none;background:var(--ok)"></span></button><button class="on" data-t="list">📋 不一樣清單<span class="n" id="nTodo" style="display:none"></span></button><button data-t="ed">✏️ 線上編輯器<span class="n or" id="nDraft" style="display:none">草稿</span></button><button data-t="mine">🗂 我的送出紀錄<span class="n bl" id="nMine" style="display:none"></span></button><button data-t="note">📝 交接注意</button><button class="chat" id="chatBtn" type="button">📌 督導建議事項<span class="n" id="nChat" style="display:none"></span></button></div>
   <div id="bn"></div>
   <div id="body"><div class="empty">讀取中…</div></div>
 </main>
@@ -118,8 +118,8 @@ html.pgfull #bn{display:none!important}
 <script src="hvpq-cmp.js?v=20261204d"></script>
 <script src="hvpq6-guide.js?v=20261204"></script>
 <script src="hvpq-guide.js?v=20261204b"></script>
-<script src="hvpq-editor.js?v=20261204s"></script>
-<script src="hvpq-live.js?v=20261204c"></script>
+<script src="hvpq-editor.js?v=20261204v"></script>
+<script src="hvpq-live.js?v=20261204f"></script>
 <script>
 /* ════════ 船上平台：HVPQ 填寫參考（2026-12-03）════════
    資料來源（主系統 HVPQ 分析上傳／整理）：app_db hvpq_index、hvpq_doc_<船>、hvpq_rows_<船>、hvpq_notes、hvpq_ignore、hvpq_cited
@@ -181,7 +181,7 @@ function compute(){const ships=S.G.ships.filter(s=>S.docs[s]);const i=ships.inde
     const filled=vals.filter(Boolean),cnt={};filled.forEach(v=>cnt[NZ(v)]=(cnt[NZ(v)]||0)+1);const E=Object.entries(cnt).sort((a,b)=>b[1]-a[1]);const top=E.length?filled.find(v=>NZ(v)===E[0][0]):"（應填寫）";
     items.push({k,q,ck,top,vals,cats,ships,i});});
   S.items=items;S.ships=ships;const mine=items.filter(x=>x.cats[i]);S.mine={r:mine.filter(x=>x.cats[i]==="r"),o:mine.filter(x=>x.cats[i]==="o")};
-  /* 線上編輯器用的標記（必改／需確認；已註記本船確實不同的不算） */
+  /* 線上編輯器用的標記（需確認；已註記本船確實不同的不算） */
   const L=listItems();R.byShip[SHIP]={r:L.filter(x=>x.cats[i]==="r").map(x=>({k:x.k,cat:"r",top:x.top,vals:x.vals,ships:x.ships,i:x.i})),o:L.filter(x=>x.cats[i]==="o").map(x=>({k:x.k,cat:"o",top:x.top,vals:x.vals,ships:x.ships,i:x.i}))};
   badges();chgBadge();}
 function chgList(){return Object.entries(S.chg[SHIP]||{}).map(([k,m])=>({k,m,done:m.to&&NZ(valOf(S.docs[SHIP],k))===NZ(m.to)}));}
@@ -211,13 +211,13 @@ function busy(on,txt){if(on&&Tool._quiet)return;const b=$("#busy");b.textContent
 const Auth={isAdmin:()=>false,name:()=>whoStr(),canReview:()=>false};
 const R={byShip:{}};
 function go(p){if(p==="edit"){S.tab="ed";paint();}}
-function noteHtml(n){const t=noteOf(n);return (t?`<div class="tip"><b>公司說明：</b>${esc(t)}</div>`:"")+HL.advHtml(SHIP,n,"ship")+`<div style="margin-top:4px">${HL.chatBtn(SHIP,n,"💬 問督導")}</div>`;}
+function noteHtml(n){const t=noteOf(n);return (t?`<div class="tip"><b>公司說明：</b>${esc(t)}</div>`:"")+HL.advHtml(SHIP,n,"ship");}
 HL.init({side:"ship",cloud:CLOUD,api,get:getKey,set:(k,p)=>setKey(k,p,whoStr()||SHIP),who:whoStr,needWho:()=>needWho(),canWrite:()=>!PV,toast,
   qTitle:k=>Tool.qTitle(k),qOptions:()=>[],
   onChange:(s,quiet)=>{badges();banner();if(quiet)return;if(S.tab==="ed")Tool.refreshQs();else if(S.tab==="list"||S.tab==="mine"){const y=window.scrollY;paint();window.scrollTo(0,y);}}});
 function cellVal(x,j){const v=x.vals[j];if(v&&/ 列$/.test(v))return `<a onclick="Tbl.show('${esc(x.k)}')">${esc(v)} ▸</a>`;return v?esc(v):'<span style="color:var(--bad)">（空白）</span>';}
 function ownOk(k,v){const n=((S.ownNote||{})[SHIP]||{})[k];return !!(n&&NZ(n.val||"")===NZ(v||""));}
-/* 不一樣清單＝必改＋需確認，扣掉已註記「本船確實不同」（值沒變）的 */
+/* 不一樣清單＝需確認（空白＋不一樣），扣掉已註記「本船確實不同」（值沒變）的 */
 function listItems(){const m=S.mine;return rank(m.r).concat(rank(m.o)).filter(x=>!ownOk(x.k,x.vals[x.i]));}
 /* 已送出、還沒套用到比對表的題目：PDF 題號 → 最新那一版 */
 function sentMap(){const lv=(S.live[SHIP]||{}).v||0;const m={};HL.subsOf(SHIP).slice().reverse().forEach(x=>{if((x.v||0)<=lv)return;(x.chg||[]).forEach(c=>{m[c.n]=x;});});return m;}
@@ -226,20 +226,20 @@ function badges(){const sm=sentMap();const open=listItems().filter(x=>!sm[baseQ(
   const ro=HL.retOpen(SHIP),pend=HL.subsOf(SHIP).filter(x=>x.st==="new").length;const nm=$("#nMine");if(nm)nm.style.background=ro?"var(--bad)":"";set("#nMine",ro?"退回":pend?pend+" 待確認":"",ro||pend);
   const u=HL.unread(SHIP,"ship");set("#nChat",u,u);}
 function banner(){const el=$("#bn");if(!el)return;const ro=HL.retOpen(SHIP);const whole=HL.advList(SHIP,"").filter(a=>!a.done);
-  el.innerHTML=(ro&&S.tab!=="mine"?`<div class="callout red">↩ 公司退回了 <b>${esc(HL.VL(SHIP,ro))}</b>（${esc(ro.by||"")} ${esc(HL.t(ro.byAt))}）：${esc(ro.adv||"")}　<a class="lnk" onclick="HL.open(SHIP,'')">看對話</a>　<a class="lnk" onclick="S.tab='ed';paint()">✏️ 去編輯器修改</a></div>`:"")
+  el.innerHTML=(ro&&S.tab!=="mine"?`<div class="callout red">↩ 公司退回了 <b>${esc(HL.VL(SHIP,ro))}</b>（${esc(ro.by||"")} ${esc(HL.t(ro.byAt))}）：${esc(ro.adv||"")}　<a class="lnk" onclick="HL.open(SHIP,'')">看建議事項</a>　<a class="lnk" onclick="S.tab='ed';paint()">✏️ 去編輯器修改</a></div>`:"")
     +(whole.length?`<div style="margin-bottom:10px">${HL.advHtml(SHIP,"","ship")}</div>`:"");}
 /* ── 📋 不一樣清單（原本「本船待確認」併進來）：每題 ☑ 要改 → 帶到編輯器；或 📌 本船確實不同 ── */
 function paintList(){const L=listItems(),sm=sentMap(),ownL=Object.entries((S.ownNote||{})[SHIP]||{});Tool.pickLoad();const pk=k=>Tool.pick[k]!==false;
   const can=L.filter(x=>!sm[baseQ(x.k)]);const np=can.filter(x=>pk(x.k)).length;const d=S.docs[SHIP],lv=S.live[SHIP];
   const row=x=>{const c=x.cats[x.i],qn=Tool.qnOf(x.k),s=sm[baseQ(x.k)],rp=S.reply[x.k],n=noteOf(x.k);
     return `<tr class="${s?"pend":""}"><td class="ck" data-l="">${s?"":`<input type="checkbox" data-pk="${esc(x.k)}" ${pk(x.k)?"checked":""} ${PV?"disabled":""} title="要改">`}</td><td class="qn">${esc(x.k)}</td>
-      <td data-l=""><b>${esc(x.q)}</b> <span class="tag ${c==="r"?"t-r":"t-o"}">${c==="r"?"必改":"需確認"}</span>${citedTag(x.k)}${MUST.includes(baseQ(x.k))?`<span class="tag t-r" title="公司指定每艘船都一定要填的題目，同型船沒填也一樣要補">公司指定必填</span>`:""} <a class="lnk" data-sis="${esc(x.k)}">看同型船 ▸</a>${window.HvpqGuide?HvpqGuide.html(x.k,x.q,true):""}${n?`<div class="tip"><b>公司說明：</b>${esc(n)}</div>`:""}${HL.advHtml(SHIP,qn,"ship")}
+      <td data-l=""><b>${esc(x.q)}</b> <span class="tag ${c==="r"?"t-r":"t-o"}">${c==="r"?"需確認（空白）":"需確認"}</span>${citedTag(x.k)}${MUST.includes(baseQ(x.k))?`<span class="tag t-r" title="公司指定每艘船都一定要填的題目，同型船沒填也一樣要補">公司指定必填</span>`:""} <a class="lnk" data-sis="${esc(x.k)}">看同型船 ▸</a>${window.HvpqGuide?HvpqGuide.html(x.k,x.q,true):""}${n?`<div class="tip"><b>公司說明：</b>${esc(n)}</div>`:""}${HL.advHtml(SHIP,qn,"ship")}
         ${s?`<div style="margin-top:4px">${HL.ST(s)} <span class="hint">已隨 ${esc(HL.VL(SHIP,s))} 送出${s.st==="ok"?"，等公司更新比對表":s.st==="ret"?"，公司退回，請看建議":""}</span></div>`:""}${rp&&!s?`<div class="hint" style="margin-top:3px">（之前回覆：${rp.st==="updated"?"已更新 HVPQ":"本船確實不同"}${rp.note?"｜"+esc(rp.note):""}，${esc(rp.by||"")} ${esc(fmtT(rp.at))}）</div>`:""}</td>
-      <td data-l="本船現在" class="${c==="r"?"c-r":"c-o"}">${cellVal(x,x.i)}</td><td data-l="同型船怎麼填">${HL.sisHtml(x)}</td>
+      <td data-l="本船現在" class="${c==="r"?"c-r":"c-o"}">${x.vals[x.i]&&!/ 列$/.test(x.vals[x.i])?HL.mineHtml(x):cellVal(x,x.i)}</td><td data-l="同型船怎麼填">${HL.sisHtml(x)}</td>
       <td style="white-space:nowrap">${HL.chatBtn(SHIP,qn,"💬")} ${s||PV?"":`<button class="btn sm" type="button" data-own="${esc(x.k)}">📌 本船確實不同</button>`}</td></tr>`;};
-  $("#body").innerHTML=`<div class="kp"><div><b style="color:var(--bad)">${L.filter(x=>x.cats[x.i]==="r").length}</b>🔴 必改：本船沒填，但姊妹船都有填；或公司指定必填題（1.5.10、1.5.12、9.6.6）沒填</div><div><b style="color:#b5610f">${L.filter(x=>x.cats[x.i]==="o").length}</b>🟠 需確認：只有本船跟姊妹船不同</div><div><b style="color:var(--ok)">${L.length-can.length}</b>📤 已送出公司（等確認／更新比對）</div></div>
+  $("#body").innerHTML=`<div class="kp"><div><b style="color:var(--bad)">${L.filter(x=>x.cats[x.i]==="r").length}</b>🔴 需確認（空白）：本船沒填，但姊妹船都有填；或公司指定必填題（1.5.10、1.5.12、9.6.6）沒填</div><div><b style="color:#b5610f">${L.filter(x=>x.cats[x.i]==="o").length}</b>🟠 需確認（不一樣）：只有本船跟姊妹船不同</div><div><b style="color:var(--ok)">${L.length-can.length}</b>📤 已送出公司（等確認／更新比對）</div></div>
     <div class="card"><h3>📋 本船跟同型船不一樣的題目（${L.length} 題）<span class="x"><button class="btn sm" type="button" id="lsAll">全選</button><button class="btn sm" type="button" id="lsNone">全不選</button><button class="btn p" type="button" id="lsGo" ${np?"":"disabled"}>✏️ 帶到線上編輯器修改（${np} 題）</button></span></h3>
-      <div class="hint">比對依據：公司收到的最新版 ${esc(fmtD(d.date))}${lv&&d.live?`＋本船線上送出 ${esc(lv.label||"")}（公司已確認）`:""}。每題二選一：<b>☑ 要改</b> → 帶到線上編輯器修改後「📤 送出公司」；或按 <b>📌 本船確實不同</b> 寫原因，以後不再列進來。有疑問按「💬」直接問督導。</div></div>
+      <div class="hint">比對依據：公司收到的最新版 ${esc(fmtD(d.date))}${lv&&d.live?`＋本船線上送出 ${esc(lv.label||"")}（公司已確認）`:""}。每題二選一：<b>☑ 要改</b> → 帶到線上編輯器修改後「📤 送出公司」；或按 <b>📌 本船確實不同</b> 寫原因，以後不再列進來。有疑問請用 LINE／WeChat 問督導。</div></div>
     ${L.length?`<div class="card" style="padding:0;overflow:hidden"><div style="overflow-x:auto"><table class="tl"><thead><tr><th>要改</th><th>題號</th><th>題目</th><th>本船現在</th><th>同型船怎麼填</th><th></th></tr></thead><tbody>${L.map(row).join("")}</tbody></table></div></div>`:`<div class="card empty">✓ 本船 HVPQ 跟同型船一致，目前沒有要確認的項目</div>`}
     ${ownL.length?`<details class="card"><summary><b style="color:var(--navy2)">📌 已註記本船確實不同（${ownL.length} 題）</b> <span class="hint">不會列在上面；本船這題的值變了會再列出來</span></summary><div style="overflow-x:auto;margin-top:6px"><table class="tl"><thead><tr><th>題號</th><th>註記時的值</th><th>原因</th><th>註記人</th><th></th></tr></thead><tbody>${ownL.map(([k,o])=>`<tr><td class="qn">${esc(k)}</td><td data-l="註記時的值">${esc(o.val||"（空白）")}</td><td data-l="原因">${esc(o.why||"")}</td><td data-l="註記人" style="white-space:nowrap">${esc(o.by||"")} ${esc(fmtT(o.at))}${o.src==="co"?"（公司）":""}</td><td>${PV?"":`<button class="btn sm" type="button" data-unown="${esc(k)}">取消註記</button>`}</td></tr>`).join("")}</tbody></table></div></details>`:""}`;
   const B=$("#body"),keep=f=>{const y=window.scrollY;f();window.scrollTo(0,y);};
@@ -291,7 +291,7 @@ function paintMine(){const L=HL.subsOf(SHIP);Tool.sel=(Tool.sel||[]).filter(v=>L
       <td class="vtag" data-l="">${esc(HL.VL(SHIP,x))}${i===0?' <span class="hl-tag b">最新</span>':""}${x.revOf?`<div class="hint" style="font-weight:400">依 ${esc(HL.VLn(SHIP,x.revOf))} 退回修改</div>`:""}</td>
       <td data-l="送出時間" style="white-space:nowrap">${esc(HL.t(x.at))}</td><td data-l="送出人">${esc(x.rank||"")} ${esc(x.name||"")}${x.note?`<div class="hint">${esc(x.note)}</div>`:""}</td>
       <td data-l="改了"><a class="lnk" data-chg="${x.v}">${(x.chg||[]).length?`${x.chg.length} 個欄位 ▸`:"整份檔案 ▸"}</a><div class="hint">${esc(qs.slice(0,8).join("、"))}${qs.length>8?"…":""}</div></td>
-      <td data-l="公司處理" style="min-width:180px">${HL.ST(x)}${x.st!=="new"?`<div class="hint">${esc(x.by||"")} ${esc(HL.t(x.byAt))}</div>`:""}${x.st==="ret"?`<div class="hl-adv">${esc(x.adv||"")}　<a onclick="HL.open(SHIP,'')">看對話</a></div>${x.redone?`<div class="hint">✓ 已修改送出 ${esc(HL.VLn(SHIP,x.redone))}</div>`:`<button class="btn sm p" type="button" style="margin-top:4px" onclick="S.tab='ed';paint()">✏️ 去編輯器修改</button>`}`:""}</td>
+      <td data-l="公司處理" style="min-width:180px">${HL.ST(x)}${x.st!=="new"?`<div class="hint">${esc(x.by||"")} ${esc(HL.t(x.byAt))}</div>`:""}${x.st==="ret"?`<div class="hl-adv">${esc(x.adv||"")}　<a onclick="HL.open(SHIP,'')">看建議事項</a></div>${x.redone?`<div class="hint">✓ 已修改送出 ${esc(HL.VLn(SHIP,x.redone))}</div>`:`<button class="btn sm p" type="button" style="margin-top:4px" onclick="S.tab='ed';paint()">✏️ 去編輯器修改</button>`}`:""}</td>
       <td style="white-space:nowrap">${x.file&&x.file.url?`<button class="btn sm" type="button" data-dl="${x.v}">⬇ .ocimf</button>`:""}</td></tr>`;}).join("")}</tbody></table></div></div>`:`<div class="card empty">還沒有用線上編輯器送出過。到「✏️ 線上編輯器」改好後按「📤 送出公司」。</div>`}`;
   const B=$("#body");
   B.querySelectorAll("[data-v]").forEach(c=>c.onchange=()=>{const v=+c.dataset.v;if(c.checked){Tool.sel.push(v);if(Tool.sel.length>2)Tool.sel.shift();}else Tool.sel=Tool.sel.filter(x=>x!==v);paintMine();});

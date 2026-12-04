@@ -1,7 +1,7 @@
 /* ════════ HVPQ 線上編輯器（2026-12-03）════════
    ・題庫：hvpq6-template.json（從 OCIMF 編輯器 SVPQ v5.0.5 內建的 template.db 匯出，HVPQ6 = template 4013，852 題、1482 個欄位）
    ・讀 .ocimf（OCIMF 編輯器匯出的 XML）→ 依題庫逐題顯示、修改 → 匯出成同樣格式的 .ocimf
-   ・每題旁邊顯示：同船型比對的「必改／需確認」、以前被開過、公司說明、SIRE 最新 PDF 的答案
+   ・每題旁邊顯示：同船型比對的「需確認」、以前被開過、公司說明、SIRE 最新 PDF 的答案
    ・沒改的內容（含圖表 diagram）原封不動保留；改過的欄位才會寫回
    需要 hvpq.html 的 S、R、Auth、esc、toast、busy、getKey、setKey、CLOUD、baseQ、citedOf、noteHtml、go */
 const Ed={
@@ -71,8 +71,8 @@ const Ed={
     /* 2026-12-03 版面：題目在左、填寫欄位統一在右；只有一個欄位（非表格）的題目，題目和欄位放同一行 */
     const one=cs.length===1&&!["gridentry","multientry"].includes(cs[0].type);
     return `<div class="eq ${one?"one":""} ${f.r?"fr":f.o?"fo":""} ${chg?"chg":""}" data-eq="${q.k}"><div class="qL">
-      <div class="h"><span class="qn">${esc(q.n)}</span><b>${esc(q.t)}</b>${f.r?`<span class="tag r">必改</span>`:""}${f.o?`<span class="tag o">需確認</span>`:""}${cit?`<span class="tag cit">被開過 ${cit}</span>`:""}${chg?`<span class="tag" style="background:#fff3dc;color:#8a4b12;border-color:#e0a54f">已修改</span>`:""}</div>${window.HvpqGuide?HvpqGuide.html(q.n,q.t):""}
-      ${flagRows.length?`<div class="tip">${flagRows.map(x=>`<b>${esc(x.k)}</b> ${x.cat==="r"?"沒填":"跟姊妹船不同"}；${window.HL&&HL.sisTxt&&x.vals?esc(HL.sisTxt(x)):"姊妹船多數填「"+esc(x.top)+"」"}`).join("<br>")}</div>`:""}${noteHtml(q.n)}
+      <div class="h"><span class="qn">${esc(q.n)}</span><b>${esc(q.t)}</b>${f.r?`<span class="tag r">需確認（空白）</span>`:""}${f.o?`<span class="tag o">需確認</span>`:""}${cit?`<span class="tag cit">被開過 ${cit}</span>`:""}${chg?`<span class="tag" style="background:#fff3dc;color:#8a4b12;border-color:#e0a54f">已修改</span>`:""}</div>${window.HvpqGuide?HvpqGuide.html(q.n,q.t):""}
+      ${flagRows.length?`<div class="tip">${flagRows.map(x=>`<b>${esc(x.k)}</b> ${x.cat==="r"?"沒填":"跟姊妹船不同"}；${typeof HL!=="undefined"&&HL.sisInline&&x.vals?(x.cat==="o"&&x.vals[x.i]?"本船「"+HL.mineHtml(x)+"」；":"")+HL.sisInline(x):"姊妹船多數填「"+esc(x.top)+"」"}`).join("<br>")}</div>`:""}${noteHtml(q.n)}
       ${pdf?`<div class="hint" style="margin-top:4px">📄 SIRE 最新 PDF（${esc(fmtD(d.date))}）：${pdf}</div>`:""}${one&&cs[0].label&&cs[0].label!==q.t?`<div class="hint">${esc(cs[0].label)}</div>`:""}</div>
       <div class="ctrls">${cs.map(c=>this.cHtml(q,c,one)).join("")}</div></div>`;},
   cHtml(q,c,noLab){const r=this.cur(c.k)||{};const id=c.k;const lab=noLab?(c.unit?`<label class="cl"><small>(${esc(c.unit)})</small></label>`:""):(c.label?`<label class="cl">${esc(c.label)}${c.unit?` <small>(${esc(c.unit)})</small>`:""}</label>`:(c.unit?`<label class="cl"><small>(${esc(c.unit)})</small></label>`:""));

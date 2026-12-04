@@ -668,10 +668,10 @@ async function loadAll(code){
     loadRef(code).then(()=>refBadge()).catch(()=>{}),
     // 2026-12-01 Follow Up 追蹤（主系統海技維護 app_db fu_open）：本船追蹤中的項目數，首頁待辦／跑馬燈提示補傳證據
     getKey("fu_open").then(p=>{D.fu=((p&&p.ships&&p.ships[code])||[]);}).catch(()=>{D.fu=[];}),
-    /* 2026-12-03 HVPQ：本船必改／需確認題號（主系統 HVPQ 分析整理）＋本船已回覆的題目 */
+    /* 2026-12-03 HVPQ：本船需確認題號（主系統 HVPQ 分析整理）＋本船已回覆的題目 */
     /* 2026-12-04 HVPQ 工具：另加公司退回待重送、督導新訊息（hvpq_sub_／hvpq_chat_） */
     Promise.all([getKey("hvpq_ship_sum"),getKey("hvpq_reply_"+code),getKey("hvpq_index"),getKey("hvpq_sub_"+code).catch(()=>null),getKey("hvpq_chat_"+code).catch(()=>null)]).then(([s,r,ix,sub,chat])=>{const m=s&&s.ships&&s.ships[code];const off=ix&&ix.ships&&ix.ships[code]&&ix.ships[code].shipOff;
-      const ret=!!((sub&&sub.list)||[]).find(x=>x.st==="ret"&&!x.redone);const un=((chat&&chat.msgs)||[]).filter(x=>!x.wd&&x.side!=="ship"&&!(x.seen||{}).ship).length;
+      const ret=!!((sub&&sub.list)||[]).find(x=>x.st==="ret"&&!x.redone);const un=((chat&&chat.msgs)||[]).filter(x=>x.adv&&!x.wd&&x.side!=="ship"&&!(x.seen||{}).ship).length;
       D.hvpq=m&&!off?{r:(m.r||[]).filter(k=>!(r&&r[k])).length,o:(m.o||[]).filter(k=>!(r&&r[k])).length,ret,un}:((ret||un)&&!off?{r:0,o:0,ret,un}:null);}).catch(()=>{D.hvpq=null;})
   ];
   await Promise.all(tasks.map(p=>p.catch(e=>console.warn(e))));
@@ -742,7 +742,7 @@ function renderMarquee(){
     trk?`⚠ 分享缺失自查：${trk} 項需追蹤未結案`:"",
     airRetN()?`↩ 線上填單：公司退回／請你重填 ${airRetN()} 份，請依公司意見修改後重送`:"",
     D.hvpq&&D.hvpq.ret?`🧰 HVPQ：公司退回了本船送出的版本，請看督導建議修改後重送`:"",
-    D.hvpq&&D.hvpq.un?`💬 HVPQ：督導有 ${D.hvpq.un} 則新訊息／建議事項`:"",
+    D.hvpq&&D.hvpq.un?`💬 HVPQ：督導有 ${D.hvpq.un} 則新的建議事項`:"",
     D.hvpq&&(D.hvpq.r+D.hvpq.o)?`📑 HVPQ：本船有 ${D.hvpq.r+D.hvpq.o} 項跟同型船不一致，請確認並回覆`:"",
     (D.fu||[]).filter(x=>x.status!=="closed").length?`🔖 Follow Up 追蹤：${(D.fu||[]).filter(x=>x.status!=="closed").length} 項追蹤中，改善有進度請補傳證據`:"",
     ntfNeedsPrint()?"🔔 緊急通報名單已更新，請重新列印":"",
@@ -779,8 +779,8 @@ function renderHome(){
      st:trk?`${trk} 項未結案`:"✓ 沒有未結案項目",
      d:"答「有，需處理／未完成」的項目，改善完成後請回到該自查勾「已完成改善（結案）」再送出一次。",go:"camp",b:"前往結案"},
     ...(D.hvpq?[{ic:"🧰",t:"HVPQ 工具",has:(D.hvpq.r+D.hvpq.o)>0||D.hvpq.ret||D.hvpq.un>0,
-     st:[D.hvpq.ret?"公司退回待重送":"",D.hvpq.un?`督導新訊息 ${D.hvpq.un} 則`:"",(D.hvpq.r+D.hvpq.o)?`必改 ${D.hvpq.r}、需確認 ${D.hvpq.o} 項`:""].filter(Boolean).join("；")||"✓ 都已回覆／一致",
-     d:"跟同型船逐章比對、不一樣清單、線上編輯器（改完直接送公司）、和督導溝通；也有本船以前被開過的「交接注意清單」，接任船長請留意。",go:"hvpq",b:"前往"}]:[]),
+     st:[D.hvpq.ret?"公司退回待重送":"",D.hvpq.un?`督導新建議 ${D.hvpq.un} 則`:"",(D.hvpq.r+D.hvpq.o)?`需確認：空白 ${D.hvpq.r}、不一樣 ${D.hvpq.o} 項`:""].filter(Boolean).join("；")||"✓ 都已回覆／一致",
+     d:"跟同型船逐章比對、不一樣清單、線上編輯器（改完直接送公司）、督導建議事項；也有本船以前被開過的「交接注意清單」，接任船長請留意。",go:"hvpq",b:"前往"}]:[]),
     {ic:"↩",t:"線上填單・公司退回／請重填",has:airRetN()>0,
      st:airRetN()?`${airRetN()} 份需要修改`:"✓ 沒有退回的填單",
      d:"海技審核後，請本船針對某幾條缺失重新填寫，或整份退回修改。修改時看到的是公司整理後的版本。",go:"air",b:"前往修改"},
@@ -1822,7 +1822,7 @@ header h1 .ic{width:22px;height:22px;margin-right:6px;vertical-align:-.2em}
 (function(){
   const main=document.querySelector("main");if(!main||typeof go!=="function"||typeof RENDER==="undefined")return;
   const PAGES={"hvpq-ship.html":["🧰 HVPQ 工具","hvpq"],"intaudit-reply.html":["🛠 內部檢查改善單","ia"],"submit-followup.html":["🔖 Follow Up 補傳證據","home"]}; /* 2026-11-27 線上填單改回「線上填單紀錄」頁右邊分割（PSplit），不走整頁內嵌 */ /* 2026-11-27 分享缺失自查、專案自查恢復原本的跳轉（開新視窗），不內嵌 */
-  const HINT={"hvpq-ship.html":"同型船比對、不一樣清單、線上編輯器送公司、和督導溝通、交接注意","intaudit-reply.html":"本船歷次內部檢查改善單，填寫改善回報","submit-airform.html":"外部檢查結束後填寫檢查結果與缺失","submit-selfcheck-share.html":"依公司分享的缺失做自查並回報","submit-selfcheck.html":"專案自查任務"};
+  const HINT={"hvpq-ship.html":"同型船比對、不一樣清單、線上編輯器送公司、督導建議事項、交接注意","intaudit-reply.html":"本船歷次內部檢查改善單，填寫改善回報","submit-airform.html":"外部檢查結束後填寫檢查結果與缺失","submit-selfcheck-share.html":"依公司分享的缺失做自查並回報","submit-selfcheck.html":"專案自查任務"};
   let loads=0;
   const sec=document.createElement("section");sec.className="page";sec.id="p-emb";
   sec.innerHTML=`<div class="eb"><button type="button" class="bk" id="embRet" title="回到剛才的頁面">‹ 返回</button><h2 class="pt" id="embT"></h2><span style="flex:1"></span><button type="button" class="bk" id="embBack" style="display:none">‹ 返回上一頁</button><a class="nw" style="margin-left:0;display:none" id="embGuide" href="airform-guide.pdf" target="_blank" rel="noopener" title="線上填單操作說明（PDF）">📖 填單操作說明</a><a class="nw" style="margin-left:0" id="embNew" target="_blank" rel="noopener" title="需要時可另開新視窗">↗ 另開新視窗</a></div><iframe id="embF" title="內嵌頁面" allowtransparency="true"></iframe><div class="ld" id="embLd">讀取中…</div>`;

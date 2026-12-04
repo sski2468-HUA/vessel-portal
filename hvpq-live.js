@@ -37,14 +37,16 @@ const HL={o:null,subs:{},chat:{},cur:null,_poll:null,
   latestOk(s){return this.subsOf(s).find(x=>x.st==="ok")||null;},
   retOpen(s){return this.subsOf(s).find(x=>x.st==="ret"&&!x.redone)||null;},
   /* ── 對話／建議事項 ── */
-  unread(s,side){side=side||this.o.side;return this.msgs(s).filter(m=>!m.wd&&m.side!==side&&!(m.seen||{})[side]).length;},
+  /* 2026-12-04 使用者：只留建議事項，不用對話（用 LINE／WeChat）→ 新訊息只算建議事項（船上：新的建議；公司：船上處理完的） */
+  isNew(m,side){if(!m.adv||m.wd)return false;return side==="ship"?m.side!=="ship"&&!(m.seen||{}).ship:!!m.done&&(m.seen||{}).co===false;},
+  unread(s,side){side=side||this.o.side;return this.msgs(s).filter(m=>this.isNew(m,side)).length;},
   advList(s,k){return this.msgs(s).filter(m=>m.adv&&!m.wd&&(k==null||m.k===k));},
   advKeys(s){return [...new Set(this.advList(s).filter(m=>m.k&&!m.done).map(m=>m.k))];},
   doneTxt(s,a){return a.auto?`隨 ${this.VLn(s,a.doneV)||"送出"} 自動處理`:`船上已處理 ${this.t(a.doneAt)}`;},
   /* 題目下面的建議事項：船上只顯示待處理的（處理完就消失）；公司待處理＋已處理（綠色）都顯示 */
   advHtml(s,k,side){side=side||this.o.side;const L=this.advList(s,k).filter(a=>side!=="ship"||!a.done);if(!L.length)return "";const e=x=>this.esc(x);
-    return `<div class="hl-advl">${L.map(a=>`<div class="hl-adv ${a.done?"done":""}">${a.done?"✔":"📌"} 督導建議事項（${e(this.t(a.at))}${a.by?" "+e(a.by):""}）：${e(a.text)}${a.done?`　<b>${e(this.doneTxt(s,a))}</b>`:""}${side==="ship"&&this.o.canWrite()?`　<a onclick="HL.advDone('${s}','${a.id}')">✔ 已處理</a>`:""}　<a onclick="HL.open('${s}','${e(a.k||"")}')">💬 ${side==="ship"?"補充說明":"對話"}</a></div>`).join("")}</div>`;},
-  chatBtn(s,k,label){const L=this.msgs(s).filter(m=>!m.wd&&m.k===k),u=L.filter(m=>m.side!==this.o.side&&!(m.seen||{})[this.o.side]).length;
+    return `<div class="hl-advl">${L.map(a=>`<div class="hl-adv ${a.done?"done":""}">${a.done?"✔":"📌"} 督導建議事項（${e(this.t(a.at))}${a.by?" "+e(a.by):""}）：${e(a.text)}${a.done?`　<b>${e(this.doneTxt(s,a))}</b>`:""}${side==="ship"&&this.o.canWrite()?`　<a onclick="HL.advDone('${s}','${a.id}')">✔ 已處理</a>`:""}</div>`).join("")}</div>`;},
+  chatBtn(s,k,label){const L=this.advList(s,k).filter(m=>!m.done),u=L.filter(m=>this.isNew(m,this.o.side)).length;if(!L.length)return "";label="📌 建議";
     return `<button type="button" class="btn sm" onclick="HL.open('${s}','${this.esc(k)}')">${label||"💬"}${L.length?` ${L.length}`:""}${u?`<span class="hl-badge">${u}</span>`:""}</button>`;},
   /* 雲端 read-modify-write：fn(cur) 回傳 false＝不用寫 */
   async mut(s,fn){const cur=await this.o.get("hvpq_chat_"+s)||{};if(!Array.isArray(cur.msgs))cur.msgs=[];const r=fn(cur);this.chat[s]=cur;if(r===false)return cur;await this.o.set("hvpq_chat_"+s,cur);this.chat[s]=cur;return cur;},
@@ -57,7 +59,7 @@ const HL={o:null,subs:{},chat:{},cur:null,_poll:null,
   async advWd(s,id){try{await this.mut(s,cur=>{const m=cur.msgs.find(x=>String(x.id)===String(id));if(!m)return false;m.wd=true;m.wdAt=Date.now();});this.o.toast("已撤回這則建議事項（船上不再顯示）");this.changed(s);}catch(e){this.o.toast("⚠ "+e.message,true);}},
   /* 船上送出時：有改到的題目，待處理的建議事項自動標「已處理」 */
   async autoDone(s,keys,v,by){const set=new Set(keys);let n=0;await this.mut(s,cur=>{cur.msgs.forEach(m=>{if(m.adv&&!m.wd&&!m.done&&m.k&&set.has(m.k)){Object.assign(m,{done:true,auto:true,doneBy:by,doneAt:Date.now(),doneV:v});m.seen=Object.assign({},m.seen,{co:false});n++;}});if(!n)return false;});return n;},
-  async markSeen(s,f){const side=this.o.side;const hit=m=>!m.wd&&m.side!==side&&!(m.seen||{})[side]&&(f==="all"||m.k===f);if(!this.msgs(s).some(hit)||!this.o.canWrite())return;
+  async markSeen(s,f){const side=this.o.side;const hit=m=>this.isNew(m,side)&&(f==="all"||m.k===f);if(!this.msgs(s).some(hit)||!this.o.canWrite())return;
     try{await this.mut(s,cur=>{let n=0;cur.msgs.forEach(m=>{if(hit(m)){m.seen=Object.assign({},m.seen,{[side]:true});n++;}});if(!n)return false;});this.changed(s,true);}catch(e){}},
   changed(s,quiet){if(this.cur&&this.cur.s===s)this.paint();this.o.onChange&&this.o.onChange(s,quiet);},
   /* ── 💬 船岸溝通視窗：上＝📌 建議事項、下＝💬 對話・補充說明，中間可上下拖拉 ── */
@@ -74,14 +76,14 @@ const HL={o:null,subs:{},chat:{},cur:null,_poll:null,
     const inK=m=>c.f==="all"||m.k===c.f;
     const talk=this.msgs(s).filter(m=>!m.adv&&!m.wd&&inK(m)).sort((a,b)=>a.at-b.at);
     const advs=this.advList(s).filter(inK).sort((a,b)=>(!!a.done-!!b.done)||a.at-b.at);
-    const ks=[...new Set(this.msgs(s).filter(m=>!m.wd&&m.k).map(m=>m.k).concat(c.f!=="all"?[c.f]:[]))].sort((a,b)=>a.localeCompare(b,undefined,{numeric:true}));
+    const ks=[...new Set(this.advList(s).filter(m=>m.k).map(m=>m.k).concat(c.f!=="all"?[c.f]:[]))].sort((a,b)=>a.localeCompare(b,undefined,{numeric:true}));
     const nPend=advs.filter(a=>!a.done).length,nDone=advs.length-nPend;
     const qc=k=>`<span class="hl-qc" data-k="${e(k||"all")}">${k?e(k):"整份"}</span>`;
     const adCard=a=>`<div class="hl-ad ${a.done?"done":""}"><div class="mt">${qc(a.k)}<b>🏢 ${e(a.by)}</b><span>${e(this.t(a.at))}</span>${a.done?`<span class="hl-tag ok">✔ ${e(this.doneTxt(s,a))}</span>`:'<span class="hl-tag r">待處理</span>'}</div><div class="tx">${e(a.text)}</div>
-      ${canW?`<div class="row">${side==="ship"?`<button class="btn sm" data-done="${e(a.id)}">${a.done?"↺ 改回待處理":"✔ 已處理"}</button><button class="btn sm" data-reply="${e(a.k||"all")}">💬 補充說明</button>`:`${a.done?"":`<button class="btn sm" data-wd="${e(a.id)}">撤回</button>`}`}</div>`:""}</div>`;
+      ${canW?`<div class="row">${side==="ship"?`<button class="btn sm" data-done="${e(a.id)}">${a.done?"↺ 改回待處理":"✔ 已處理"}</button>`:`${a.done?"":`<button class="btn sm" data-wd="${e(a.id)}">撤回</button>`}`}</div>`:""}</div>`;
     const qt=c.f!=="all"?(this.o.qTitle(c.f)||""):"";
-    el.innerHTML=`<div class="hl-h"><b>💬 ${e(s)} 船岸溝通</b><span class="sub">${side==="ship"?"和公司督導":"和船上"}</span><button type="button" data-x>✕</button></div>
-      <div class="hl-f"><span class="hint">看：</span><select id="hlF"><option value="all">全部題目</option>${ks.map(k=>`<option value="${e(k)}" ${c.f===k?"selected":""}>${e(k)}（${this.msgs(s).filter(m=>!m.wd&&m.k===k).length}）</option>`).join("")}</select>${c.f!=="all"?`<span class="hl-q"><b>${e(c.f)}</b> ${e(qt)}</span>`:""}</div>
+    el.innerHTML=`<div class="hl-h"><b>📌 ${e(s)} 督導建議事項</b><span class="sub">${side==="ship"?"公司督導寫給本船":"寫給船上"}</span><button type="button" data-x>✕</button></div>
+      <div class="hl-f"><span class="hint">看：</span><select id="hlF"><option value="all">全部題目</option>${ks.map(k=>`<option value="${e(k)}" ${c.f===k?"selected":""}>${e(k)}（${this.advList(s,k).length}）</option>`).join("")}</select>${c.f!=="all"?`<span class="hl-q"><b>${e(c.f)}</b> ${e(qt)}</span>`:""}</div>
       <div class="hl-sec hl-adv-sec"><div class="hl-st">📌 建議事項 <span class="hint">（待處理 ${nPend}${nDone?`／已處理 ${nDone}`:""}）</span></div>
         <div class="hl-al">${advs.filter(a=>!a.done).map(adCard).join("")||`<div class="hl-day">${side==="ship"?"目前沒有待處理的建議事項 👍":"沒有待處理的建議事項"}</div>`}
           ${nDone?`<details class="hl-done"><summary>✔ 已處理 ${nDone} 則（點開看）</summary>${advs.filter(a=>a.done).map(adCard).join("")}</details>`:""}</div>
@@ -89,12 +91,8 @@ const HL={o:null,subs:{},chat:{},cur:null,_poll:null,
           <textarea id="hlAT" rows="2" placeholder="寫給船上的建議事項（船上該題下面一定會顯示）…"></textarea>
           <div class="row"><span class="hint">寫在這裡就會顯示在船上；船上改了該題送出會自動變已處理</span><span class="sp"></span><button class="btn p sm" id="hlAGo">＋ 加入建議事項</button></div></div>`
         :side==="ship"?`<div class="hl-i adv"><span class="hint">改好該題並「📤 送出公司」，建議事項會自動變已處理；確認原本就對，也可以直接按「✔ 已處理」。</span></div>`:""}</div>
-      <div class="hl-split" title="上下拖拉調整高度（點兩下恢復）"><span></span></div>
-      <div class="hl-sec hl-talk"><div class="hl-st">💬 對話・補充說明 <span class="hint">（${talk.length}）</span></div>
-        <div class="hl-b" id="hlB">${talk.map(m=>`<div class="hl-msg ${m.side===side?"mine":""}"><div class="mt"><b>${m.side==="co"?"🏢":"🚢"} ${e(m.by)}</b><span>${e(this.t(m.at))}</span>${c.f==="all"&&m.k?qc(m.k):""}</div><div class="tx">${e(m.text)}</div></div>`).join("")||`<div class="hl-day">還沒有對話</div>`}</div>
-        ${canW?`<div class="hl-i"><textarea id="hlT" rows="2" placeholder="${side==="ship"?"問督導、補充說明…":"回覆船上、補充說明…"}"></textarea>
-          <div class="row"><span class="hint">${c.f==="all"?"整份 HVPQ 的對話":`掛在 <b>${e(c.f)}</b> 這一題`}</span><span class="sp"></span><button class="btn p sm" id="hlGo">送出</button></div></div>`:`<div class="hl-i"><span class="hint">預覽模式不能留言</span></div>`}</div>`;
-    const b=el.querySelector("#hlB");if(b)b.scrollTop=b.scrollHeight;this.bindSplit(el);
+      <div class="hl-foot hint">${side==="ship"?"有問題要問督導，請用 LINE／WeChat 聯絡。":"其他溝通請用 LINE／WeChat。"}</div>`;
+    /* 2026-12-04 對話區取消（舊的對話資料保留在 hvpq_chat_，只是不顯示） */
     el.querySelector("[data-x]").onclick=()=>this.close();
     el.querySelector("#hlF").onchange=ev=>{c.f=ev.target.value;this.paint();this.markSeen(s,c.f);};
     el.querySelectorAll(".hl-qc").forEach(x=>x.onclick=()=>{c.f=x.dataset.k;this.paint();this.markSeen(s,c.f);});
@@ -123,8 +121,22 @@ const HL={o:null,subs:{},chat:{},cur:null,_poll:null,
     return {list:Object.values(G).sort((a,b)=>b.s.length-a.s.length),empty,n:(x.ships||[]).length-(x.i>=0?1:0)};},
   sisTxt(x){const g=this.sisGroups(x);if(!g.list.length)return "同型船也都沒填";
     return g.list.map(y=>`${y.s.join("、")} 填「${y.v}」`).join("；")+(g.empty.length?`；${g.empty.join("、")} 空白`:"");},
-  sisHtml(x){const g=this.sisGroups(x),e=s=>this.esc(s);if(!g.list.length)return '<span style="color:#8a96a3">同型船也都沒填</span>';
-    return g.list.map(y=>`<div>${e(y.v)} <small style="color:#5a6b7b;font-weight:700;white-space:nowrap">（${e(y.s.join("、"))}${g.n>1?`，${y.s.length}/${g.n} 艘`:""}）</small></div>`).join("")
+  /* 2026-12-04 不一樣的字標橘底：以字詞（空白、逗號、斜線、括號分開）比對，a 裡面 b 沒有的字詞標起來；大小寫不算不同 */
+  diffMark(a,b){const e=s=>this.esc(s);a=String(a==null?"":a);b=String(b==null?"":b);if(!a||!b||/ 列/.test(a)||/ 列/.test(b))return e(a);
+    const tk=s=>s.split(/(\s+|[,;\/()、，；]+)/).filter(t=>t!=="");const sep=t=>/^(\s+|[,;\/()、，；]+)$/.test(t);const nz=t=>t.toLowerCase();
+    const A=tk(a),B=tk(b).filter(t=>!sep(t)).map(nz);const W=A.map((t,i)=>[nz(t),i]).filter(([t,i])=>!sep(A[i]));
+    const n=W.length,m=B.length;if(n*m>40000)return e(a);const L=Array.from({length:n+1},()=>new Uint16Array(m+1));
+    for(let i=n-1;i>=0;i--)for(let j=m-1;j>=0;j--)L[i][j]=W[i][0]===B[j]?L[i+1][j+1]+1:Math.max(L[i+1][j],L[i][j+1]);
+    const keep=new Set();let i=0,j=0;while(i<n&&j<m){if(W[i][0]===B[j]){keep.add(W[i][1]);i++;j++;}else if(L[i+1][j]>=L[i][j+1])i++;else j++;}
+    if(!keep.size)return e(a);
+    return A.map((t,k)=>sep(t)||keep.has(k)?e(t):`<mark class="hl-df" style="background:#fbd9b6;color:#8a4210;border-radius:3px;padding:0 2px" title="這裡跟另一邊不一樣">${e(t)}</mark>`).join("");},
+  /* 本船的值，標出跟同型船（最多艘填的那個答案）不一樣的字 */
+  mineHtml(x){const v=(x.vals||[])[x.i];const g=this.sisGroups(x);return g.list.length?this.diffMark(v,g.list[0].v):this.esc(v||"");},
+  /* sisTxt 的 HTML 版（同型船的值標出跟本船不一樣的字） */
+  sisInline(x){const g=this.sisGroups(x),e=s=>this.esc(s),me=(x.vals||[])[x.i];if(!g.list.length)return "同型船也都沒填";
+    return g.list.map(y=>`${e(y.s.join("、"))} 填「${this.diffMark(y.v,me)}」`).join("；")+(g.empty.length?`；${e(g.empty.join("、"))} 空白`:"");},
+  sisHtml(x){const g=this.sisGroups(x),e=s=>this.esc(s);if(!g.list.length)return '<span style="color:#8a96a3">同型船也都沒填</span>';const me=(x.vals||[])[x.i];
+    return g.list.map(y=>`<div>${this.diffMark(y.v,me)} <small style="color:#5a6b7b;font-weight:700;white-space:nowrap">（${e(y.s.join("、"))}${g.n>1?`，${y.s.length}/${g.n} 艘`:""}）</small></div>`).join("")
       +(g.empty.length?`<div style="color:#8a96a3;font-size:11.5px">空白：${e(g.empty.join("、"))}</div>`:"");},
   diffIds(ix,A,B){const out=[];new Set(Object.keys(A).concat(Object.keys(B))).forEach(id=>{const c=ix.c[id];if(!c||c.type==="diagrameditor"||(A[id]&&A[id].type==="diagrameditor"))return;if(!this.same(A[id],B[id]))out.push(id);});return out;},
   /* 顯示用的值：表格題＝幾列，其他用 Ed.fmtVal（日期 15 July 2010、Yes／No、數字＋單位） */
@@ -152,7 +164,7 @@ const HL={o:null,subs:{},chat:{},cur:null,_poll:null,
 #hlChat .hl-f{padding:7px 10px;border-bottom:1px solid #dfe6eb;display:flex;gap:6px;flex-wrap:wrap;align-items:center;background:#f8fafc}
 #hlChat .hl-f select{font:inherit;padding:3px 6px;border:1px solid #c6d4e1;border-radius:6px;max-width:200px}#hlChat .hl-q{font-size:12.5px;color:#33495c;flex-basis:100%}
 #hlChat .hl-sec{display:flex;flex-direction:column;min-height:0}
-#hlChat .hl-adv-sec{flex:0 1 50%;min-height:150px;background:#fffaf5}#hlChat .hl-talk{flex:1 1 50%}
+#hlChat .hl-adv-sec{flex:1 1 auto;min-height:150px;background:#fffaf5}#hlChat .hl-foot{padding:6px 10px;border-top:1px solid #dfe6eb;background:#f7f9fb;font-size:12px}#hlChat .hl-talk{flex:1 1 50%}
 #hlChat .hl-split{flex:none;height:12px;cursor:row-resize;display:flex;align-items:center;justify-content:center;background:#f1f4f7;border-top:1px solid #dfe6eb;border-bottom:1px solid #dfe6eb;touch-action:none}
 #hlChat .hl-split span{width:44px;height:4px;border-radius:2px;background:#9fb3c4}#hlChat .hl-split:hover span,#hlChat .hl-split.on span{background:#d97a2b}
 #hlChat .hl-st{padding:6px 10px;font-weight:700;font-size:13px;color:#1a4c75;display:flex;gap:6px;align-items:center;background:#eef3f8;border-bottom:1px solid #dfe6eb}
