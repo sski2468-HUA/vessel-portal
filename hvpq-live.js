@@ -121,7 +121,9 @@ const HL={o:null,subs:{},chat:{},cur:null,_poll:null,
   disp(Ed,c,r){if(!r)return "";if(r.cells){const n=new Set(r.cells.filter(x=>String(x.v).trim()!=="").map(x=>x.row)).size;return n?n+" 列（表格）":"";}return Ed.fmtVal(c,r);},
   /* ── 同型船對照「🔄 更新」：已確認的船上版 → 跟比對用的 PDF 答案逐題比，意思不同的才記下來（格式差異如 m／mtrs、日期寫法不算） ── */
   liveMap(Ed,P,doc){const pi=Ed.pdfIndex(),map={};const NZ=v=>String(v==null?"":v).toLowerCase().replace(/[^a-z0-9.]/g,"").replace(/\.(?!\d)/g,"");
-    doc.order.forEach(k=>{const b=doc.map[k];if(!b||b.n>0)return;const id=pi[String(k).split("~")[0]];if(!id)return;const c=Ed.ix.c[id];if(!c||["gridentry","multientry","diagrameditor"].includes(c.type))return;
+    doc.order.forEach(k0=>{let k=k0,b=doc.map[k];if(!b||b.n>0)return;const id=pi[String(k).split("~")[0]];if(!id)return;
+      /* 2026-12-04 PDF 有些題目答案放在子項「.1」（例：9.12.2 標題空白、9.12.2.1＝Yes），編輯器只有 9.12.2 → 改用 .1 比對、寫回 .1 */
+      if(!((b.a0!==undefined?b.a0:b.a)||"")&&doc.map[k+".1"]&&!pi[k+".1"]){k=k+".1";b=doc.map[k];if(!b||b.n>0)return;}const c=Ed.ix.c[id];if(!c||["gridentry","multientry","diagrameditor"].includes(c.type))return;
       const r=P.resp[id];const old=(b.a0!==undefined?b.a0:b.a)||""; /* a0＝PDF 原本的答案（被舊的船上版蓋過也用 PDF 比） */const nv=r&&!r.cells?String(r.v==null?"":r.v):"";let same;
       if(c.type==="date")same=(Ed.iso(old)||NZ(old))===(nv?nv.slice(0,10):"");
       else if(c.type==="decimal"||c.type==="integer"){const m=String(old).replace(/,/g,"").match(/-?\d+(\.\d+)?/);same=(!m&&nv==="")||(!!m&&nv!==""&&Number(m[0])===Number(nv));}
