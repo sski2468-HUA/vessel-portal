@@ -145,16 +145,16 @@ const Cmp={o:null,gid:"",cur:"",mode:"all",rows:[],chs:[],lay:(()=>{try{return l
     const top=o.top||50;const toc=el.querySelector("#cmpToc");toc.style.top=top+"px";toc.style.maxHeight=`calc(100vh - ${top+16}px)`;
     this.build();this.paint();},
   G(){return this.o.groups.find(g=>g.id===this.gid);},
-  /* 2026-12-04 自訂比較的船：off={船組id:[不比的船]}（存在本機瀏覽器）；本船（o.me）一定要比；至少留 2 艘 */
+  /* 2026-12-04 自訂比較的船：off={船組id:[不比的船]}（存在本機瀏覽器）；船上平台（o.lockMe）本船一定要比；主系統的受檢準備船可以取消；至少留 2 艘 */
   off:(()=>{try{return JSON.parse(localStorage.getItem("hvpq_cmp_off"))||{};}catch(e){return {};}})(),
   allShips(){const g=this.G();if(!g)return [];let L=g.ships.filter(s=>this.o.docs[s]);if(this.o.me&&L.includes(this.o.me))L=[this.o.me].concat(L.filter(s=>s!==this.o.me));return L;},
-  ships(){const A=this.allShips(),off=this.off[this.gid]||[];const L=A.filter(s=>s===this.o.me||!off.includes(s));return L.length>=2||A.length<2?L:A;},
+  ships(){const A=this.allShips(),off=this.off[this.gid]||[];const L=A.filter(s=>(this.o.lockMe&&s===this.o.me)||!off.includes(s));return L.length>=2||A.length<2?L:A;},
   pickShip(s){const A=this.allShips(),off=(this.off[this.gid]||[]).filter(x=>A.includes(x));const i=off.indexOf(s);
     if(i>=0)off.splice(i,1);else{if(A.length-off.length<=2){toast("⚠ 至少要比 2 艘船",true);return;}off.push(s);}
     if(off.length)this.off[this.gid]=off;else delete this.off[this.gid];try{localStorage.setItem("hvpq_cmp_off",JSON.stringify(this.off));}catch(e){}this.build();this.paint();},
   paintShips(){const A=this.allShips(),V=this.ships(),box=this.el.querySelector('[data-x="s"]');if(!box)return;
     if(A.length<3){box.style.display="none";return;}box.style.display="";
-    box.innerHTML=`<b>比較的船</b>${A.map(s=>{const on=V.includes(s),me=s===this.o.me;return `<button type="button" class="${on?"on":""}" data-s="${esc(s)}" ${me?"disabled title=\"本船一定要比\"":""}>${on?"☑":"☐"} ${esc(s)}${me?"（本船）":""}</button>`;}).join("")}<span class="hint">${V.length}/${A.length} 艘${V.length<A.length?`　<a data-all>全部都比</a>`:""}　（只影響畫面，存在這台電腦）</span>`;
+    box.innerHTML=`<b>比較的船</b>${A.map(s=>{const on=V.includes(s),me=s===this.o.me,lk=me&&this.o.lockMe;return `<button type="button" class="${on?"on":""}" data-s="${esc(s)}" ${lk?"disabled title=\"本船一定要比\"":""}>${on?"☑":"☐"} ${esc(s)}${me?"（本船）":""}</button>`;}).join("")}<span class="hint">${V.length}/${A.length} 艘${V.length<A.length?`　<a data-all>全部都比</a>`:""}　（只影響畫面，存在這台電腦）</span>`;
     box.querySelectorAll("button[data-s]").forEach(b=>b.onclick=()=>this.pickShip(b.dataset.s));
     const a=box.querySelector("[data-all]");if(a)a.onclick=()=>{delete this.off[this.gid];try{localStorage.setItem("hvpq_cmp_off",JSON.stringify(this.off));}catch(e){}this.build();this.paint();};},
   val(s,k){const d=this.o.docs[s];const b=d&&d.map[k];if(!b)return "";return b.n>0?b.n+" 列":(b.a||"");},

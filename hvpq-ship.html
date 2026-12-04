@@ -117,7 +117,7 @@ html.pgfull.pgmx #bn{display:none!important}
 <div id="toast"></div>
 <script src="photo-cloud.js"></script>
 <script src="hvpq6-fields.js?v=20261203"></script>
-<script src="hvpq-cmp.js?v=20261204g"></script>
+<script src="hvpq-cmp.js?v=20261204h"></script>
 <script src="hvpq6-guide.js?v=20261204"></script>
 <script src="hvpq-guide.js?v=20261204b"></script>
 <script src="hvpq-editor.js?v=20261204v"></script>
@@ -469,7 +469,7 @@ const Tool={pick:{},draft:null,saved:"{}",base:null,loaded:false,_quiet:false,_n
 
 /* ── 同型船逐章比對（hvpq-cmp.js，跟主系統共用）：左邊章節、同型船一欄一欄並排；點本船格子標註要改成什麼 ── */
 function paintMx(){$("#body").innerHTML=`<div class="card" style="padding:10px 12px"><div id="cmpRoot"></div></div>`;
-  Cmp.mount($("#cmpRoot"),{groups:[S.G],gid:S.G.id,docs:S.docs,me:SHIP,chg:S.chg,src:"ship",top:50,skip:SKIPQ,fmtD,
+  Cmp.mount($("#cmpRoot"),{groups:[S.G],gid:S.G.id,docs:S.docs,me:SHIP,lockMe:true,chg:S.chg,src:"ship",top:50,skip:SKIPQ,fmtD,
     hint:PV?"預覽模式不能標註":"點本船（橘框）格子可以標註要改成什麼",
     canMark:s=>s===SHIP&&!PV,
     cited:k=>{const c=citedOf(k);return c?(S.cited[c]||[]).length:0;},note:noteOf,
