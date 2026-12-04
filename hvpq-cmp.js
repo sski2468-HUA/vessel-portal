@@ -203,7 +203,7 @@ const Cmp={o:null,gid:"",cur:"",mode:"all",rows:[],chs:[],lay:(()=>{try{return l
     const AL=this.lay==="all";const inC=r=>AL||r.ch===C;
     const L=this.rows.map((r,i)=>[r,i]).filter(([r])=>q?(r.k.includes(q)||r.q.toLowerCase().includes(q)):inC(r)).filter(([r])=>this.pass(r));
     const all=q?this.rows.filter(r=>r.k.includes(q)||r.q.toLowerCase().includes(q)):this.rows.filter(inC);
-    const head=`<tr><th></th><th class="q">題目</th>${ships.map(s=>`<th class="${s===o.me?"me":""}">${s}${s===o.me?"（本船）":""}<small>${esc(o.fmtD?o.fmtD((o.docs[s]||{}).date):((o.docs[s]||{}).date||""))}</small></th>`).join("")}</tr>`;
+    const head=`<tr><th></th><th class="q">題目</th>${ships.map(s=>`<th class="${s===o.me?"me":""}">${s}${s===o.me?"（本船）":""}<small>${esc(o.fmtD?o.fmtD((o.docs[s]||{}).date):((o.docs[s]||{}).date||""))}${(o.docs[s]||{}).live&&(o.docs[s]).live.label?`<small style="color:var(--navy2,#2f6690);font-weight:700" title="公司已確認的船上線上版，蓋在 PDF 答案上">＋船上 ${esc(o.docs[s].live.label)}</small>`:""}</small></th>`).join("")}</tr>`;
     let body="",lastSe="",lastCh="";
     L.forEach(([r,ri])=>{if((AL||q)&&r.ch!==lastCh){lastCh=r.ch;const nd=L.filter(([x])=>x.ch===r.ch&&x.diff).length;body+=`<tr class="chh" data-c="${r.ch}"><td colspan="${ships.length+2}"><span>第 ${r.ch} 章　${esc(SECN.chn[r.ch]||"")}<small>${nd?`${nd} 題不一樣`:"沒有不一樣"}</small></span></td></tr>`;}
       if(r.se!==lastSe){lastSe=r.se;body+=`<tr class="sec" data-s="${r.se}"><td colspan="${ships.length+2}"><span>${r.se}　${esc(SECN.sen[r.se]||"")}</span></td></tr>`;}
