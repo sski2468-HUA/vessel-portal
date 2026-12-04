@@ -68,6 +68,7 @@ table.cmp-t{border-collapse:separate;border-spacing:0;width:100%;font-size:12.5p
 .cmp-own{margin-top:3px;font-size:11.5px;color:#2f6690;font-weight:700}.cmp-own span{font-weight:400;color:var(--ink2)}
 .cmp-own.st{color:#b5610f;background:#fff6e8;border:1px dashed #e0a54f;border-radius:6px;padding:2px 5px;font-weight:700}
 .cmp-t td.v.tb{min-width:300px;max-width:560px}
+/* 2026-12-04 欄寬「符合畫面」：所有船平分畫面寬，不用左右拖拉（900px 以上才有；手機／平板直式維持左右滑） */@media(min-width:900px){.cmp-fit table.cmp-t{table-layout:fixed;width:100%}.cmp-fit .cmp-t thead th:first-child{width:58px}.cmp-fit .cmp-t th.q{width:22%;min-width:0;max-width:none}.cmp-fit .cmp-t td.q{min-width:0;max-width:none}.cmp-fit .cmp-t thead th{white-space:normal;word-break:break-word}.cmp-fit .cmp-t td.v,.cmp-fit .cmp-t td.v.tb{min-width:0;max-width:none;overflow-wrap:anywhere}.cmp-fit .cmp-mt{max-width:100%}}@media(max-width:899px){.cmp-wseg{display:none!important}}
 .cmp-mt{max-height:300px;overflow:auto;border:1px solid var(--line);border-radius:6px;background:#fff;margin-top:3px;cursor:auto;font-weight:400;color:var(--ink)}
 .cmp-mt table{border-collapse:collapse;font-size:11px;width:max-content;min-width:100%}
 .cmp-mt th{position:sticky;top:0;background:#f1f5f9;font-weight:700;color:var(--ink2);padding:3px 5px;border-bottom:1px solid var(--line);white-space:normal;min-width:44px;max-width:110px;text-align:left;vertical-align:bottom;line-height:1.25}
@@ -118,13 +119,13 @@ function kcmp(a,b){const x=bq(a).split(".").map(Number),y=bq(b).split(".").map(N
 function copyText(t){if(navigator.clipboard&&window.isSecureContext)return navigator.clipboard.writeText(t);const a=document.createElement("textarea");a.value=t;document.body.appendChild(a);a.select();try{document.execCommand("copy");}catch(e){}a.remove();return Promise.resolve();}
 const toast=(m,e)=>{if(typeof window.toast==="function")window.toast(m,e);else alert(m);};
 
-const Cmp={o:null,gid:"",cur:"",mode:"all",rows:[],chs:[],lay:(()=>{try{return localStorage.getItem("hvpq_cmp_lay")||"ch";}catch(e){return "ch";}})(),
+const Cmp={o:null,gid:"",cur:"",mode:"all",rows:[],chs:[],lay:(()=>{try{return localStorage.getItem("hvpq_cmp_lay")||"ch";}catch(e){return "ch";}})(),fit:(()=>{try{return localStorage.getItem("hvpq_cmp_fit")!=="0";}catch(e){return true;}})(),
   /* 2026-12-04 本輪獨有註記：o.own={船:{題號:{val 註記當時的值, why, src, by, at}}}；值沒變＝不算不一樣，值變了＝照常比對並顯示上次註記 */
   own(s,k){return (((this.o.own||{})[s]||{})[k])||null;},
   ownOk(s,k,v){const n=this.own(s,k);return !!(n&&same(n.val||"",v||""));},
   mount(el,o){css();this.el=el;this.o=o;
     if(!o.groups.some(g=>g.id===this.gid))this.gid=o.gid&&o.groups.some(g=>g.id===o.gid)?o.gid:((o.groups[0]||{}).id||"");
-    el.innerHTML=`<div class="cmp-bar"><h2>🔍 同船型逐章比對</h2><span class="cmp-seg" data-x="g"></span><span class="cmp-seg" data-x="m"></span><span class="cmp-seg" data-x="l"></span>
+    el.innerHTML=`<div class="cmp-bar"><h2>🔍 同船型逐章比對</h2><span class="cmp-seg" data-x="g"></span><span class="cmp-seg" data-x="m"></span><span class="cmp-seg" data-x="l"></span><span class="cmp-seg cmp-wseg" data-x="w"></span>
         <input class="cmp-q" id="cmpQ" placeholder="搜尋題號／題目" value="${esc(this.q||"")}"><span class="sp"></span><button class="btn cmp-mk-btn" data-x="sum">✏️ 修改清單<b>0</b></button></div>
       <div class="cmp-lg"><span><i style="background:#fff;border-color:var(--line)"></i>大家一樣</span><span><i style="background:var(--o-bg);border-color:var(--o-bd)"></i>跟多數船不同</span><span><i style="background:var(--r-bg);border-color:var(--r-bd)"></i>沒填（別艘有填）</span><span><i style="background:#ecf7ef;border-color:#9fd1b0"></i>已標註要修改（<del>舊</del>→新）</span><span><i style="background:#eef4fb;border-color:#9db8d0"></i>📌 本輪獨有（已註記，不算不一樣）</span>${o.me?`<span><i style="background:#ffe9d2;border-color:var(--or)"></i>本船</span>`:""}<span>${o.hint||""}</span></div>
       <select class="cmp-sel" id="cmpSel"></select>
@@ -176,6 +177,10 @@ const Cmp={o:null,gid:"",cur:"",mode:"all",rows:[],chs:[],lay:(()=>{try{return l
     /* 2026-12-04 顯示方式：逐章（點左邊章節）／全部章節一次列出 */
     el.querySelector('[data-x="l"]').innerHTML=[["ch","逐章"],["all","全部章節"]].map(([m,l])=>`<button class="${m===this.lay?"on":""}" data-l="${m}" title="${m==="all"?"所有章節一次列出（配合「只看不一樣」可一次看完所有不同處）":"一次看一章，點左邊章節切換"}">${l}</button>`).join("");
     el.querySelectorAll('[data-x="l"] button').forEach(b=>b.onclick=()=>{this.lay=b.dataset.l;try{localStorage.setItem("hvpq_cmp_lay",this.lay);}catch(e){}this.paint();const tw=this.el.querySelector(".cmp-tw");if(tw)tw.scrollTop=0;});
+    /* 2026-12-04 欄寬：符合畫面（所有船一起排進畫面寬，不用左右拉；長字自動換行）／依內容（原本，欄位依內容撐開可左右拉） */
+    el.querySelector('[data-x="w"]').innerHTML=[[1,"↔ 符合畫面"],[0,"依內容寬"]].map(([v,l])=>`<button class="${(this.fit?1:0)===v?"on":""}" data-w="${v}" title="${v?"所有船的欄位平分畫面寬度，不用左右拖拉（長的內容自動換行）":"欄位依內容撐開，內容多時要左右拖拉"}">${l}</button>`).join("");
+    el.querySelectorAll('[data-x="w"] button').forEach(b=>b.onclick=()=>{this.fit=b.dataset.w==="1";try{localStorage.setItem("hvpq_cmp_fit",this.fit?"1":"0");}catch(e){}this.paint();});
+    el.classList.toggle("cmp-fit",!!this.fit);
     el.querySelector('[data-x="sum"] b').textContent=this.nMarks();
     this.paintToc();this.paintMain();this.loadRows();},
   paintToc(){const C=this.cur.split(".")[0];let h="",opt="";
