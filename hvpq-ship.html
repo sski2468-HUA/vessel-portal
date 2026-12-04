@@ -115,11 +115,11 @@ html.pgfull #bn{display:none!important}
 <div id="toast"></div>
 <script src="photo-cloud.js"></script>
 <script src="hvpq6-fields.js?v=20261203"></script>
-<script src="hvpq-cmp.js?v=20261204c"></script>
+<script src="hvpq-cmp.js?v=20261204d"></script>
 <script src="hvpq6-guide.js?v=20261204"></script>
-<script src="hvpq-guide.js?v=20261204"></script>
-<script src="hvpq-editor.js?v=20261204b"></script>
-<script src="hvpq-live.js?v=20261204b"></script>
+<script src="hvpq-guide.js?v=20261204b"></script>
+<script src="hvpq-editor.js?v=20261204s"></script>
+<script src="hvpq-live.js?v=20261204c"></script>
 <script>
 /* ════════ 船上平台：HVPQ 填寫參考（2026-12-03）════════
    資料來源（主系統 HVPQ 分析上傳／整理）：app_db hvpq_index、hvpq_doc_<船>、hvpq_rows_<船>、hvpq_notes、hvpq_ignore、hvpq_cited
@@ -182,7 +182,7 @@ function compute(){const ships=S.G.ships.filter(s=>S.docs[s]);const i=ships.inde
     items.push({k,q,ck,top,vals,cats,ships,i});});
   S.items=items;S.ships=ships;const mine=items.filter(x=>x.cats[i]);S.mine={r:mine.filter(x=>x.cats[i]==="r"),o:mine.filter(x=>x.cats[i]==="o")};
   /* 線上編輯器用的標記（必改／需確認；已註記本船確實不同的不算） */
-  const L=listItems();R.byShip[SHIP]={r:L.filter(x=>x.cats[i]==="r").map(x=>({k:x.k,cat:"r",top:x.top})),o:L.filter(x=>x.cats[i]==="o").map(x=>({k:x.k,cat:"o",top:x.top}))};
+  const L=listItems();R.byShip[SHIP]={r:L.filter(x=>x.cats[i]==="r").map(x=>({k:x.k,cat:"r",top:x.top,vals:x.vals,ships:x.ships,i:x.i})),o:L.filter(x=>x.cats[i]==="o").map(x=>({k:x.k,cat:"o",top:x.top,vals:x.vals,ships:x.ships,i:x.i}))};
   badges();chgBadge();}
 function chgList(){return Object.entries(S.chg[SHIP]||{}).map(([k,m])=>({k,m,done:m.to&&NZ(valOf(S.docs[SHIP],k))===NZ(m.to)}));}
 function chgBadge(){const L=chgList(),n=L.filter(x=>!x.done).length,b=$("#nChg");if(!b)return;b.textContent="✏"+n;b.style.display=n?"":"none";}
@@ -233,14 +233,14 @@ function paintList(){const L=listItems(),sm=sentMap(),ownL=Object.entries((S.own
   const can=L.filter(x=>!sm[baseQ(x.k)]);const np=can.filter(x=>pk(x.k)).length;const d=S.docs[SHIP],lv=S.live[SHIP];
   const row=x=>{const c=x.cats[x.i],qn=Tool.qnOf(x.k),s=sm[baseQ(x.k)],rp=S.reply[x.k],n=noteOf(x.k);
     return `<tr class="${s?"pend":""}"><td class="ck" data-l="">${s?"":`<input type="checkbox" data-pk="${esc(x.k)}" ${pk(x.k)?"checked":""} ${PV?"disabled":""} title="要改">`}</td><td class="qn">${esc(x.k)}</td>
-      <td data-l=""><b>${esc(x.q)}</b> <span class="tag ${c==="r"?"t-r":"t-o"}">${c==="r"?"必改":"需確認"}</span>${citedTag(x.k)} <a class="lnk" data-sis="${esc(x.k)}">看同型船 ▸</a>${window.HvpqGuide?HvpqGuide.html(x.k,x.q):""}${n?`<div class="tip"><b>公司說明：</b>${esc(n)}</div>`:""}${HL.advHtml(SHIP,qn,"ship")}
+      <td data-l=""><b>${esc(x.q)}</b> <span class="tag ${c==="r"?"t-r":"t-o"}">${c==="r"?"必改":"需確認"}</span>${citedTag(x.k)}${MUST.includes(baseQ(x.k))?`<span class="tag t-r" title="公司指定每艘船都一定要填的題目，同型船沒填也一樣要補">公司指定必填</span>`:""} <a class="lnk" data-sis="${esc(x.k)}">看同型船 ▸</a>${window.HvpqGuide?HvpqGuide.html(x.k,x.q,true):""}${n?`<div class="tip"><b>公司說明：</b>${esc(n)}</div>`:""}${HL.advHtml(SHIP,qn,"ship")}
         ${s?`<div style="margin-top:4px">${HL.ST(s)} <span class="hint">已隨 ${esc(HL.VL(SHIP,s))} 送出${s.st==="ok"?"，等公司更新比對表":s.st==="ret"?"，公司退回，請看建議":""}</span></div>`:""}${rp&&!s?`<div class="hint" style="margin-top:3px">（之前回覆：${rp.st==="updated"?"已更新 HVPQ":"本船確實不同"}${rp.note?"｜"+esc(rp.note):""}，${esc(rp.by||"")} ${esc(fmtT(rp.at))}）</div>`:""}</td>
-      <td data-l="本船現在" class="${c==="r"?"c-r":"c-o"}">${cellVal(x,x.i)}</td><td data-l="同型船多數">${esc(x.top)}</td>
+      <td data-l="本船現在" class="${c==="r"?"c-r":"c-o"}">${cellVal(x,x.i)}</td><td data-l="同型船怎麼填">${HL.sisHtml(x)}</td>
       <td style="white-space:nowrap">${HL.chatBtn(SHIP,qn,"💬")} ${s||PV?"":`<button class="btn sm" type="button" data-own="${esc(x.k)}">📌 本船確實不同</button>`}</td></tr>`;};
-  $("#body").innerHTML=`<div class="kp"><div><b style="color:var(--bad)">${L.filter(x=>x.cats[x.i]==="r").length}</b>🔴 必改：本船沒填，姊妹船都有填</div><div><b style="color:#b5610f">${L.filter(x=>x.cats[x.i]==="o").length}</b>🟠 需確認：只有本船跟姊妹船不同</div><div><b style="color:var(--ok)">${L.length-can.length}</b>📤 已送出公司（等確認／更新比對）</div></div>
+  $("#body").innerHTML=`<div class="kp"><div><b style="color:var(--bad)">${L.filter(x=>x.cats[x.i]==="r").length}</b>🔴 必改：本船沒填，但姊妹船都有填；或公司指定必填題（1.5.10、1.5.12、9.6.6）沒填</div><div><b style="color:#b5610f">${L.filter(x=>x.cats[x.i]==="o").length}</b>🟠 需確認：只有本船跟姊妹船不同</div><div><b style="color:var(--ok)">${L.length-can.length}</b>📤 已送出公司（等確認／更新比對）</div></div>
     <div class="card"><h3>📋 本船跟同型船不一樣的題目（${L.length} 題）<span class="x"><button class="btn sm" type="button" id="lsAll">全選</button><button class="btn sm" type="button" id="lsNone">全不選</button><button class="btn p" type="button" id="lsGo" ${np?"":"disabled"}>✏️ 帶到線上編輯器修改（${np} 題）</button></span></h3>
       <div class="hint">比對依據：公司收到的最新版 ${esc(fmtD(d.date))}${lv&&d.live?`＋本船線上送出 ${esc(lv.label||"")}（公司已確認）`:""}。每題二選一：<b>☑ 要改</b> → 帶到線上編輯器修改後「📤 送出公司」；或按 <b>📌 本船確實不同</b> 寫原因，以後不再列進來。有疑問按「💬」直接問督導。</div></div>
-    ${L.length?`<div class="card" style="padding:0;overflow:hidden"><div style="overflow-x:auto"><table class="tl"><thead><tr><th>要改</th><th>題號</th><th>題目</th><th>本船現在</th><th>同型船多數</th><th></th></tr></thead><tbody>${L.map(row).join("")}</tbody></table></div></div>`:`<div class="card empty">✓ 本船 HVPQ 跟同型船一致，目前沒有要確認的項目</div>`}
+    ${L.length?`<div class="card" style="padding:0;overflow:hidden"><div style="overflow-x:auto"><table class="tl"><thead><tr><th>要改</th><th>題號</th><th>題目</th><th>本船現在</th><th>同型船怎麼填</th><th></th></tr></thead><tbody>${L.map(row).join("")}</tbody></table></div></div>`:`<div class="card empty">✓ 本船 HVPQ 跟同型船一致，目前沒有要確認的項目</div>`}
     ${ownL.length?`<details class="card"><summary><b style="color:var(--navy2)">📌 已註記本船確實不同（${ownL.length} 題）</b> <span class="hint">不會列在上面；本船這題的值變了會再列出來</span></summary><div style="overflow-x:auto;margin-top:6px"><table class="tl"><thead><tr><th>題號</th><th>註記時的值</th><th>原因</th><th>註記人</th><th></th></tr></thead><tbody>${ownL.map(([k,o])=>`<tr><td class="qn">${esc(k)}</td><td data-l="註記時的值">${esc(o.val||"（空白）")}</td><td data-l="原因">${esc(o.why||"")}</td><td data-l="註記人" style="white-space:nowrap">${esc(o.by||"")} ${esc(fmtT(o.at))}${o.src==="co"?"（公司）":""}</td><td>${PV?"":`<button class="btn sm" type="button" data-unown="${esc(k)}">取消註記</button>`}</td></tr>`).join("")}</tbody></table></div></details>`:""}`;
   const B=$("#body"),keep=f=>{const y=window.scrollY;f();window.scrollTo(0,y);};
   B.querySelectorAll("[data-pk]").forEach(c=>c.onchange=()=>{if(c.checked)delete Tool.pick[c.dataset.pk];else Tool.pick[c.dataset.pk]=false;Tool.pickSave();keep(paintList);badges();});
@@ -251,9 +251,9 @@ function paintList(){const L=listItems(),sm=sentMap(),ownL=Object.entries((S.own
   B.querySelectorAll("[data-own]").forEach(b=>b.onclick=()=>askOwn(b.dataset.own));
   B.querySelectorAll("[data-unown]").forEach(b=>b.onclick=()=>ownSet(b.dataset.unown,null).catch(e=>toast("⚠ "+e.message,true)));}
 function sisShow(k){const x=S.items.find(i=>i.k===k);if(!x)return;const n=noteOf(k);
-  Side.open(`${k} ${x.q}`,`<div class="cmp">${x.ships.map((s,j)=>`<div class="${j===x.i?"me":""}">${s}${j===x.i?"（本船）":""}<small>${cellVal(x,j)}</small></div>`).join("")}</div>${n?`<div class="tip"><b>公司說明：</b>${esc(n)}</div>`:""}${window.HvpqGuide?HvpqGuide.html(x.k,x.q):""}`);}
+  Side.open(`${k} ${x.q}`,`<div class="cmp">${x.ships.map((s,j)=>`<div class="${j===x.i?"me":""}">${s}${j===x.i?"（本船）":""}<small>${cellVal(x,j)}</small></div>`).join("")}</div>${n?`<div class="tip"><b>公司說明：</b>${esc(n)}</div>`:""}${window.HvpqGuide?HvpqGuide.html(x.k,x.q,true):""}`);}
 function askOwn(k){const x=S.items.find(i=>i.k===k);if(!x)return;
-  modal("📌 本船確實不同",`<div><span class="qn">${esc(k)}</span> ${esc(x.q)}</div><div class="hint">本船：<b>${esc(x.vals[x.i]||"（空白）")}</b>　同型船多數：${esc(x.top)}</div><label>原因 *</label><textarea id="oWhy" rows="3" placeholder="例：本船繩索 2019 年換新，型號不同"></textarea><div class="hint">註記後這題不再算「不一樣」；之後本船這題的值變了，會再列出來。公司在同型船對照也看得到原因。</div>`,
+  modal("📌 本船確實不同",`<div><span class="qn">${esc(k)}</span> ${esc(x.q)}</div><div class="hint">本船：<b>${esc(x.vals[x.i]||"（空白）")}</b>　同型船：${esc(HL.sisTxt(x))}</div><label>原因 *</label><textarea id="oWhy" rows="3" placeholder="例：本船繩索 2019 年換新，型號不同"></textarea><div class="hint">註記後這題不再算「不一樣」；之後本船這題的值變了，會再列出來。公司在同型船對照也看得到原因。</div>`,
     async()=>{const w=$("#oWhy").value.trim();if(!w){toast("⚠ 請寫原因",true);return false;}const by=await needWho();if(!by)return false;
       try{await ownSet(k,{val:x.vals[x.i]||"",why:w,src:"ship",by,at:Date.now()});toast("📌 已註記本船確實不同");}catch(e){toast("⚠ 沒有存進雲端："+e.message,true);return false;}},"📌 註記");}
 async function ownSet(k,rec){if(PV){toast("預覽模式不會寫入");return;}const by=rec?rec.by:await needWho();if(!by)return;

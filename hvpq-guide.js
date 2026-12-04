@@ -52,7 +52,7 @@ const G={def:null,ov:{},cfg:{},loaded:false,titles:{},
   shown(){try{return localStorage.getItem("hvpq_guide_hide")!=="1";}catch(e){return true;}},
   setShown(on){try{localStorage.setItem("hvpq_guide_hide",on?"":"1");}catch(e){}},
   /* 題目下方的說明列 */
-  html(n,title){if(!this.shown())return "";const k=this.key(n)||String(n).split("~")[0];const t=this.get(n);if(title)this.titles[k]=title;const ce=this.canEdit();
+  html(n,title,force){if(!force&&!this.shown())return ""; /* 2026-12-04 force：不一樣清單、看同型船一律顯示，不受編輯器「顯示填寫說明」開關影響 */const k=this.key(n)||String(n).split("~")[0];const t=this.get(n);if(title)this.titles[k]=title;const ce=this.canEdit();
     if(!t&&!ce)return "";
     return `<div class="hg ${t?"":"empty"}" data-hg="${esc(k)}"><span class="hg-l">📝 填寫說明</span><span class="hg-t">${t?esc(t):"（還沒有說明）"}</span>${this.edited(k)?`<span class="hg-m" title="${esc((this.ov[k].by||"")+" "+fmtT(this.ov[k].at))}">公司已修改</span>`:""}${ce?`<button type="button" class="hg-e" onclick="event.stopPropagation();HvpqGuide.edit('${esc(k)}')">✏️ 修改</button>`:""}</div>`;},
   /* 表格裡用的小 i 圖示：滑過看、點一下開視窗 */

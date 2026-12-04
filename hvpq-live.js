@@ -116,6 +116,16 @@ const HL={o:null,subs:{},chat:{},cur:null,_poll:null,
   same(a,b){const emp=x=>!x||(x.cells?!x.cells.some(c=>String(c.v).trim()!==""):String(x.v==null?"":x.v)==="");if(emp(a)&&emp(b))return true;if(emp(a)!==emp(b))return false;
     if(a.cells||b.cells){const m=x=>{const o={};(x.cells||[]).forEach(c=>{if(String(c.v).trim()!=="")o[c.row+"|"+c.col]=String(c.v);});return JSON.stringify(Object.keys(o).sort().map(k=>[k,o[k]]));};return m(a)===m(b);}
     return String(a.v)===String(b.v);},
+  /* 2026-12-04 同型船怎麼填：列出每個不同的答案＋哪幾艘船填的、哪幾艘空白（原本只寫「同型船多數」，只有 1 艘填也叫多數，會誤會）
+     x＝比對項目 {vals,ships,i}（i＝本船在 ships 的位置） */
+  sisGroups(x){const NZ=v=>String(v==null?"":v).toLowerCase().replace(/[^a-z0-9.]/g,"").replace(/\.(?!\d)/g,"");const G={},empty=[];
+    (x.ships||[]).forEach((s,j)=>{if(j===x.i)return;const v=(x.vals||[])[j];if(!v){empty.push(s);return;}const n=NZ(v);(G[n]=G[n]||{v,s:[]}).s.push(s);});
+    return {list:Object.values(G).sort((a,b)=>b.s.length-a.s.length),empty,n:(x.ships||[]).length-(x.i>=0?1:0)};},
+  sisTxt(x){const g=this.sisGroups(x);if(!g.list.length)return "同型船也都沒填";
+    return g.list.map(y=>`${y.s.join("、")} 填「${y.v}」`).join("；")+(g.empty.length?`；${g.empty.join("、")} 空白`:"");},
+  sisHtml(x){const g=this.sisGroups(x),e=s=>this.esc(s);if(!g.list.length)return '<span style="color:#8a96a3">同型船也都沒填</span>';
+    return g.list.map(y=>`<div>${e(y.v)} <small style="color:#5a6b7b;font-weight:700;white-space:nowrap">（${e(y.s.join("、"))}${g.n>1?`，${y.s.length}/${g.n} 艘`:""}）</small></div>`).join("")
+      +(g.empty.length?`<div style="color:#8a96a3;font-size:11.5px">空白：${e(g.empty.join("、"))}</div>`:"");},
   diffIds(ix,A,B){const out=[];new Set(Object.keys(A).concat(Object.keys(B))).forEach(id=>{const c=ix.c[id];if(!c||c.type==="diagrameditor"||(A[id]&&A[id].type==="diagrameditor"))return;if(!this.same(A[id],B[id]))out.push(id);});return out;},
   /* 顯示用的值：表格題＝幾列，其他用 Ed.fmtVal（日期 15 July 2010、Yes／No、數字＋單位） */
   disp(Ed,c,r){if(!r)return "";if(r.cells){const n=new Set(r.cells.filter(x=>String(x.v).trim()!=="").map(x=>x.row)).size;return n?n+" 列（表格）":"";}return Ed.fmtVal(c,r);},

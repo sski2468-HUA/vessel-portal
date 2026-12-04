@@ -106,7 +106,8 @@ table.cmp-t{border-collapse:separate;border-spacing:0;width:100%;font-size:12.5p
 #cmpEd .cmp-ms{display:flex;flex-wrap:wrap;gap:4px 12px}#cmpEd .cmp-ms label{display:flex;gap:4px;align-items:center}#cmpEd .cmp-ms input{width:auto}
 #cmpEd .unit{align-self:center;color:var(--ink2);white-space:nowrap}
 #cmpEd details.cmp-lnk{border:1px solid var(--line);border-radius:8px;padding:5px 9px;font-size:12.5px;background:#fbfcfd}#cmpEd details.cmp-lnk summary{cursor:pointer;font-weight:700;color:var(--navy)}#cmpEd details.cmp-lnk>div{margin-top:4px;line-height:1.6}
-#cmpEd .hit{border-top:1px dashed var(--line);padding:4px 0;line-height:1.55}#cmpEd .hit:first-of-type{border-top:0}#cmpEd .hit mark{background:#fff3b0}
+#cmpEd .hit{border-top:1px dashed var(--line);padding:4px 0;line-height:1.55}
+.cmp-hits .hit{border-top:1px dashed var(--line);padding:7px 0;line-height:1.6;font-size:13px}.cmp-hits .hit:first-child{border-top:0}.cmp-hits mark{background:#fff0b3}a.cmp-cit{cursor:pointer;text-decoration:none}a.cmp-cit:hover{background:#7a2e2e}#cmpEd .hit:first-of-type{border-top:0}#cmpEd .hit mark{background:#fff3b0}
 .cmp-sum{width:100%;border-collapse:collapse;font-size:12.5px}.cmp-sum th,.cmp-sum td{border-bottom:1px solid var(--line);padding:5px 6px;text-align:left;vertical-align:top}
 .cmp-sum th{background:#f5f8fb;white-space:nowrap}.cmp-sum tr.go{cursor:pointer}.cmp-sum tr.go:hover td{background:#f7fafc}
 .cmp-sum td.o{color:#a0474b}.cmp-sum td.n{color:#1f6b3d;font-weight:700}
@@ -213,12 +214,15 @@ const Cmp={o:null,gid:"",cur:"",mode:"all",rows:[],chs:[],lay:(()=>{try{return l
     L.forEach(([r,ri])=>{if((AL||q)&&r.ch!==lastCh){lastCh=r.ch;const nd=L.filter(([x])=>x.ch===r.ch&&x.diff).length;body+=`<tr class="chh" data-c="${r.ch}"><td colspan="${ships.length+2}"><span>第 ${r.ch} 章　${esc(SECN.chn[r.ch]||"")}<small>${nd?`${nd} 題不一樣`:"沒有不一樣"}</small></span></td></tr>`;}
       if(r.se!==lastSe){lastSe=r.se;body+=`<tr class="sec" data-s="${r.se}"><td colspan="${ships.length+2}"><span>${r.se}　${esc(SECN.sen[r.se]||"")}</span></td></tr>`;}
       const c=o.cited?o.cited(r.k):0;const kk=bq(r.k);
-      body+=`<tr class="${r.diff||this.hasMk(r)?"":"same"} ${r.hd?"hd":""}" data-k="${esc(r.k)}"><td class="k ${r.sub?"sub":""}">${esc(r.sub?kk.split(".").slice(3).join("."):kk)}</td><td class="q">${esc(r.q)}${!r.sub&&window.HvpqGuide?HvpqGuide.icon(kk,r.q):""}${c&&!r.sub?`<span class="cmp-cit" title="以前被檢查官開過 ${c} 次">被開過 ${c}</span>`:""}</td>${ships.map((s,j)=>this.cell(r,j,ri,ships)).join("")}</tr>`;});
+      body+=`<tr class="${r.diff||this.hasMk(r)?"":"same"} ${r.hd?"hd":""}" data-k="${esc(r.k)}"><td class="k ${r.sub?"sub":""}">${esc(r.sub?kk.split(".").slice(3).join("."):kk)}</td><td class="q">${esc(r.q)}${!r.sub&&window.HvpqGuide?HvpqGuide.icon(kk,r.q):""}${c&&!r.sub?`<a class="cmp-cit" data-cit="${esc(r.k)}" title="以前被檢查官開過 ${c} 次，點一下看缺失內容">被開過 ${c} ▸</a>`:""}</td>${ships.map((s,j)=>this.cell(r,j,ri,ships)).join("")}</tr>`;});
     const top=o.top||50;
     const nOwn=all.filter(r=>r.cats.includes("own")).length;
     main.innerHTML=`<h3>${q?`搜尋「${esc(this.q)}」`:AL?`全部章節`:`第 ${C} 章　${esc(SECN.chn[C]||"")}`}</h3><div class="hint">${all.length} 題，其中 ${all.filter(r=>r.diff).length} 題各船填的不一樣${nOwn?`（另 ${nOwn} 題已註記本輪獨有，不算在內）`:""}${o.groups.length>1||!o.me?"":"；點本船格子可以標註要改成什麼"}</div>
       ${L.length?`<div class="cmp-tw" style="max-height:calc(100vh - ${top+70}px)"><table class="cmp-t"><thead>${head}</thead><tbody>${body}</tbody></table></div>`:`<div class="cmp-empty">${(AL?"全部章節":"這一章")+(this.mode==="mk"?"沒有標註":"各船填的都一樣")}</div>`}`;
-    main.querySelectorAll("a.tl").forEach(a=>a.onclick=e=>{e.stopPropagation();o.onTable(a.dataset.k,a.dataset.s,a);});},
+    main.querySelectorAll("a.tl").forEach(a=>a.onclick=e=>{e.stopPropagation();o.onTable(a.dataset.k,a.dataset.s,a);});
+    /* 2026-12-04 點「被開過 N」看以前被開的缺失內容（主系統：各船缺失原文；船上：本船原文＋同型船只列船名日期） */
+    main.querySelectorAll("[data-cit]").forEach(a=>a.onclick=e=>{e.stopPropagation();const k=a.dataset.cit;const r=this.rows.find(x=>x.k===k)||{};const h=o.hits?o.hits(k,o.me):"";
+      if(o.side)o.side(`被開過的缺失：${bq(k)} ${r.q||""}`,`<div class="cmp-hits">${h||'<div class="hint">沒有可以顯示的缺失內容。</div>'}</div>`);});},
   /* ── 標註要修改 ── */
   edit(ri,j){const o=this.o,ships=this.ships(),r=this.rows[ri],s=ships[j];if(!r||!o.canMark(s))return;const v=r.vals[j],m=this.mk(s,r.k);this._e={r,s,v,m};
     const opts={};ships.forEach((t,i)=>{const x=r.vals[i];if(t===s||!x)return;const n=NZ(x);(opts[n]=opts[n]||{v:x,s:[]}).s.push(t);});

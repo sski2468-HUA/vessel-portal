@@ -72,7 +72,7 @@ const Ed={
     const one=cs.length===1&&!["gridentry","multientry"].includes(cs[0].type);
     return `<div class="eq ${one?"one":""} ${f.r?"fr":f.o?"fo":""} ${chg?"chg":""}" data-eq="${q.k}"><div class="qL">
       <div class="h"><span class="qn">${esc(q.n)}</span><b>${esc(q.t)}</b>${f.r?`<span class="tag r">必改</span>`:""}${f.o?`<span class="tag o">需確認</span>`:""}${cit?`<span class="tag cit">被開過 ${cit}</span>`:""}${chg?`<span class="tag" style="background:#fff3dc;color:#8a4b12;border-color:#e0a54f">已修改</span>`:""}</div>${window.HvpqGuide?HvpqGuide.html(q.n,q.t):""}
-      ${flagRows.length?`<div class="tip">${flagRows.map(x=>`<b>${esc(x.k)}</b> ${x.cat==="r"?"沒填，姊妹船多數填":"跟姊妹船不同，多數填"}「${esc(x.top)}」`).join("<br>")}</div>`:""}${noteHtml(q.n)}
+      ${flagRows.length?`<div class="tip">${flagRows.map(x=>`<b>${esc(x.k)}</b> ${x.cat==="r"?"沒填":"跟姊妹船不同"}；${window.HL&&HL.sisTxt&&x.vals?esc(HL.sisTxt(x)):"姊妹船多數填「"+esc(x.top)+"」"}`).join("<br>")}</div>`:""}${noteHtml(q.n)}
       ${pdf?`<div class="hint" style="margin-top:4px">📄 SIRE 最新 PDF（${esc(fmtD(d.date))}）：${pdf}</div>`:""}${one&&cs[0].label&&cs[0].label!==q.t?`<div class="hint">${esc(cs[0].label)}</div>`:""}</div>
       <div class="ctrls">${cs.map(c=>this.cHtml(q,c,one)).join("")}</div></div>`;},
   cHtml(q,c,noLab){const r=this.cur(c.k)||{};const id=c.k;const lab=noLab?(c.unit?`<label class="cl"><small>(${esc(c.unit)})</small></label>`:""):(c.label?`<label class="cl">${esc(c.label)}${c.unit?` <small>(${esc(c.unit)})</small>`:""}</label>`:(c.unit?`<label class="cl"><small>(${esc(c.unit)})</small></label>`:""));
