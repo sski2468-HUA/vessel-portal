@@ -70,7 +70,9 @@ html.pgfull #cmpRoot .cmp-tw{flex:1;min-height:0;max-height:none!important}
 <div id="toast"></div>
 <script src="photo-cloud.js"></script>
 <script src="hvpq6-fields.js?v=20261203"></script>
-<script src="hvpq-cmp.js?v=20261203"></script>
+<script src="hvpq-cmp.js?v=20261204"></script>
+<script src="hvpq6-guide.js?v=20261204"></script>
+<script src="hvpq-guide.js?v=20261204"></script>
 <script>
 /* ════════ 船上平台：HVPQ 填寫參考（2026-12-03）════════
    資料來源（主系統 HVPQ 分析上傳／整理）：app_db hvpq_index、hvpq_doc_<船>、hvpq_rows_<船>、hvpq_notes、hvpq_ignore、hvpq_cited
@@ -114,6 +116,10 @@ async function load(){
   const off=((ix&&ix.ships)||{})[SHIP]&&ix.ships[SHIP].shipOff;
   if(off){$("#body").innerHTML=`<div class="empty">公司還在整理本船的 HVPQ 比對資料，完成後會在這裡顯示。</div>`;return;}
   S.docs={};(docs||[]).forEach(r=>{const c=r.k.replace("hvpq_doc_","");if(r.payload&&Array.isArray(r.payload.blocks)){const m={};r.payload.blocks.forEach(b=>m[b[0]]={q:b[1],a:b[2]||"",n:b[3]||0});S.docs[c]={date:r.payload.date,map:m,order:r.payload.blocks.map(b=>b[0])};}});
+  /* 2026-12-04 各題填寫說明（公司維護，船上只能看） */
+  try{HvpqGuide.init({url:CLOUD.url,key:CLOUD.key,canEdit:()=>false});await HvpqGuide.load();}catch(e){console.warn("guide",e);}
+  /* 2026-12-04 同型船比對「本輪獨有」註記（同型船的也讀，才不會把它們的獨有項目算成不一樣） */
+  S.ownNote={};try{(await api(`app_db?select=k,payload&k=in.(${S.G.ships.map(s=>"hvpq_own_"+s).join(",")})`)||[]).forEach(r=>{S.ownNote[r.k.replace("hvpq_own_","")]=r.payload||{};});}catch(e){console.warn("own",e);}
   S.notes=notes||{};S.ignore=ign||{};S.cited=(cited&&cited.q)||{};S.reply=rep||{};S.own=own||[];S.chg={[SHIP]:chg||{}};
   if(!S.docs[SHIP]){$("#body").innerHTML=`<div class="empty">公司還沒有本船的 HVPQ 資料。</div>`;return;}
   compute();paint();
@@ -152,7 +158,7 @@ function cellVal(x,j){const v=x.vals[j];if(v&&/ 列$/.test(v))return `<a onclick
 function itemHtml(x){const c=x.cats[x.i];const rp=S.reply[x.k];const n=noteOf(x.k);
   return `<div class="it ${rp?"done":c}" data-k="${esc(x.k)}"><div class="h"><span class="qn">${esc(x.k)}</span><b>${esc(x.q)}</b><span class="tag ${c==="r"?"t-r":"t-o"}">${c==="r"?"必改":"需確認"}</span>${citedTag(x.k)}</div>
     <div class="cmp">${x.ships.map((s,j)=>`<div class="${j===x.i?"me":""}">${s}${j===x.i?"（本船）":""}<small>${cellVal(x,j)}</small></div>`).join("")}</div>
-    ${n?`<div class="tip"><b>公司說明：</b>${esc(n)}</div>`:""}
+    ${n?`<div class="tip"><b>公司說明：</b>${esc(n)}</div>`:""}${window.HvpqGuide?HvpqGuide.html(x.k,x.q):""}
     <div class="rep"><b>本船回覆</b><select ${PV?"disabled":""} onchange="Rep.st('${esc(x.k)}',this.value)"><option value="">待處理</option><option value="updated" ${rp&&rp.st==="updated"?"selected":""}>已更新 HVPQ</option><option value="diff" ${rp&&rp.st==="diff"?"selected":""}>本船確實不同（寫原因）</option></select>
       <input placeholder="說明（選填；確實不同請寫原因）" value="${esc((rp&&rp.note)||"")}" style="flex:1;min-width:150px" ${PV?"disabled":""} onchange="Rep.note('${esc(x.k)}',this.value)">${rp?`<span class="tag t-g">✓ ${esc(rp.rank||"")} ${esc(rp.by||"")} ${esc(fmtT(rp.at))}</span>`:""}</div></div>`;}
 const Rep={_t:null,pending:{},
@@ -185,6 +191,10 @@ function paintMx(){$("#body").innerHTML=`<div class="card" style="padding:10px 1
     cited:k=>{const c=citedOf(k);return c?(S.cited[c]||[]).length:0;},note:noteOf,
     whoHtml:()=>{const w=who();return `<div class="lab">標註人</div><div class="row"><select id="cmpWR">${["Master","C/O","C/E","1/E","2/O","2/E","其他"].map(r=>`<option ${w.rank===r?"selected":""}>${r}</option>`).join("")}</select><input id="cmpWN" placeholder="姓名" value="${esc(w.name||"")}"></div>`;},
     by:()=>{const rk=($("#cmpWR")||{}).value||who().rank||"",nm=(($("#cmpWN")||{}).value||who().name||"").trim();if(!nm){toast("⚠ 請填標註人姓名",true);const x=$("#cmpWN");if(x)x.focus();return null;}try{localStorage.setItem(WHO_KEY,JSON.stringify({rank:rk,name:nm}));}catch(e){}return (rk+" "+nm).trim();},
+    /* 2026-12-04 表格題直接顯示內容（hvpq_rows_<船>） */
+    rows:(s,k)=>{if(!(s in Tbl.cache))return undefined;const c=Tbl.cache[s];return c&&c.rows?(c.rows[k]||null):null;},
+    loadRows:async ships=>{const need=ships.filter(s=>!(s in Tbl.cache));if(!need.length)return;try{const rows=await api(`app_db?select=k,payload&k=in.(${need.map(s=>"hvpq_rows_"+s).join(",")})`)||[];need.forEach(s=>Tbl.cache[s]=null);rows.forEach(r=>Tbl.cache[r.k.replace("hvpq_rows_","")]=r.payload);}catch(e){need.forEach(s=>Tbl.cache[s]=null);}},
+    own:S.ownNote,saveOwn:async(s,k,rec)=>{if(PV)throw new Error("預覽模式不會寫入");if(s!==SHIP)throw new Error("只能註記本船");const cur=await getKey("hvpq_own_"+SHIP)||{};if(rec)cur[k]=rec;else delete cur[k];await setKey("hvpq_own_"+SHIP,cur,(who().rank||"")+" "+(who().name||""));S.ownNote[SHIP]=cur;Cmp.o.own=S.ownNote;},
     save:async(s,k,rec)=>{if(PV)throw new Error("預覽模式不會寫入");const cur=await getKey("hvpq_chg_"+SHIP)||{};if(rec)cur[k]=rec;else delete cur[k];await setKey("hvpq_chg_"+SHIP,cur,(who().rank||"")+" "+(who().name||""));S.chg[SHIP]=cur;Cmp.o.chg=S.chg;setTimeout(chgBadge,0);},
     /* 標註視窗：本船以前被開過的缺失原文＋同型船被開過（只有船名、日期） */
     hits:k=>{const c=citedOf(k);if(!c)return "";const re=new RegExp("("+c.replace(/\./g,"\\.")+"(?:\\.\\d+)*)","g");
