@@ -70,6 +70,11 @@ table.cmp-t{border-collapse:separate;border-spacing:0;width:100%;font-size:12.5p
 .cmp-t tr.sec td span{position:sticky;left:8px}
 .cmp-t tr.chh td{background:var(--navy,#1a4c75);color:#fff;font-weight:800;font-size:14px;padding:8px 10px}.cmp-t tr.chh td span{position:sticky;left:10px}.cmp-t tr.chh td small{font-weight:400;opacity:.85;margin-left:8px}
 .cmp-t td.v.own{background:#eef4fb;color:var(--ink)}
+.cmp-pend{display:block;margin-top:3px;font-size:11.5px;color:#8a4b12;background:#fff3e2;border-radius:5px;padding:1px 6px;width:fit-content;max-width:100%;font-weight:600}
+.cmp-sendp{display:inline-block;margin-top:3px;border-radius:999px;padding:1px 8px;font-size:11px;font-weight:800;background:#fdf1e6;color:#8a4b12;border:1px dashed #d97a2b;white-space:nowrap}
+.cmp-pdfp{display:inline-block;border-radius:999px;padding:0 7px;font-size:10.5px;font-weight:800;background:#e5f3ea;color:#2e7d4f;margin-left:3px}
+.cmp-vprev{display:block;margin-top:3px;font-size:11.5px;color:#7a8794}.cmp-vprev del{color:#b23b3b}
+td.v.vc{background:#fff7d6}.cmp-vh{display:block;font-weight:600;color:#8a4b12;font-size:11px}
 .cmp-own{margin-top:3px;font-size:11.5px;color:#2f6690;font-weight:700}.cmp-own span{font-weight:400;color:var(--ink2)}
 .cmp-own.st{color:#b5610f;background:#fff6e8;border:1px dashed #e0a54f;border-radius:6px;padding:2px 5px;font-weight:700}
 .cmp-t td.v.tb{min-width:300px;max-width:560px}
@@ -186,13 +191,15 @@ const Cmp={o:null,gid:"",cur:"",mode:"all",rows:[],chs:[],lay:(()=>{try{return l
   /* 存檔後重畫，表格捲動位置不跳回最上面 */
   keep(fn){const tw=this.el.querySelector(".cmp-tw"),st=tw?tw.scrollTop:0,sl=tw?tw.scrollLeft:0;fn();const t2=this.el.querySelector(".cmp-tw");if(t2){t2.scrollTop=st;t2.scrollLeft=sl;}},
   nMarks(){return this.allShips().reduce((n,s)=>n+Object.keys(this.o.chg[s]||{}).length,0);},
-  paint(){const el=this.el,o=this.o;
+  paint(){const el=this.el,o=this.o;if(o.onMode)try{o.onMode(this.mode);}catch(e){}
     el.querySelector('[data-x="g"]').innerHTML=o.groups.length>1?o.groups.map(g=>`<button class="${g.id===this.gid?"on":""}" data-g="${g.id}">${esc(g.label)}</button>`).join(""):"";
     el.querySelector('[data-x="g"]').style.display=o.groups.length>1?"":"none";
     el.querySelectorAll('[data-x="g"] button').forEach(b=>b.onclick=()=>{this.gid=b.dataset.g;this.build();this.paint();});
     /* 2026-12-08 多一個「只看被開過」：船隊以前被檢查官開過缺失的 HVPQ 題目 */
     const nCit=o.cited?this.rows.filter(r=>!r.sub&&o.cited(r.k)>0).length:0;
-    el.querySelector('[data-x="m"]').innerHTML=[["all","全部題目"],["diff","只看不一樣"],["mk","只看有標註"]].concat(o.cited?[["cit",`只看被開過${nCit?` <b class="cmp-citn">${nCit}</b>`:""}`]]:[]).map(([m,l])=>`<button class="${m===this.mode?"on":""}" data-m="${m}" ${m==="cit"?'title="只列出船隊以前被檢查官開過缺失的題目"':""}>${l}</button>`).join("");
+    /* 2026-12-08 多一個「與上一版比較」：同一艘船這次 PDF 跟上一份 PDF 改了哪些 */
+    const nVer=this.rows.filter(r=>this.verChg(r)).length;
+    el.querySelector('[data-x="m"]').innerHTML=[["all","全部題目"],["diff","只看不一樣"],["mk","只看有標註"]].concat(o.cited?[["cit",`只看被開過${nCit?` <b class="cmp-citn">${nCit}</b>`:""}`]]:[]).concat([["ver",`與上一版比較${nVer?` <b class="cmp-citn">${nVer}</b>`:""}`]]).map(([m,l])=>`<button class="${m===this.mode?"on":""}" data-m="${m}" ${m==="cit"?'title="只列出船隊以前被檢查官開過缺失的題目"':m==="ver"?'title="每艘船這次的 OCIMF PDF 跟上一份 PDF 比，只列出有改的題目（黃底＝改過，下面小字＝上一版）"':""}>${l}</button>`).join("");
     el.querySelectorAll('[data-x="m"] button').forEach(b=>b.onclick=()=>{this.mode=b.dataset.m;this.paint();});
     /* 2026-12-04 顯示方式：逐章（點左邊章節）／全部章節一次列出 */
     el.querySelector('[data-x="l"]').innerHTML=[["ch","逐章"],["all","全部章節"]].map(([m,l])=>`<button class="${m===this.lay?"on":""}" data-l="${m}" title="${m==="all"?"所有章節一次列出（配合「只看不一樣」可一次看完所有不同處）":"一次看一章，點左邊章節切換"}">${l}</button>`).join("");
@@ -214,21 +221,29 @@ const Cmp={o:null,gid:"",cur:"",mode:"all",rows:[],chs:[],lay:(()=>{try{return l
   show(id){this.cur=id;this.q="";const qi=this.el.querySelector("#cmpQ");if(qi)qi.value="";this.paintToc();this.paintMain();
     const tw=this.el.querySelector(".cmp-tw");const t=this.el.querySelector(`tr.sec[data-s="${id}"]`)||this.el.querySelector(`tr.chh[data-c="${id}"]`);if(tw){tw.scrollTop=t?t.offsetTop-(tw.querySelector("thead").offsetHeight||0):0;}
     const top=(this.o.top||50)+4;const r=this.el.querySelector("#cmpMain").getBoundingClientRect();if(r.top<0||r.top>window.innerHeight*0.6)window.scrollBy(0,r.top-top);},
-  pass(r){return this.mode==="all"||(this.mode==="diff"&&(r.diff||this.hasMk(r)))||(this.mode==="mk"&&(this.hasMk(r)||this.hasOwn(r)))||(this.mode==="cit"&&!!(this.o.cited&&this.o.cited(r.k)>0));},
+  /* 2026-12-08 同一艘船：這次 PDF 跟上一份 PDF（hvpq_doc.prev）比 */
+  prevOf(s){const d=this.o.docs[s];return d&&d.prev&&d.prev.vals?d.prev:null;},
+  verDiff(s,k){const p=this.prevOf(s);if(!p)return false;const d=this.o.docs[s];if(!d.map[k])return false;return NZ(p.vals[k]||"")!==NZ(this.val(s,k));},
+  verChg(r){return this.ships().some(s=>this.verDiff(s,r.k));},
+  pend(s){const o=this.o;if(!o.pend)return null;this._pd=this._pd||{};if(!this._pd[s])this._pd[s]=o.pend(s)||{map:{},n:0};return this._pd[s];},
+  pass(r){return (this.mode==="ver"&&this.verChg(r))||this.mode==="all"||(this.mode==="diff"&&(r.diff||this.hasMk(r)))||(this.mode==="mk"&&(this.hasMk(r)||this.hasOwn(r)))||(this.mode==="cit"&&!!(this.o.cited&&this.o.cited(r.k)>0));},
   cell(r,j,ri,ships){const o=this.o,s=ships[j],v=r.vals[j],m=this.mk(s,r.k),can=o.canMark(s);let inner;
     if(m){const done=m.to&&!isTbl(v)&&same(v,m.to);inner=`<div class="cmp-old"><del>${esc(m.from||"（空白）")}</del></div><div class="cmp-new">→ ${esc(m.to)}</div>${m.why?`<div class="cmp-why">${esc(m.why)}</div>`:""}<div class="cmp-by">${m.src==="co"?`<b class="co">公司建議</b>`:"船上標註"} ${esc(m.by||"")}${done?` <b class="ok">✓ 已改好</b>`:""}</div>`;}
-    else{inner=r.hd?"":v?(isTbl(v)?this.mt(r,s,v):esc(v)):(r.cats[j]==="e"||r.cats[j]==="own"?"（空白）":"");
+    else{inner=r.hd?"":v?(isTbl(v)?this.mt(r,s,v):esc(v)):(r.cats[j]==="e"||r.cats[j]==="own"||this.verDiff(s,r.k)?"（空白）":"");
       const n=this.own(s,r.k);if(n){const dt=n.at?new Date(n.at).toLocaleDateString("zh-TW"):"";
         inner+=r.cats[j]==="own"||same(n.val||"",v||"")?`<div class="cmp-own">📌 本輪獨有${n.why?`<span>：${esc(n.why)}</span>`:""}</div><div class="cmp-by">${n.src==="co"?"公司註記":"船上註記"} ${esc(n.by||"")} ${esc(dt)}</div>`
           :`<div class="cmp-own st">⚠ 上次註記「本輪獨有」（當時：${esc(n.val||"空白")}）${n.why?`：${esc(n.why)}`:""}，這次數值不同，請再確認<div class="cmp-by">${esc(n.by||"")} ${esc(dt)}</div></div>`;}}
-    return `<td class="v ${m?"mk":r.cats[j]} ${isTbl(v)&&!m?"tb":""} ${s===o.me?"me":""} ${can&&!r.hd?"can":""}" data-r="${ri}" data-j="${j}" title="${can&&!r.hd?"點一下標註要改成什麼":""}">${inner}</td>`;},
-  paintMain(){const o=this.o,ships=this.ships(),main=this.el.querySelector("#cmpMain");
+    /* 2026-12-08 已送出、還沒在 OCIMF PDF 生效的修改：格子下面橘色小字 */
+    const P=this.pend(s),pv=P&&(P.map[r.k]||P.map[bq(r.k)]);if(pv)inner+=`<span class="cmp-pend" title="${esc((o.pendLabel?o.pendLabel(s,pv.x):"")+" 已送出，還沒上 OCIMF 正式版")}">送出中 → ${esc(pv.v===""||pv.v==null?"（清空）":pv.v)}</span>`;
+    const vd=this.mode==="ver"&&this.verDiff(s,r.k);if(vd)inner+=`<span class="cmp-vprev">上一版：<del>${esc(this.prevOf(s).vals[r.k]||"（空白）")}</del></span>`;
+    return `<td class="v ${m?"mk":r.cats[j]} ${vd?"vc":""} ${isTbl(v)&&!m?"tb":""} ${s===o.me?"me":""} ${can&&!r.hd?"can":""}" data-r="${ri}" data-j="${j}" title="${can&&!r.hd?"點一下標註要改成什麼":""}">${inner}</td>`;},
+  paintMain(){const o=this.o,ships=this.ships(),main=this.el.querySelector("#cmpMain");this._pd={};
     if(!ships.length){main.innerHTML=`<div class="cmp-empty">這個船型還沒有 HVPQ 資料</div>`;return;}
     const q=(this.q||"").toLowerCase();const C=this.cur.split(".")[0];
     const AL=this.lay==="all";const inC=r=>AL||r.ch===C;
     const L=this.rows.map((r,i)=>[r,i]).filter(([r])=>q?(r.k.includes(q)||r.q.toLowerCase().includes(q)):inC(r)).filter(([r])=>this.pass(r));
     const all=q?this.rows.filter(r=>r.k.includes(q)||r.q.toLowerCase().includes(q)):this.rows.filter(inC);
-    const head=`<tr><th></th><th class="q">題目</th>${ships.map(s=>`<th class="${s===o.me?"me":""}">${s}${s===o.me?(o.meLabel||"（本船）"):""}<small>${esc(o.fmtD?o.fmtD((o.docs[s]||{}).date):((o.docs[s]||{}).date||""))}${(o.docs[s]||{}).live&&(o.docs[s]).live.label?`<small style="color:var(--navy2,#2f6690);font-weight:700" title="公司已確認的船上線上版，蓋在 PDF 答案上">＋船上 ${esc(o.docs[s].live.label)}</small>`:""}</small></th>`).join("")}</tr>`;
+    const head=`<tr><th></th><th class="q">題目</th>${ships.map(s=>`<th class="${s===o.me?"me":""}">${s}${s===o.me?(o.meLabel||"（本船）"):""}<small>OCIMF PDF ${esc(o.fmtD?o.fmtD((o.docs[s]||{}).date):((o.docs[s]||{}).date||""))}${this.mode==="ver"?`<span class="cmp-vh">${this.prevOf(s)?`與上一版 ${esc(o.fmtD?o.fmtD(this.prevOf(s).date):this.prevOf(s).date)} 比`:"（沒有上一版）"}</span>`:""}${(()=>{const P=this.pend(s);return P&&P.n?`<br><span class="cmp-sendp" title="已送出、還沒上 OCIMF 正式版的修改（格子下面橘色小字）">📤 ${esc(o.pendLabel&&P.last?o.pendLabel(s,P.last):"")} 送出中・${P.n} 題</span>`:"";})()}</small></th>`).join("")}</tr>`;
     let body="",lastSe="",lastCh="";
     L.forEach(([r,ri])=>{if((AL||q)&&r.ch!==lastCh){lastCh=r.ch;const nd=L.filter(([x])=>x.ch===r.ch&&x.diff).length;body+=`<tr class="chh" data-c="${r.ch}"><td colspan="${ships.length+2}"><span>第 ${r.ch} 章　${esc(SECN.chn[r.ch]||"")}<small>${nd?`${nd} 題不一樣`:"沒有不一樣"}</small></span></td></tr>`;}
       if(r.se!==lastSe){lastSe=r.se;body+=`<tr class="sec" data-s="${r.se}"><td colspan="${ships.length+2}"><span>${r.se}　${esc(SECN.sen[r.se]||"")}</span></td></tr>`;}
@@ -236,8 +251,8 @@ const Cmp={o:null,gid:"",cur:"",mode:"all",rows:[],chs:[],lay:(()=>{try{return l
       body+=`<tr class="${r.diff||this.hasMk(r)?"":"same"} ${r.hd?"hd":""}" data-k="${esc(r.k)}"><td class="k ${r.sub?"sub":""}">${esc(r.sub?kk.split(".").slice(3).join("."):kk)}</td><td class="q">${esc(r.q)}${!r.sub&&window.HvpqGuide?HvpqGuide.icon(kk,r.q):""}${c&&!r.sub?`<a class="cmp-cit" data-cit="${esc(r.k)}" title="以前被檢查官開過 ${c} 次，點一下看缺失內容">被開過 ${c} ▸</a>`:""}</td>${ships.map((s,j)=>this.cell(r,j,ri,ships)).join("")}</tr>`;});
     const top=o.top||50;
     const nOwn=all.filter(r=>r.cats.includes("own")).length;
-    main.innerHTML=`<h3>${q?`搜尋「${esc(this.q)}」`:AL?`全部章節`:`第 ${C} 章　${esc(SECN.chn[C]||"")}`}</h3><div class="hint">${all.length} 題，其中 ${all.filter(r=>r.diff).length} 題各船填的不一樣${nOwn?`（另 ${nOwn} 題已註記本輪獨有，不算在內）`:""}${o.groups.length>1||!o.me?"":"；點本船格子可以標註要改成什麼"}</div>
-      ${L.length?`<div class="cmp-tw" style="max-height:calc(100vh - ${top+70}px)"><table class="cmp-t"><thead>${head}</thead><tbody>${body}</tbody></table></div>`:`<div class="cmp-empty">${(AL?"全部章節":"這一章")+(this.mode==="mk"?"沒有標註":this.mode==="cit"?"沒有被開過的題目（可切換「全部章節」看全部）":"各船填的都一樣")}</div>`}`;
+    main.innerHTML=`<h3>${q?`搜尋「${esc(this.q)}」`:AL?`全部章節`:`第 ${C} 章　${esc(SECN.chn[C]||"")}`}</h3><div class="hint">${this.mode==="ver"?`與上一版 PDF 比：<b>${all.filter(r=>this.verChg(r)).length}</b> 題有改（黃底，下面小字＝上一版）。`:""}${all.length} 題，其中 ${all.filter(r=>r.diff).length} 題各船填的不一樣${nOwn?`（另 ${nOwn} 題已註記本輪獨有，不算在內）`:""}${o.groups.length>1||!o.me?"":"；點本船格子可以標註要改成什麼"}</div>
+      ${L.length?`<div class="cmp-tw" style="max-height:calc(100vh - ${top+70}px)"><table class="cmp-t"><thead>${head}</thead><tbody>${body}</tbody></table></div>`:`<div class="cmp-empty">${(AL?"全部章節":"這一章")+(this.mode==="mk"?"沒有標註":this.mode==="ver"?"跟上一版 PDF 比沒有改的題目（沒有上一版的船不會列出）":this.mode==="cit"?"沒有被開過的題目（可切換「全部章節」看全部）":"各船填的都一樣")}</div>`}`;
     main.querySelectorAll("a.tl").forEach(a=>a.onclick=e=>{e.stopPropagation();o.onTable(a.dataset.k,a.dataset.s,a);});
     /* 2026-12-04 點「被開過 N」看以前被開的缺失內容（主系統：各船缺失原文；船上：本船原文＋同型船只列船名日期） */
     main.querySelectorAll("[data-cit]").forEach(a=>a.onclick=e=>{e.stopPropagation();const k=a.dataset.cit;const r=this.rows.find(x=>x.k===k)||{};const h=o.hits?o.hits(k,o.me):"";

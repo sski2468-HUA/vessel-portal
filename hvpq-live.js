@@ -22,6 +22,9 @@ const HL={o:null,subs:{},chat:{},cur:null,_poll:null,
     const rows=await this.o.api(`app_db?select=k,payload&k=in.(${ks.map(encodeURIComponent).join(",")})`)||[];
     ships.forEach(s=>{this.subs[s]={list:[]};this.chat[s]={msgs:[]};});
     rows.forEach(r=>{if(r.k.startsWith("hvpq_sub_"))this.subs[r.k.slice(9)]=r.payload&&Array.isArray(r.payload.list)?r.payload:{list:[]};else if(r.k.startsWith("hvpq_chat_"))this.chat[r.k.slice(10)]=r.payload&&Array.isArray(r.payload.msgs)?r.payload:{msgs:[]};});},
+  /* 2026-12-08 只讀送出紀錄（船上平台讀姊妹船的「送出中」用，不讀別船的對話） */
+  async loadSubs(ships){if(!ships.length)return;const rows=await this.o.api(`app_db?select=k,payload&k=in.(${ships.map(s=>encodeURIComponent("hvpq_sub_"+s)).join(",")})`)||[];
+    ships.forEach(s=>{this.subs[s]={list:[]};});rows.forEach(r=>{this.subs[r.k.slice(9)]=r.payload&&Array.isArray(r.payload.list)?r.payload:{list:[]};});},
   /* 定時重抓（預設 60 秒），有變才通知畫面更新 */
   poll(ships,ms){clearInterval(this._poll);this._poll=setInterval(async()=>{if(document.hidden)return;const before=JSON.stringify([ships.map(s=>this.subs[s]),ships.map(s=>this.chat[s])]);
       try{await this.load(ships);}catch(e){return;}if(JSON.stringify([ships.map(s=>this.subs[s]),ships.map(s=>this.chat[s])])!==before){ships.forEach(s=>this.o.onChange&&this.o.onChange(s));if(this.cur)this.paint();}},ms||60000);},
@@ -33,7 +36,8 @@ const HL={o:null,subs:{},chat:{},cur:null,_poll:null,
     const md=p(d.getMonth()+1)+"/"+p(d.getDate());return (d.getFullYear()===new Date().getFullYear()?md:d.getFullYear()+"/"+md)+" "+this.cir(nth);},
   VLn(s,v){return this.VL(s,this.sub(s,v));},
   nextVL(s){const d=new Date(),day=d.toDateString(),p=n=>String(n).padStart(2,"0");return p(d.getMonth()+1)+"/"+p(d.getDate())+" "+this.cir(this.subsOf(s).filter(y=>new Date(y.at).toDateString()===day).length+1);},
-  ST(x){return x.st==="ok"?'<span class="hl-tag ok">✅ 公司已確認</span>':x.st==="ret"?'<span class="hl-tag r">↩ 公司退回</span>':'<span class="hl-tag new">⏳ 待公司確認</span>';},
+  /* 2026-12-08 流程改成以 OCIMF PDF 為準：new 等海技審核 → ok 海技已上傳 OCIMF 網站 → done 新 PDF 已含（自動核對） */
+  ST(x){return x.st==="done"?'<span class="hl-tag ok">✓ 已生效（新 PDF 已含）</span>':x.st==="ok"?'<span class="hl-tag b">✔ 已上傳 OCIMF，等新 PDF</span>':x.st==="ret"?'<span class="hl-tag r">↩ 公司退回</span>':'<span class="hl-tag new">⏳ 等海技審核／上傳 OCIMF</span>';},
   latestOk(s){return this.subsOf(s).find(x=>x.st==="ok")||null;},
   retOpen(s){return this.subsOf(s).find(x=>x.st==="ret"&&!x.redone)||null;},
   /* ── 對話／建議事項 ── */
@@ -153,7 +157,48 @@ const HL={o:null,subs:{},chat:{},cur:null,_poll:null,
       if(same)return;let a=nv===""?"":Ed.fmtVal(c,r);
       if((c.type==="decimal"||c.type==="integer")&&nv!==""){const m=String(old).match(/^\s*-?[\d.,]+\s*(.*)$/);a=nv+(m&&m[1]?" "+m[1]:(c.unit?" "+c.unit:""));}
       map[k]=a;});return map;},
-  /* 載入比對資料後呼叫：PDF 之後才確認的船上版蓋在答案上（PDF 比較新就不蓋） */
+  /* ════ 2026-12-08 比對永遠以 OCIMF 網站下載的 PDF 為準（使用者 12/08 決定）════
+     船上送出（new）→ 海技「✔ 已上傳 OCIMF 網站」（ok）→ 海技上傳新 PDF 時自動核對：送出的欄位都在新 PDF 裡 → done（已生效）
+     比對表不疊任何船上版本；還沒生效的修改只用「送出中 → 新值」標在格子下面 */
+  act(x){return !!x&&(x.st==="new"||x.st==="ok");},
+  NZv(v){return String(v==null?"":v).toLowerCase().replace(/[^a-z0-9.]/g,"").replace(/\.(?!\d)/g,"");},
+  pdfB(doc,n){if(!doc||!doc.map||!n)return null;const m=doc.map;let b=m[n];if(b&&!(b.a||b.n)&&m[n+".1"])b=m[n+".1"];return b||null;},
+  /* 送出的值（編輯器顯示格式）跟 PDF 答案是不是同一個：true 一樣／false 不一樣／null PDF 找不到這題 */
+  pdfHas(doc,c){const b=this.pdfB(doc,c&&c.n);if(!b)return null;const v=String(c.v==null?"":c.v).trim();
+    const rows=v.match(/^(\d+)\s*列/);if(rows)return +rows[1]===(b.n||0);if(b.n>0)return v===""?false:null;
+    const a=String(b.a||"").trim();if(!v)return !a;if(!a)return false;const NZ=x=>this.NZv(x);if(NZ(a)===NZ(v))return true;
+    const MON=/\b(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\b/i,dt=x=>{x=String(x);if(!MON.test(x)&&!/\d{4}-\d{2}-\d{2}/.test(x))return null;const t=Date.parse(x.replace(/(\d{1,2})[-\/ ]([A-Za-z]{3,})[-\/ ](\d{4})/,"$1 $2 $3"));return isNaN(t)?null:new Date(t).toDateString();};
+    {const x=dt(a),y=dt(v);if(x&&y)return x===y;}
+    const num=x=>{const m=String(x).replace(/,/g,"").match(/^\s*(-?\d+(?:\.\d+)?)/);return m?Number(m[1]):null;};const x1=num(a),y1=num(v);
+    if(x1!==null&&y1!==null&&/^\s*-?[\d.,]+\s*[a-z°%\s.\/³²]*$/i.test(v)&&/^\s*-?[\d.,]+\s*[a-z°%\s.\/³²]*$/i.test(a))return x1===y1;
+    return false;},
+  /* 還沒生效的修改：PDF 題號 → 最新一版送出的值（新 PDF 已經是這個值就不算） */
+  pend(s,doc){const m={};this.subsOf(s).filter(x=>this.act(x)).reverse().forEach(x=>(x.chg||[]).forEach(c=>{if(c&&c.n)m[c.n]={n:c.n,v:c.v,o:c.o,q:c.q,t:c.t,x};}));
+    Object.keys(m).forEach(n=>{if(this.pdfHas(doc,m[n])===true)delete m[n];});
+    const xs=[...new Set(Object.values(m).map(p=>p.x))].sort((a,b)=>(b.v||0)-(a.v||0));return {map:m,n:Object.keys(m).length,subs:xs,last:xs[0]||null};},
+  /* 新 PDF 上傳後逐筆核對（同一欄位後來又改過，以最新那版為準，舊版那欄算通過） */
+  check(s,doc){const A=this.subsOf(s).filter(x=>this.act(x)),own={};A.slice().reverse().forEach(x=>(x.chg||[]).forEach(c=>{if(c&&c.n)own[c.n]=x.v;}));
+    return A.map(x=>{const rows=(x.chg||[]).filter(c=>c&&c.n).map(c=>{const b=this.pdfB(doc,c.n);const later=own[c.n]!==x.v;
+      return {n:c.n,q:c.q,t:c.t,v:c.v,pdf:b?(b.n>0?b.n+" 列":b.a||""):null,ok:later?true:this.pdfHas(doc,c),later:later?own[c.n]:0};});
+      return {x,rows,all:rows.length?rows.every(r=>r.ok===true):x.st==="ok"};});},
+  /* 流程狀態列：PDF → 船上送出 → 海技審核後上傳 OCIMF → 下載新 PDF 上傳平台 → 自動核對 */
+  flowHtml(s,doc,o){o=o||{};const e=x=>this.esc(x),fd=o.fmtD||(x=>x),days=t=>t?Math.max(0,Math.floor((Date.now()-t)/864e5)):0,wt=t=>{const d=days(t);return d?`已等 ${d} 天`:"今天剛到這一步"};
+    const P=this.pend(s,doc),A=this.subsOf(s).filter(x=>this.act(x)),cur=A[0]||null,ro=this.retOpen(s),lastDone=this.subsOf(s).find(x=>x.st==="done");
+    const st=(c,who,t,sm)=>`<div class="hl-fs ${c}"><i class="${who==="船上"?"":"co"}">${who}</i><b><span class="dot"></span>${t}</b><small>${sm}</small></div>`;
+    const pd=doc&&doc.date?fd(doc.date):"（尚未上傳）";let now="",S2,S3,S4,S5;
+    if(!cur){S2=st(ro?"now":"",  "船上",ro?"依退回建議修改後重送":"線上編輯器修改＋送出",ro?`${e(this.VL(s,ro))} 被退回<br>${wt(ro.byAt)}`:"有要改的再送出（督導可給建議）");
+      S3=st("todo","海技","審核後上傳 OCIMF 網站","可退回船上");S4=st("todo","海技","下載新 PDF 上傳平台","比對表換成新版");
+      S5=st(lastDone?"done":"todo","系統","自動核對",lastDone?`${e(this.VL(s,lastDone))} 已生效`:"送出的修改都在新 PDF → 自動結案");
+      now=ro?`現在輪到：船上依建議修改後重送（${wt(ro.byAt)}）`:"目前沒有送出中的修改";}
+    else{const n=(cur.chg||[]).length,who=`${e(cur.rank||"")} ${e(cur.name||"")}`.trim();
+      S2=st("done","船上","線上編輯器修改＋送出",`${e(this.VL(s,cur))}　${who}<br>改了 ${n||"整份"}${n?" 個欄位":""}${A.length>1?`（共 ${A.length} 版未生效）`:""}`);
+      if(cur.st==="new"){S3=st("now","海技","審核後上傳 OCIMF 網站",`${wt(cur.at)}（可退回船上）`);S4=st("todo","海技","下載新 PDF 上傳平台","比對表換成新版");now=`現在輪到：海技審核後上傳 OCIMF 網站（${wt(cur.at)}）`;}
+      else{S3=st("done","海技","審核後上傳 OCIMF 網站",`${e(cur.by||"")} ${e(this.t(cur.byAt))}`);S4=st("now","海技","下載新 PDF 上傳平台",`${wt(cur.byAt)}`);now=`現在輪到：海技從 OCIMF 網站下載新 PDF、上傳平台（${wt(cur.byAt)}）`;}
+      const ck=cur.chk&&cur.chk.miss&&cur.chk.miss.length?cur.chk:null;
+      S5=st(ck?"warn":"todo","系統","自動核對",ck?`⚠ ${e(fd(ck.date))} 新 PDF 還有 ${ck.miss.length} 題沒改到`:`送出的 ${n||""} ${n?"題":""}都在新 PDF<br>→ 自動結案`);}
+    return `<div class="hl-flow">${st(doc&&doc.date?"done":"now","海技","比對依據：OCIMF PDF",pd+" 版")}${S2}${S3}${S4}${S5}</div>
+      <div class="hl-who"><span class="o">${now}</span><span>比對表＝OCIMF PDF ${e(pd)}</span>${P.n?`<span>送出中、還沒生效：${P.subs.map(x=>e(this.VL(s,x))).join("、")}（${P.n} 題）</span>`:""}</div>`;},
+  /* 載入比對資料後呼叫：PDF 之後才確認的船上版蓋在答案上（PDF 比較新就不蓋）【2026-12-08 起不再使用：比對表只用 OCIMF PDF】 */
   applyLive(docs,lives){Object.entries(lives||{}).forEach(([s,L])=>{const d=docs[s];if(!d||!L||!L.map)return;if(d.at&&L.at&&d.at>L.at)return;
     Object.entries(L.map).forEach(([k,a])=>{const b=d.map[k];if(b){if(b.a0===undefined)b.a0=b.a;b.a=a;}});d.live={v:L.v,label:L.label,okAt:L.okAt,at:L.at};});},
   css(){if(document.getElementById("hlCss"))return;const st=document.createElement("style");st.id="hlCss";st.textContent=`
@@ -179,6 +224,17 @@ const HL={o:null,subs:{},chat:{},cur:null,_poll:null,
 .hl-qc{font-family:ui-monospace,Consolas,monospace;font-size:11.5px;font-weight:700;color:#2f6690;background:#eef4fb;border:1px solid #c3d7ec;border-radius:6px;padding:0 5px;cursor:pointer}
 .hl-day{align-self:center;font-size:12px;color:#8195a0;padding:6px}
 .hl-done summary{cursor:pointer;font-size:12.5px;color:#2e6b45;font-weight:700;padding:4px 2px}.hl-done[open]{display:flex;flex-direction:column;gap:7px}
+.hl-flow{display:flex;overflow-x:auto;margin:0 0 6px}.hl-fs{flex:1;min-width:148px;padding:9px 11px;border:1px solid #d5dee6;background:#fff;position:relative}
+.hl-fs+.hl-fs{border-left:0}.hl-fs:first-child{border-radius:10px 0 0 10px}.hl-fs:last-child{border-radius:0 10px 10px 0}
+.hl-fs b{display:block;font-size:13px}.hl-fs small{display:block;color:#5d6b78;font-size:11.5px;line-height:1.5;margin-top:2px}
+.hl-fs i{font-style:normal;display:inline-block;font-size:10.5px;font-weight:800;border-radius:6px;padding:0 6px;margin-bottom:3px;background:#eef3f8;color:#1a4c75}.hl-fs i.co{background:#fdf1e6;color:#8a4b12}
+.hl-fs .dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:5px;vertical-align:1px;background:#c9d3dc}
+.hl-fs.done .dot{background:#2e7d4f}.hl-fs.now{background:#fff8ef;border-color:#efcfae}.hl-fs.now .dot{background:#d97a2b;box-shadow:0 0 0 3px rgba(217,122,43,.25)}.hl-fs.now b{color:#8a4b12}.hl-fs.todo{color:#8d99a5}
+.hl-fs.warn{background:#fdf0f0}.hl-fs.warn .dot{background:#b23b3b}.hl-fs.warn small{color:#b23b3b;font-weight:700}
+.hl-who{display:flex;gap:6px;flex-wrap:wrap;font-size:12.5px;margin-bottom:10px}.hl-who span{background:#eef3f8;color:#1a4c75;border-radius:999px;padding:3px 10px;font-weight:700}.hl-who span.o{background:#fdf1e6;color:#8a4b12}
+@media(max-width:640px){.hl-flow{flex-direction:column}.hl-fs{min-width:0;padding:6px 10px;display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 8px}
+.hl-fs+.hl-fs{border-left:1px solid #d5dee6;border-top:0}.hl-fs:first-child{border-radius:10px 10px 0 0}.hl-fs:last-child{border-radius:0 0 10px 10px}
+.hl-fs i{margin:0}.hl-fs small{margin:0;flex-basis:100%;padding-left:14px}.hl-fs.todo small{display:none}.hl-who{font-size:12px}}
 .hl-tag{display:inline-block;font-size:11.5px;font-weight:700;border-radius:10px;padding:0 7px;white-space:nowrap;border:1px solid}
 .hl-tag.ok{background:#e6f4ea;color:#2e7d4f;border-color:#b9dfc6}.hl-tag.r{background:#fde8e8;color:#c0392b;border-color:#f3c0c0}.hl-tag.new{background:#fff3dc;color:#8a4b12;border-color:#e0a54f}.hl-tag.b{background:#e6eef6;color:#1a4c75;border-color:#c9dcef}
 .hl-advl{margin-top:6px;display:flex;flex-direction:column;gap:4px}

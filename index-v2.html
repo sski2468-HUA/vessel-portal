@@ -2253,7 +2253,7 @@ details.fn2[open]>summary{margin-bottom:6px}
     return `<tr class="q${sentRo?" sent":""}${STICKY.has(x.key)&&answered(a)?" jd":""}"><td class="ck">${sentRo||a.status==="self"?"":`<input type="checkbox" data-sel="${x.key}" ${SEL.has(x.key)?"checked":""}>`}</td>${left}
       <td class="ans"><div class="av">${btns}</div>${note?`<div class="nro">${esc(note)}</div>`:""}<div class="stl">${st}</div></td></tr>`;
   }
-  function render(){
+  function render(kwOnly){ /* 2026-12-08 kwOnly：打關鍵字時只重畫下面的清單，不重建搜尋框（以前整塊重畫，中文輸入會被打斷、卡卡的） */
     const box=document.getElementById("sciBox");if(!box)return;
     const G=groups();const cnt={all:0,unsent:0,todo:0,trk:0,sent:0};
     G.forEach(g=>g.items.forEach(x=>{cnt.all++;if(g.sent){cnt.sent++;if(tracking(g,x.a))cnt.trk++;}else{cnt.unsent++;if(!answered(x.a))cnt.todo++;}}));
@@ -2274,18 +2274,20 @@ details.fn2[open]>summary{margin-bottom:6px}
     });
     const ready=G.filter(canQuickSend);
     const nm=ls(CK_N),ti=ls(CK_T);
-    box.innerHTML=`<div class="sci-bar">
+    const barH=`<div class="sci-bar">
         ${[["all","全部"],["unsent","未送出"],["todo","未作答"],["trk","⚠ 追蹤中"],["sent","已送出"]].map(([f,l])=>`<button type="button" class="chip2${F===f?" on":""}" data-f="${f}">${l}<b>${cnt[f]}</b></button>`).join("")}
         <select id="sciCamp"><option value="">全部自查主題</option>${G.map(g=>`<option value="${g.c.id}" ${FC===String(g.c.id)?"selected":""}>${esc(String(g.c.title||"").replace(/^缺失自查[：:]\s*/,""))}${g.sent?"（已送出）":""}</option>`).join("")}</select>
         <input type="search" id="sciKw" placeholder="CODE／關鍵字" value="${esc(KW)}">
-        <span style="flex:1"></span><label class="hint" style="cursor:pointer"><input type="checkbox" id="sciGrp" ${GRP?"checked":""}> 依自查主題分組</label></div>
-      <div class="sci-bulk${SEL.size?" show":""}">已勾選 <b>${SEL.size}</b> 題：<button type="button" class="btn sm" onclick="sciBulk()">✓ 批次設為「本輪無類似情形」</button><button type="button" class="btn sm" onclick="sciClearSel()">取消勾選</button><span class="hint">其他回答要寫說明，請逐題點選</span></div>
+        <span style="flex:1"></span><label class="hint" style="cursor:pointer"><input type="checkbox" id="sciGrp" ${GRP?"checked":""}> 依自查主題分組</label></div>`;
+    const restH=`<div class="sci-bulk${SEL.size?" show":""}">已勾選 <b>${SEL.size}</b> 題：<button type="button" class="btn sm" onclick="sciBulk()">✓ 批次設為「本輪無類似情形」</button><button type="button" class="btn sm" onclick="sciClearSel()">取消勾選</button><span class="hint">其他回答要寫說明，請逐題點選</span></div>
       <div style="overflow-x:auto"><table><thead><tr><th style="width:30px"></th><th style="width:220px">題目</th><th>缺失內容</th><th style="width:250px">本船目前有同樣或類似的情形嗎？</th></tr></thead>
       <tbody>${h||`<tr><td colspan="4" style="text-align:center;padding:30px;color:var(--ink3)">✓ 沒有符合條件的題目</td></tr>`}</tbody></table></div>
       ${pages>1?`<div class="pg">共 ${flat.length} 題　<button type="button" class="btn sm" data-pg="1" ${PG<=1?"disabled":""}>« 首頁</button><button type="button" class="btn sm" data-pg="${PG-1}" ${PG<=1?"disabled":""}>‹ 上頁</button> 第 ${PG} / ${pages} 頁 <button type="button" class="btn sm" data-pg="${PG+1}" ${PG>=pages?"disabled":""}>下頁 ›</button><button type="button" class="btn sm" data-pg="${pages}" ${PG>=pages?"disabled":""}>末頁 »</button></div>`:`<div class="pg">共 ${flat.length} 題</div>`}
       <div id="sciFoot"><div class="inf">未送出 <b>${cnt.unsent}</b> 題（未作答 <b style="color:#b03a2e">${cnt.todo}</b>）・追蹤中 <b style="color:#a0560f">${cnt.trk}</b>・可直接送出的自查 <b>${ready.length}</b> 個</div>
         <span class="hint">填寫人</span><select id="sciRk"><option value="">— 職稱 —</option>${RANKS.map(r=>`<option ${r===ti?"selected":""}>${esc(r)}</option>`).join("")}${ti&&!RANKS.includes(ti)?`<option selected>${esc(ti)}</option>`:""}</select><input id="sciNm" value="${esc(nm)}" placeholder="姓名">
         <button type="button" class="btn dark" ${ready.length?"":"disabled"} onclick="sciSendAll()">送出已答完的自查（${ready.length}）</button></div>`;
+    const rest=document.getElementById("sciRest");if(kwOnly&&rest){rest.innerHTML=restH;return;}
+    box.innerHTML=`<div id="sciBarW">${barH}</div><div id="sciRest">${restH}</div>`;
   }
   /* ── 寫入：先讀雲端最新的一列，沒有就照原本自查頁的格式建一列 ── */
   async function fresh(g){
@@ -2348,7 +2350,10 @@ details.fn2[open]>summary{margin-bottom:6px}
     if(e.target.id==="sciRk")ls(CK_T,e.target.value);
     if(e.target.id==="sciNm")ls(CK_N,e.target.value.trim());
   });
-  let kwT=null;document.addEventListener("input",e=>{if(e.target.id==="sciKw"){clearTimeout(kwT);kwT=setTimeout(()=>{KW=e.target.value.trim().toLowerCase();STICKY.clear();PG=1;render();const k=document.getElementById("sciKw");if(k){k.focus();k.setSelectionRange(k.value.length,k.value.length);}},300);}});
+  /* 2026-12-08 中文輸入組字中不搜尋（組完 compositionend 再搜）；只重畫清單，搜尋框不動 */
+  let kwT=null;const kwGo=el=>{clearTimeout(kwT);kwT=setTimeout(()=>{const v=el.value.trim().toLowerCase();if(v===KW)return;KW=v;STICKY.clear();PG=1;render(true);},300);};
+  document.addEventListener("input",e=>{if(e.target.id==="sciKw"&&!e.isComposing)kwGo(e.target);});
+  document.addEventListener("compositionend",e=>{if(e.target.id==="sciKw")kwGo(e.target);});
   /* 切換：依自查活動（原本）／全部題目一覽 */
   function mount(){
     const sec=document.getElementById("p-camp");if(!sec||document.getElementById("sciSeg"))return;
