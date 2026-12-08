@@ -6,7 +6,14 @@
    需要 hvpq.html 的 S、R、Auth、esc、toast、busy、getKey、setKey、CLOUD、baseQ、citedOf、noteHtml、go */
 const Ed={
   T:null,ix:null,doc:null,xml:null,resp:{},edits:{},ship:"",fileName:"",sec:"",onlyFlag:false,q:"",
-  async loadT(){if(this.T)return this.T;busy(true,"讀取 HVPQ6 題庫中…");try{const T=await fetch("hvpq6-template.json?v=20261203").then(r=>{if(!r.ok)throw new Error("HTTP "+r.status);return r.json();});
+  /* 2026-12-08 有些電腦（公司網路／瀏覽器外掛）讀 .json 會 Failed to fetch：先讀 .json，失敗就改用 <script> 載入同內容的 hvpq6-qbank.js */
+  async fetchT(){if(window.HVPQ6_TEMPLATE)return window.HVPQ6_TEMPLATE;
+    try{return await fetch("hvpq6-template.json?v=20261203").then(r=>{if(!r.ok)throw new Error("HTTP "+r.status);return r.json();});}
+    catch(e1){console.warn("hvpq6-template.json 讀不到，改用 hvpq6-qbank.js",e1);
+      return await new Promise((ok,no)=>{const s=document.createElement("script");s.src="hvpq6-qbank.js?v=20261208";
+        s.onload=()=>window.HVPQ6_TEMPLATE?ok(window.HVPQ6_TEMPLATE):no(new Error("題庫檔內容不完整"));
+        s.onerror=()=>no(new Error("題庫讀取失敗（"+e1.message+"），請按 Ctrl＋F5 重新整理，或換一個網路再試"));document.head.appendChild(s);});}},
+  async loadT(){if(this.T)return this.T;busy(true,"讀取 HVPQ6 題庫中…");try{const T=await this.fetchT();
     const ix={ch:{},se:{},q:{},qBySe:{},cByQ:{},c:{},lk:T.lk||{},m:T.m||{}};
     T.ch.forEach(([k,n,nm])=>ix.ch[k]={k,n,nm});
     T.se.forEach(([k,ch,n,nm])=>ix.se[k]={k,ch,n,nm});
