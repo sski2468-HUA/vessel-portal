@@ -112,7 +112,7 @@ table.cmp-t{border-collapse:separate;border-spacing:0;width:100%;font-size:12.5p
 #cmpEd .unit{align-self:center;color:var(--ink2);white-space:nowrap}
 #cmpEd details.cmp-lnk{border:1px solid var(--line);border-radius:8px;padding:5px 9px;font-size:12.5px;background:#fbfcfd}#cmpEd details.cmp-lnk summary{cursor:pointer;font-weight:700;color:var(--navy)}#cmpEd details.cmp-lnk>div{margin-top:4px;line-height:1.6}
 #cmpEd .hit{border-top:1px dashed var(--line);padding:4px 0;line-height:1.55}
-.cmp-hits .hit{border-top:1px dashed var(--line);padding:7px 0;line-height:1.6;font-size:13px}.cmp-hits .hit:first-child{border-top:0}.cmp-hits mark{background:#fff0b3}a.cmp-cit{cursor:pointer;text-decoration:none}a.cmp-cit:hover{background:#7a2e2e}#cmpEd .hit:first-of-type{border-top:0}#cmpEd .hit mark{background:#fff3b0}
+.cmp-citn{display:inline-block;min-width:18px;padding:0 5px;margin-left:3px;border-radius:9px;background:#7a2e2e;color:#fff;font-size:11px;line-height:16px;text-align:center}.cmp-hits .hit{border-top:1px dashed var(--line);padding:7px 0;line-height:1.6;font-size:13px}.cmp-hits .hit:first-child{border-top:0}.cmp-hits mark{background:#fff0b3}a.cmp-cit{cursor:pointer;text-decoration:none}a.cmp-cit:hover{background:#7a2e2e}#cmpEd .hit:first-of-type{border-top:0}#cmpEd .hit mark{background:#fff3b0}
 .cmp-sum{width:100%;border-collapse:collapse;font-size:12.5px}.cmp-sum th,.cmp-sum td{border-bottom:1px solid var(--line);padding:5px 6px;text-align:left;vertical-align:top}
 .cmp-sum th{background:#f5f8fb;white-space:nowrap}.cmp-sum tr.go{cursor:pointer}.cmp-sum tr.go:hover td{background:#f7fafc}
 .cmp-sum td.o{color:#a0474b}.cmp-sum td.n{color:#1f6b3d;font-weight:700}
@@ -190,7 +190,9 @@ const Cmp={o:null,gid:"",cur:"",mode:"all",rows:[],chs:[],lay:(()=>{try{return l
     el.querySelector('[data-x="g"]').innerHTML=o.groups.length>1?o.groups.map(g=>`<button class="${g.id===this.gid?"on":""}" data-g="${g.id}">${esc(g.label)}</button>`).join(""):"";
     el.querySelector('[data-x="g"]').style.display=o.groups.length>1?"":"none";
     el.querySelectorAll('[data-x="g"] button').forEach(b=>b.onclick=()=>{this.gid=b.dataset.g;this.build();this.paint();});
-    el.querySelector('[data-x="m"]').innerHTML=[["all","全部題目"],["diff","只看不一樣"],["mk","只看有標註"]].map(([m,l])=>`<button class="${m===this.mode?"on":""}" data-m="${m}">${l}</button>`).join("");
+    /* 2026-12-08 多一個「只看被開過」：船隊以前被檢查官開過缺失的 HVPQ 題目 */
+    const nCit=o.cited?this.rows.filter(r=>!r.sub&&o.cited(r.k)>0).length:0;
+    el.querySelector('[data-x="m"]').innerHTML=[["all","全部題目"],["diff","只看不一樣"],["mk","只看有標註"]].concat(o.cited?[["cit",`只看被開過${nCit?` <b class="cmp-citn">${nCit}</b>`:""}`]]:[]).map(([m,l])=>`<button class="${m===this.mode?"on":""}" data-m="${m}" ${m==="cit"?'title="只列出船隊以前被檢查官開過缺失的題目"':""}>${l}</button>`).join("");
     el.querySelectorAll('[data-x="m"] button').forEach(b=>b.onclick=()=>{this.mode=b.dataset.m;this.paint();});
     /* 2026-12-04 顯示方式：逐章（點左邊章節）／全部章節一次列出 */
     el.querySelector('[data-x="l"]').innerHTML=[["ch","逐章"],["all","全部章節"]].map(([m,l])=>`<button class="${m===this.lay?"on":""}" data-l="${m}" title="${m==="all"?"所有章節一次列出（配合「只看不一樣」可一次看完所有不同處）":"一次看一章，點左邊章節切換"}">${l}</button>`).join("");
@@ -212,7 +214,7 @@ const Cmp={o:null,gid:"",cur:"",mode:"all",rows:[],chs:[],lay:(()=>{try{return l
   show(id){this.cur=id;this.q="";const qi=this.el.querySelector("#cmpQ");if(qi)qi.value="";this.paintToc();this.paintMain();
     const tw=this.el.querySelector(".cmp-tw");const t=this.el.querySelector(`tr.sec[data-s="${id}"]`)||this.el.querySelector(`tr.chh[data-c="${id}"]`);if(tw){tw.scrollTop=t?t.offsetTop-(tw.querySelector("thead").offsetHeight||0):0;}
     const top=(this.o.top||50)+4;const r=this.el.querySelector("#cmpMain").getBoundingClientRect();if(r.top<0||r.top>window.innerHeight*0.6)window.scrollBy(0,r.top-top);},
-  pass(r){return this.mode==="all"||(this.mode==="diff"&&(r.diff||this.hasMk(r)))||(this.mode==="mk"&&(this.hasMk(r)||this.hasOwn(r)));},
+  pass(r){return this.mode==="all"||(this.mode==="diff"&&(r.diff||this.hasMk(r)))||(this.mode==="mk"&&(this.hasMk(r)||this.hasOwn(r)))||(this.mode==="cit"&&!!(this.o.cited&&this.o.cited(r.k)>0));},
   cell(r,j,ri,ships){const o=this.o,s=ships[j],v=r.vals[j],m=this.mk(s,r.k),can=o.canMark(s);let inner;
     if(m){const done=m.to&&!isTbl(v)&&same(v,m.to);inner=`<div class="cmp-old"><del>${esc(m.from||"（空白）")}</del></div><div class="cmp-new">→ ${esc(m.to)}</div>${m.why?`<div class="cmp-why">${esc(m.why)}</div>`:""}<div class="cmp-by">${m.src==="co"?`<b class="co">公司建議</b>`:"船上標註"} ${esc(m.by||"")}${done?` <b class="ok">✓ 已改好</b>`:""}</div>`;}
     else{inner=r.hd?"":v?(isTbl(v)?this.mt(r,s,v):esc(v)):(r.cats[j]==="e"||r.cats[j]==="own"?"（空白）":"");
@@ -235,7 +237,7 @@ const Cmp={o:null,gid:"",cur:"",mode:"all",rows:[],chs:[],lay:(()=>{try{return l
     const top=o.top||50;
     const nOwn=all.filter(r=>r.cats.includes("own")).length;
     main.innerHTML=`<h3>${q?`搜尋「${esc(this.q)}」`:AL?`全部章節`:`第 ${C} 章　${esc(SECN.chn[C]||"")}`}</h3><div class="hint">${all.length} 題，其中 ${all.filter(r=>r.diff).length} 題各船填的不一樣${nOwn?`（另 ${nOwn} 題已註記本輪獨有，不算在內）`:""}${o.groups.length>1||!o.me?"":"；點本船格子可以標註要改成什麼"}</div>
-      ${L.length?`<div class="cmp-tw" style="max-height:calc(100vh - ${top+70}px)"><table class="cmp-t"><thead>${head}</thead><tbody>${body}</tbody></table></div>`:`<div class="cmp-empty">${(AL?"全部章節":"這一章")+(this.mode==="mk"?"沒有標註":"各船填的都一樣")}</div>`}`;
+      ${L.length?`<div class="cmp-tw" style="max-height:calc(100vh - ${top+70}px)"><table class="cmp-t"><thead>${head}</thead><tbody>${body}</tbody></table></div>`:`<div class="cmp-empty">${(AL?"全部章節":"這一章")+(this.mode==="mk"?"沒有標註":this.mode==="cit"?"沒有被開過的題目（可切換「全部章節」看全部）":"各船填的都一樣")}</div>`}`;
     main.querySelectorAll("a.tl").forEach(a=>a.onclick=e=>{e.stopPropagation();o.onTable(a.dataset.k,a.dataset.s,a);});
     /* 2026-12-04 點「被開過 N」看以前被開的缺失內容（主系統：各船缺失原文；船上：本船原文＋同型船只列船名日期） */
     main.querySelectorAll("[data-cit]").forEach(a=>a.onclick=e=>{e.stopPropagation();const k=a.dataset.cit;const r=this.rows.find(x=>x.k===k)||{};const h=o.hits?o.hits(k,o.me):"";

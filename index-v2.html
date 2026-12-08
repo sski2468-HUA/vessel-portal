@@ -591,16 +591,17 @@ function showPreviewBar(code){
   ["#hdSwitch","#hdLogout"].forEach(s=>{const e=$(s);if(e)e.style.display="none";});
 }
 /* 操作紀錄寫進主系統同一張 audit_log，海技可在主系統「操作紀錄查詢」看到船上何時登入 */
+/* 2026-12-04 V2 試用版：每筆紀錄的內容後面加註「（V2 試用）」，主系統才分得出正式版／V2（target 不動，通報名單列印、參考文件下載的查詢照常） */
 function log(action,target,summary){
   if(isPreview())return; // 預覽不記錄
   const s=Auth.sess();
-  api("audit_log",{method:"POST",headers:H({"Prefer":"return=minimal"}),body:JSON.stringify([{ts:Date.now(),usr:`船舶 ${s&&s.ship||""}`,action,target:"船舶檢查填報平台－"+target,summary}])}).catch(()=>{});
+  api("audit_log",{method:"POST",headers:H({"Prefer":"return=minimal"}),body:JSON.stringify([{ts:Date.now(),usr:`船舶 ${s&&s.ship||""}`,action,target:"船舶檢查填報平台－"+target,summary:(summary?summary+" ":"")+"（V2 試用）"}])}).catch(()=>{});
 }
 /* ── 使用紀錄（2026-10-22，給海技在主系統「船舶平台使用情形」看各船實際使用狀況）──
    登入一次可維持 7 天，只記登入會看不出每天有沒有在用，所以：
    ① 開啟平台：每船每天記一次；② 瀏覽頁籤：每個頁籤每天記一次；③ 點進主要功能（填單、改善單、自查、操作說明、通報單、外部平台）每次都記。
    同一動作 60 秒內重複點只記一次，避免連點灌爆操作紀錄。 */
-const TRACK_KEY="ship_portal_track_v1";
+const TRACK_KEY="ship_portal_track_v2"; // V2 試用版用自己的標記，跟正式版同一天各記各的
 function trackOnce(scope,action,target,summary){ // scope：同一天只記一次的識別字
   const s=Auth.sess(),ship=s&&s.ship;if(!ship)return;
   const day=new Date().toISOString().slice(0,10),k=`${ship}|${day}|${scope}`;
@@ -879,7 +880,7 @@ function campDetHtml(c,r){
   const body=items.map((it,i)=>{
     const head=it.topic?("📌 "+it.topic):(it.code?"CODE "+it.code:"第 "+(i+1)+" 題");
     const note=[(it.note||"").trim(),(it.actual||"").trim()].filter(Boolean).join("\n")||(it.naNote||"");
-    const trk=(it.track||[]).filter(Boolean).map(t=>t==="FLOW"&&it.flowNo?`FLOW（單號 ${it.flowNo}）`:t==="其他"&&it.trackOther?`其他（${it.trackOther}）`:t).join("、");
+    const trk=(it.track||[]).filter(Boolean).map(t=>t==="FLOW"&&it.flowNo?`FLOW（單號 ${it.flowNo}）`:t==="物料配件"&&it.partNo?`物料配件（單號 ${it.partNo}）`:t==="其他"&&it.trackOther?`其他（${it.trackOther}）`:t).join("、");
     return `<div class="cpd-i">
       <div class="cpd-t"><b>#${i+1} ${esc(head)}</b>${it.src?`<span class="cpd-src">${esc(it.src)}</span>`:""}${cpStChip(it)}</div>
       ${it.detail?`<div class="cpd-d">${esc(it.detail)}</div>`:it.key?`<div class="cpd-d">${esc(it.key)}</div>`:""}

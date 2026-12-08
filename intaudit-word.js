@@ -37,7 +37,7 @@ const dateText=r=>r.dateFrom?(slash(r.dateFrom)+(r.dateTo&&r.dateTo!==r.dateFrom
 /* ══════ Word 匯出：以原「檢查缺失具體項目記錄表」的頁首／頁尾／版面設定為範本（intaudit-template.docx，
    保留公司標題列、SAR-FM30 頁尾、A4 橫向），內文依登錄單內容重新排版並附照片，輸出 .docx ══════ */
 const W_NS_A="http://schemas.openxmlformats.org/drawingml/2006/main",W_NS_PIC="http://schemas.openxmlformats.org/drawingml/2006/picture";
-const xe=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const xe=s=>String(s??"").replace(/[\x00-\x08\x0B\x0C\x0E-\x1F￾￿]/g,"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const wRun=(t,o)=>{o=o||{};const rp=`${o.b?"<w:b/>":""}${o.i?"<w:i/>":""}${o.color?`<w:color w:val="${o.color}"/>`:""}<w:sz w:val="${o.sz||20}"/><w:szCs w:val="${o.sz||20}"/>`;
   const lines=String(t??"").split(/\r?\n/);
   return `<w:r><w:rPr>${rp}</w:rPr>${lines.map((l,i)=>(i?"<w:br/>":"")+`<w:t xml:space="preserve">${xe(l)}</w:t>`).join("")}</w:r>`;};
@@ -56,7 +56,7 @@ function buildDocx_photos(ctx){
     let runs="";
     for(const p of photos){
       // PDF 附件不能當圖片嵌入 Word：改列檔名
-      if(typeof PhotoCloud!=="undefined"&&PhotoCloud.isPdf&&PhotoCloud.isPdf(p)){runs+=`<w:r><w:t xml:space="preserve">📄 附件：${String(p.name||"PDF").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]))}  </w:t></w:r>`;continue;}
+      if(typeof PhotoCloud!=="undefined"&&PhotoCloud.isPdf&&PhotoCloud.isPdf(p)){runs+=`<w:r><w:t xml:space="preserve">📄 附件：${xe(p.name||"PDF")}  </w:t></w:r>`;continue;}
       // 照片可能是內嵌的 dataUrl，也可能已經改存 Storage 只剩網址（photo-cloud.js）：網址的先下載回來再放進 Word
       const du=p&&p.dataUrl?p.dataUrl:(typeof PhotoCloud!=="undefined"?await PhotoCloud.toDataUrl(p):"");
       if(!du)continue;

@@ -864,7 +864,7 @@ function campDetHtml(c,r){
   const body=items.map((it,i)=>{
     const head=it.topic?("📌 "+it.topic):(it.code?"CODE "+it.code:"第 "+(i+1)+" 題");
     const note=[(it.note||"").trim(),(it.actual||"").trim()].filter(Boolean).join("\n")||(it.naNote||"");
-    const trk=(it.track||[]).filter(Boolean).map(t=>t==="FLOW"&&it.flowNo?`FLOW（單號 ${it.flowNo}）`:t==="其他"&&it.trackOther?`其他（${it.trackOther}）`:t).join("、");
+    const trk=(it.track||[]).filter(Boolean).map(t=>t==="FLOW"&&it.flowNo?`FLOW（單號 ${it.flowNo}）`:t==="物料配件"&&it.partNo?`物料配件（單號 ${it.partNo}）`:t==="其他"&&it.trackOther?`其他（${it.trackOther}）`:t).join("、");
     return `<div class="cpd-i">
       <div class="cpd-t"><b>#${i+1} ${esc(head)}</b>${it.src?`<span class="cpd-src">${esc(it.src)}</span>`:""}${cpStChip(it)}</div>
       ${it.detail?`<div class="cpd-d">${esc(it.detail)}</div>`:it.key?`<div class="cpd-d">${esc(it.key)}</div>`:""}

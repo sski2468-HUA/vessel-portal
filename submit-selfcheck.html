@@ -371,8 +371,11 @@ const simKindOf=it=>it&&it.status==="similar"?(it.simKind==="fixed"?"fixed":"tra
 const TRACK_OPTS=["FLOW","內控","物料配件","其他"];
 function todayIsoDate(){const d=new Date();return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`;}
 const closedAtMissing=it=>it&&it.status==="similar"&&it.closed&&!String(it.closedAt||"").trim();
+/* 2026-12-08 物料配件單號：處理中選填，結案時必填 */
+const partMissing=it=>it&&it.status==="similar"&&it.closed&&(it.track||[]).includes("物料配件")&&!String(it.partNo||"").trim();
+const partLabelHtml=closed=>closed?`物料配件單號 <span style="color:var(--bad)">*（結案必填）</span>`:`物料配件單號（選填；結案時必填）`;
 function stText(it){const st=(it&&it.status)||"pending";if(st==="similar")return simKindOf(it)==="fixed"?"🔧 有類似問題，已解決":"⚠️ 有類似問題，需後續追蹤";return {ok:"✅ 本輪無類似情形",na:"➖ 本船型不適用",pending:"（未作答）"}[st]||st;}
-function trackText(it){return (it.track||[]).map(t=>t==="FLOW"&&it.flowNo?`FLOW（單號 ${it.flowNo}）`:t==="其他"&&it.trackOther?`其他（${it.trackOther}）`:t).join("、");}
+function trackText(it){return (it.track||[]).map(t=>t==="FLOW"&&it.flowNo?`FLOW（單號 ${it.flowNo}）`:t==="物料配件"&&it.partNo?`物料配件（單號 ${it.partNo}）`:t==="其他"&&it.trackOther?`其他（${it.trackOther}）`:t).join("、");}
 function itemCardHtml(it,i){
   const kind=simKindOf(it);
   const sb=(st,cls,txt)=>`<button type="button" data-st="${st}" class="statusbtn ${(st===(it.status==="similar"?kind:it.status))?"on "+cls:""}" onclick="setStatus(${i},'${st}')">${txt}</button>`;
@@ -401,6 +404,8 @@ function itemCardHtml(it,i){
           <div id="otherwrap-${i}" style="display:${tk.has("其他")?"":"none"};margin-top:8px"><label>其他追蹤方式說明</label>
             <input type="text" data-idx="${i}" data-field="trackOther" value="${esc(it.trackOther||"")}" oninput="onFieldInput(this)" placeholder="例：列入下次塢修工程、岸上維修申請…" style="max-width:420px"></div>
         </div>
+        <div id="partwrap-${i}" style="display:${tk.has("物料配件")?"":"none"};margin-top:8px"><label id="partlbl-${i}">${partLabelHtml(it.closed)}</label>
+          <input type="text" data-idx="${i}" data-field="partNo" value="${esc(it.partNo||"")}" oninput="onFieldInput(this)" placeholder="例：物料申請單號／訂購單號，多筆用逗號分開" style="max-width:420px"></div>
         <div class="closedrow">
           <input type="checkbox" id="closed-${i}" ${it.closed?"checked":""} onchange="onClosedChange(${i},this.checked)" style="width:18px;height:18px">
           <label for="closed-${i}" style="margin:0">✓ 已完成改善（結案）</label>
@@ -587,6 +592,8 @@ function onClosedChange(i,checked){
   const cw=document.getElementById("closewrap-"+i);
   if(cw){cw.classList.toggle("show",checked);const d=cw.querySelector('input[type="date"]');if(d)d.value=it.closedAt||"";}
   const tw=document.getElementById("trackwrap-"+i);if(tw)tw.style.display=checked?"none":"";
+  {const pl=document.getElementById("partlbl-"+i);if(pl)pl.innerHTML=partLabelHtml(checked);}
+  if(partMissing(it)){notify("⚠ 此項有選物料配件追蹤，結案前請補填物料配件單號","err");const inp=document.querySelector(`#partwrap-${i} input`);if(inp)setTimeout(()=>inp.focus(),50);}
   scheduleAutoSave();
   renderWrapup();
 }
@@ -596,6 +603,7 @@ function onTrackChange(i,cb){
   it.track=TRACK_OPTS.filter(o=>s.has(o));
   cb.parentElement.classList.toggle("on",cb.checked);
   const fw=document.getElementById("flowwrap-"+i);if(fw)fw.style.display=s.has("FLOW")?"":"none";
+  const pw=document.getElementById("partwrap-"+i);if(pw){pw.style.display=s.has("物料配件")?"":"none";if(cb.value==="物料配件"&&cb.checked){const x=pw.querySelector("input");if(x)setTimeout(()=>x.focus(),50);}}
   const ow=document.getElementById("otherwrap-"+i);if(ow){ow.style.display=s.has("其他")?"":"none";if(cb.value==="其他"&&cb.checked){const x=ow.querySelector("input");if(x)setTimeout(()=>x.focus(),50);}}
   const cn=getCheckerName();if(cn){it.checkedBy=cn;it.checkedAt=new Date().toISOString().slice(0,10);}
   scheduleAutoSave();
@@ -637,6 +645,9 @@ async function submitAll(){
   {const di=(draft.items||[]).findIndex(closedAtMissing);
    if(di>=0){notify(`⚠ 第 ${di+1} 題已解決／已結案，請填寫日期再送出`,"err");if(viewMode==="guide"){guideIdx=di;applyViewMode();}else jumpToItem(di);
      setTimeout(()=>{const inp=document.querySelector(`#item-${di} input[data-field="closedAt"]`);if(inp)inp.focus();},400);return;}}
+  {const pi=(draft.items||[]).findIndex(partMissing);
+   if(pi>=0){notify(`⚠ 第 ${pi+1} 題有選物料配件追蹤且已結案，請先補填物料配件單號再送出`,"err");if(viewMode==="guide"){guideIdx=pi;applyViewMode();}else jumpToItem(pi);
+     setTimeout(()=>{const inp=document.querySelector(`#partwrap-${pi} input`);if(inp)inp.focus();},400);return;}}
   if(!getCheckerName()&&!confirm("尚未填寫「填寫人姓名」，公司端會看不出這次是誰填的。確定要送出嗎？")){
     const cn=document.getElementById("checkerName");if(cn)cn.focus();
     return;

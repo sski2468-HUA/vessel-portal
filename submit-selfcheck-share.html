@@ -283,6 +283,10 @@ label{display:block;font-size:12px;font-weight:600;color:var(--ink-2);margin:8px
         <label style="font-size:13px" id="simFlowLbl">FLOW 單號（選填；結案時必填）</label>
         <input type="text" id="simFlowNo" placeholder="例：FLOW 單號" style="max-width:280px">
       </div>
+      <div id="simPartBox" style="display:none;margin-top:8px">
+        <label style="font-size:13px" id="simPartLbl">物料配件單號（選填；結案時必填）</label>
+        <input type="text" id="simPartNo" placeholder="例：物料申請單號／訂購單號，多筆用逗號分開" style="max-width:420px">
+      </div>
       <div id="simCloseBox" style="display:none">
         <label style="font-size:13px">改善情形說明（選填）</label>
         <textarea id="simCloseNote" rows="2" placeholder="若上面還沒寫到，可補充已經怎麼改善完成"></textarea>
@@ -1077,7 +1081,22 @@ function renderRef(it,i){
 
 /* 「有，需處理」尚未結案時，可複選此案已在哪些管道追蹤（存在 it.track 陣列） */
 const TRACK_OPTS=["FLOW","內控","物料配件","其他"];
-function trackText(it){return (it.track||[]).filter(Boolean).map(t=>t==="FLOW"&&it.flowNo?`FLOW（單號 ${it.flowNo}）`:t==="其他"&&it.trackOther?`其他（${it.trackOther}）`:t).join("、");}
+function trackText(it){return (it.track||[]).filter(Boolean).map(t=>t==="FLOW"&&it.flowNo?`FLOW（單號 ${it.flowNo}）`:t==="物料配件"&&it.partNo?`物料配件（單號 ${it.partNo}）`:t==="其他"&&it.trackOther?`其他（${it.trackOther}）`:t).join("、");}
+/* 2026-12-08 追蹤方式「物料配件」：勾了就出現一格，填物料配件單號（存 it.partNo）；處理中選填，結案時必填（同 FLOW 單號） */
+const hasPart=it=>(it.track||[]).includes("物料配件");
+const partMissing=it=>it&&it.status==="similar"&&it.closed&&hasPart(it)&&!String(it.partNo||"").trim();
+function partLabelHtml(closed){return closed?`物料配件單號 <span style="color:var(--bad)">*（結案必填）</span>`:`物料配件單號（選填；結案時必填）`;}
+function refreshPartWrap(i){
+  const it=(draft.items||[])[i];const w=document.getElementById("partwrap-"+i);if(!it||!w)return;
+  w.style.display=hasPart(it)?"":"none";
+  const l=document.getElementById("partlbl-"+i);if(l)l.innerHTML=partLabelHtml(it.closed);
+}
+function partWrapHtml(it,i){
+  return `<div id="partwrap-${i}" style="display:${hasPart(it)?"":"none"};margin-top:8px">
+    <label id="partlbl-${i}">${partLabelHtml(it.closed)}</label>
+    <input type="text" data-idx="${i}" data-field="partNo" value="${esc(it.partNo||"")}" oninput="onFieldInput(this)" placeholder="例：物料申請單號／訂購單號，多筆用逗號分開" style="max-width:420px">
+  </div>`;
+}
 /* 2026-11-05 追蹤方式「其他」：勾了就出現一格，寫在哪裡追蹤（存 it.trackOther） */
 function otherWrapHtml(it,i){
   return `<div id="otherwrap-${i}" style="display:${(it.track||[]).includes("其他")?"":"none"};margin-top:8px">
@@ -1111,6 +1130,8 @@ function onTrackChange(i,cb){
   it.track=TRACK_OPTS.filter(o=>set.has(o));
   cb.parentElement.classList.toggle("on",cb.checked);
   refreshFlowWrap(i);
+  refreshPartWrap(i);
+  {const pw=document.getElementById("partwrap-"+i);if(pw&&cb.value==="物料配件"&&cb.checked){const x=pw.querySelector("input");if(x)setTimeout(()=>x.focus(),50);}}
   {const ow=document.getElementById("otherwrap-"+i);if(ow){ow.style.display=it.track.includes("其他")?"":"none";if(cb.value==="其他"&&cb.checked){const x=ow.querySelector("input");if(x)setTimeout(()=>x.focus(),50);}}}
   const cn=getCheckerName();if(cn){it.checkedBy=cn;it.checkedAt=new Date().toISOString().slice(0,10);}
   scheduleAutoSave();renderWrapup();
@@ -1156,6 +1177,7 @@ function itemCardHtml(it,i){
           ${otherWrapHtml(it,i)}
         </div>
         ${flowWrapHtml(it,i)}
+        ${partWrapHtml(it,i)}
         <div class="closedrow">
           <input type="checkbox" id="closed-${i}" ${it.closed?"checked":""} onchange="onClosedChange(${i},this.checked)" style="width:18px;height:18px">
           <label for="closed-${i}" style="margin:0">✓ 已完成改善（結案）</label>
@@ -1323,8 +1345,9 @@ function onClosedChange(i,checked){
   const cw=document.getElementById("closewrap-"+i);
   if(cw){cw.classList.toggle("show",checked);const d=cw.querySelector('input[type="date"]');if(d)d.value=it.closedAt||"";}
   const tw=document.getElementById("trackwrap-"+i);if(tw)tw.classList.toggle("show",!checked);
-  refreshFlowWrap(i);
+  refreshFlowWrap(i);refreshPartWrap(i);
   if(flowMissing(it)){notify("⚠ 此項有選 FLOW 追蹤，結案前請補填 FLOW 單號","err");const inp=document.querySelector(`#flowwrap-${i} input`);if(inp)setTimeout(()=>inp.focus(),50);}
+  else if(partMissing(it)){notify("⚠ 此項有選物料配件追蹤，結案前請補填物料配件單號","err");const inp=document.querySelector(`#partwrap-${i} input`);if(inp)setTimeout(()=>inp.focus(),50);}
   scheduleAutoSave();
   renderWrapup();
 }
@@ -1432,6 +1455,7 @@ function openSimModal(i,prev){
   document.getElementById("simClosedAt").value=it.closedAt||todayIsoDate();
   document.getElementById("simTrack").innerHTML=trackBoxesHtml(it.track,"this.parentElement.classList.toggle('on',this.checked);simFlowRefresh()");
   document.getElementById("simFlowNo").value=it.flowNo||"";
+  {const pn=document.getElementById("simPartNo");if(pn)pn.value=it.partNo||"";}
   simPh={b:(it.photosBefore||[]).slice(),a:(it.photosAfter||[]).slice()};
   document.getElementById("simPhB").innerHTML=phBoxHtml(-1,"b");document.getElementById("simPhA").innerHTML=phBoxHtml(-1,"a");
   setSimClosed(!!it.closed);
@@ -1456,6 +1480,7 @@ function simFlowRefresh(){
   const box=document.getElementById("simFlowBox");if(!box)return;
   box.style.display=simFlowChecked()?"":"none";
   document.getElementById("simFlowLbl").innerHTML=flowLabelHtml(simClosed);
+  {const pb=document.getElementById("simPartBox");if(pb)pb.style.display=[...document.querySelectorAll("#simTrack input:checked")].some(x=>x.value==="物料配件")?"":"none";const pl=document.getElementById("simPartLbl");if(pl)pl.innerHTML=partLabelHtml(simClosed);}
 }
 function simConfirm(){
   const it=(draft.items||[])[simCtx.i];if(!it)return;
@@ -1472,6 +1497,8 @@ function simConfirm(){
     return;
   }
   it.flowNo=simFlowChecked()?flowNo:"";
+  {const partOn=[...document.querySelectorAll("#simTrack input:checked")].some(x=>x.value==="物料配件"),pn=document.getElementById("simPartNo");
+   if(pn){const v=pn.value.trim();if(simClosed&&partOn&&!v){notify("⚠ 此項有選物料配件追蹤，結案時請填寫物料配件單號","err");pn.focus();return;}it.partNo=partOn?v:"";}}
   if(simPh.up){notify("⚠ 照片還在上傳，請稍候再按確定","err");return;}
   it.note=note;it.actual="";it.closed=simClosed;it.photosBefore=simPh.b;it.photosAfter=simPh.a;
   it.track=[...document.querySelectorAll("#simTrack input:checked")].map(x=>x.value);
@@ -1533,7 +1560,7 @@ function openReview(){
   const rows=items.map((it,i)=>{
     const st=it.status||"pending";
     const extra=st==="similar"
-      ?`<div class="rvx">${esc(mergedNote(it)||"（未填）")}<br>${it.closed?`<b style="color:var(--ok)">${simKindOf(it)==="fixed"?"✓ 已解決":"✓ 已完成改善（結案）"}</b>${it.closedAt?"　"+esc(it.closedAt):'　<b style="color:var(--bad)">⚠ 請填日期</b>'}${it.closeNote?"<br>改善情形："+esc(it.closeNote):""}${flowMissing(it)?'<br><b style="color:var(--bad)">⚠ 有選 FLOW 追蹤，請補填 FLOW 單號</b>':(it.flowNo&&hasFlow(it)?"<br>FLOW 單號："+esc(it.flowNo):"")}`:`<b style="color:var(--bad)">尚未結案</b>${trackText(it)?"　已在追蹤："+esc(trackText(it)):""}`}</div>`
+      ?`<div class="rvx">${esc(mergedNote(it)||"（未填）")}<br>${it.closed?`<b style="color:var(--ok)">${simKindOf(it)==="fixed"?"✓ 已解決":"✓ 已完成改善（結案）"}</b>${it.closedAt?"　"+esc(it.closedAt):'　<b style="color:var(--bad)">⚠ 請填日期</b>'}${it.closeNote?"<br>改善情形："+esc(it.closeNote):""}${flowMissing(it)?'<br><b style="color:var(--bad)">⚠ 有選 FLOW 追蹤，請補填 FLOW 單號</b>':(it.flowNo&&hasFlow(it)?"<br>FLOW 單號："+esc(it.flowNo):"")}${partMissing(it)?'<br><b style="color:var(--bad)">⚠ 有選物料配件追蹤，請補填物料配件單號</b>':(it.partNo&&hasPart(it)?"<br>物料配件單號："+esc(it.partNo):"")}`:`<b style="color:var(--bad)">尚未結案</b>${trackText(it)?"　已在追蹤："+esc(trackText(it)):""}`}</div>`
       :(st==="na"&&it.naNote?`<div class="rvx">不適用原因：${esc(it.naNote)}</div>`:"");
     return `<div class="rvrow ${st==="pending"?"un":""}" onclick="reviewGoto(${i})">
       <div class="rvn">#${i+1}</div>
@@ -1578,6 +1605,8 @@ async function reviewSubmit(){
    if(di>=0){notify(`⚠ 第 ${di+1} 題已解決／已結案，請填寫日期再送出`,"err");reviewGoto(di);setTimeout(()=>{const inp=document.querySelector(`#closewrap-${di} input[type="date"]`);if(inp){inp.scrollIntoView({block:"center"});inp.focus();}},400);return;}}
   {const fi=(draft.items||[]).findIndex(flowMissing);
    if(fi>=0){notify(`⚠ 第 ${fi+1} 題有選 FLOW 追蹤且已結案，請先補填 FLOW 單號再送出`,"err");reviewGoto(fi);setTimeout(()=>{const inp=document.querySelector(`#flowwrap-${fi} input`);if(inp)inp.focus();},400);return;}}
+  {const pi=(draft.items||[]).findIndex(partMissing);
+   if(pi>=0){notify(`⚠ 第 ${pi+1} 題有選物料配件追蹤且已結案，請先補填物料配件單號再送出`,"err");reviewGoto(pi);setTimeout(()=>{const inp=document.querySelector(`#partwrap-${pi} input`);if(inp)inp.focus();},400);return;}}
   {const qi=(draft.items||[]).findIndex(it=>ckMissingNote(it)>=0);
    if(qi>=0){const j=ckMissingNote(draft.items[qi]);notify(`⚠ 第 ${qi+1} 題有細目選「否」，請在補充說明寫原因再送出`,"err");reviewGoto(qi);setTimeout(()=>{const n=document.getElementById(`cknote-${qi}-${j}`);if(n){n.scrollIntoView({block:"center"});n.focus();}},400);return;}}
   const nameNow=(document.getElementById("bodyChecker").value||"").trim();
@@ -1623,6 +1652,8 @@ async function submitAll(){
    if(di>=0){notify(`⚠ 第 ${di+1} 題已解決／已結案，請填寫日期再送出`,"err");return false;}}
   {const fi=(draft.items||[]).findIndex(flowMissing);
    if(fi>=0){notify(`⚠ 第 ${fi+1} 題有選 FLOW 追蹤且已結案，請先補填 FLOW 單號再送出`,"err");return false;}}
+  {const pi=(draft.items||[]).findIndex(partMissing);
+   if(pi>=0){notify(`⚠ 第 ${pi+1} 題有選物料配件追蹤且已結案，請先補填物料配件單號再送出`,"err");return false;}}
   {const qi=(draft.items||[]).findIndex(it=>ckMissingNote(it)>=0);
    if(qi>=0){notify(`⚠ 第 ${qi+1} 題有細目選「否」，請在補充說明寫原因再送出`,"err");return false;}}
   onCheckerNameInput(nameNow);
