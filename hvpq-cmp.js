@@ -33,7 +33,14 @@ const STY=`
 .cmp-shp button{border:1px solid #c9d5e0;background:#fff;border-radius:16px;padding:3px 10px;font:inherit;font-size:12.5px;font-weight:700;cursor:pointer;color:var(--ink3,#8494a5)}
 .cmp-shp button.on{background:#e8f0f8;border-color:#7aa3c8;color:var(--navy)}.cmp-shp button:disabled{cursor:default;background:#ffe9d2;border-color:var(--or,#d97a2b);color:#8a4b12}
 .cmp-shp .hint{font-size:12px;color:var(--ink2)}
-/* 2026-12-09 主系統：比較的船拉到外面（o.shipsOut） */.cmp-shp.cmp-shp-out{margin:2px 0 8px!important;padding:6px 10px;background:#f6f9fc;border:1px solid var(--line,#dfe6eb);border-radius:10px}.cmp-shp a{color:#2f6690;cursor:pointer;text-decoration:underline}
+/* 2026-12-09 主系統：比較的船拉到外面（o.shipsOut）；船上平台：比較方式也拉出來（o.modeOut） */.cmp-outw{display:flex;flex-wrap:wrap;gap:8px;align-items:stretch;margin:2px 0 8px}
+.cmp-outw>*{padding:6px 10px;background:#f6f9fc;border:1px solid var(--line,#dfe6eb);border-radius:10px}
+.cmp-shp.cmp-shp-out{margin:0!important;flex:1 1 360px}
+.cmp-verls{color:#2f6690;cursor:pointer;text-decoration:underline;font-weight:700;margin-left:4px}
+.cmp-vlh{margin:12px 0 6px;font-size:14px;color:var(--navy)}.cmp-vlh:first-child{margin-top:0}
+.cmp-vlt{width:100%;border-collapse:collapse;font-size:13px}.cmp-vlt th{background:#eef3f8;color:var(--navy);text-align:left;padding:6px 8px;white-space:nowrap}.cmp-vlt td{border-bottom:1px solid var(--line,#dfe6eb);padding:6px 8px;vertical-align:top}.cmp-vlt td.qn{font-family:monospace;white-space:nowrap;color:var(--navy);font-weight:700}
+.cmp-mode-out{display:flex;align-items:center;gap:8px;font-size:12.5px;flex:0 0 auto}.cmp-mode-out>b{color:var(--navy)}
+@media(max-width:700px){.cmp-mode-out{flex:1 1 100%}.cmp-mode-out .cmp-seg{flex-wrap:wrap}}.cmp-shp a{color:#2f6690;cursor:pointer;text-decoration:underline}
 @media(max-width:700px){.cmp-shp button{padding:5px 11px}}
 .cmp-mkw{background:#fff8ef;border:1px solid #f0d2b0;border-radius:8px;padding:5px 9px;font-size:12.5px;color:#6b3d0f;line-height:1.6;margin-bottom:6px}
 .cmp-popw{position:relative}.cmp-pop{display:none;position:absolute;right:0;top:calc(100% + 6px);z-index:30;background:#fff;border:1px solid var(--line);border-radius:12px;box-shadow:0 10px 30px rgba(26,76,117,.22);padding:10px 14px 12px;width:min(400px,92vw)}.cmp-pop.on{display:block}
@@ -146,14 +153,14 @@ const Cmp={o:null,gid:"",cur:"",mode:"all",rows:[],chs:[],lay:(()=>{try{return l
     el.innerHTML=`<div class="cmp-bar"><span class="cmp-seg" data-x="g"></span><span class="cmp-seg" data-x="m"></span>
         <input class="cmp-q" id="cmpQ" placeholder="🔍 搜尋題號／題目" value="${esc(this.q||"")}"><span class="sp"></span>
         <span class="cmp-popw"><button class="btn" type="button" data-pop="set">⚙ 顯示設定</button><div class="cmp-pop" data-p="set">
-          <h4>比較方式</h4><span class="cmp-seg" data-x="v"></span>
+          ${o.modeOut?"":`<h4>比較方式</h4><span class="cmp-seg" data-x="v"></span>`}
           <h4>章節</h4><span class="cmp-seg" data-x="l"></span>
           <h4>欄寬</h4><span class="cmp-seg cmp-wseg" data-x="w"></span>
           ${o.shipsOut?"":`<h4>比較的船</h4><div class="cmp-shp" data-x="s"></div>`}</div></span>
         <span class="cmp-popw"><button class="btn" type="button" data-pop="lg">❓ 顏色說明</button><div class="cmp-pop" data-p="lg"><h4>格子顏色</h4>
           <div class="cmp-lg"><span><i style="background:#fff;border-color:var(--line)"></i>大家一樣</span><span><i style="background:var(--o-bg);border-color:var(--o-bd)"></i>跟多數船不同（請確認）</span><span><i style="background:var(--r-bg);border-color:var(--r-bd)"></i>沒填（別艘有填）</span><span><i style="background:#ecf7ef;border-color:#9fd1b0"></i>已標註要修改（<del>舊</del>→新）</span><span><i style="background:#eef4fb;border-color:#9db8d0"></i>📌 本輪獨有（已註記，不算不一樣）</span>${o.me?`<span><i style="background:#ffe9d2;border-color:var(--or)"></i>${esc((o.meLabel||"（本船）").replace(/[（）]/g,""))}</span>`:""}<span><i style="background:#fff3e2;border-color:#e0a54f"></i>橘色小字「送出中 → 新值」＝船上已送出、還沒在 OCIMF PDF 生效</span><span><b class="cmp-cit" style="margin:0 2px 0 0">被開過 N ▸</b>以前被 SIRE／CDI／內稽開過，點了看內容</span></div>${o.hint?`<h4>小技巧</h4><div class="hint">${o.hint}</div>`:""}</div></span>
         <button class="btn cmp-mk-btn" data-x="sum">✏️ 修改清單<b>0</b></button></div>
-      ${o.shipsOut?`<div class="cmp-shp cmp-shp-out" data-x="s"></div>`:""}
+      ${o.modeOut||o.shipsOut?`<div class="cmp-outw">${o.modeOut?`<div class="cmp-mode-out"><b>比較方式</b><span class="cmp-seg" data-x="v"></span></div>`:""}${o.shipsOut?`<div class="cmp-shp cmp-shp-out" data-x="s"></div>`:""}</div>`:""}
       ${o.markNote?`<div class="cmp-mknote">${o.markNote}</div>`:""}
       <select class="cmp-sel" id="cmpSel"></select>
       <div class="cmp-lay"><div class="cmp-toc" id="cmpToc"></div><div class="cmp-main" id="cmpMain"></div></div>`;
@@ -220,7 +227,7 @@ const Cmp={o:null,gid:"",cur:"",mode:"all",rows:[],chs:[],lay:(()=>{try{return l
     const nPend=o.pend?this.rows.filter(r=>this.pendRow(r)).length:0;
     el.querySelector('[data-x="m"]').innerHTML=[["all","全部題目"],["diff","只看不一樣"]].concat(o.cited?[["cit",`只看被開過${nCit?` <b class="cmp-citn">${nCit}</b>`:""}`]]:[]).concat([["mk","只看已標註"]]).concat(o.pend?[["pend",`送出中${nPend?` <b class="cmp-citn" style="background:#d97a2b">${nPend}</b>`:""}`]]:[]).map(([m,l])=>`<button class="${m===this.mode?"on":""}" data-m="${m}" ${m==="cit"?'title="只列出船隊以前被檢查官開過缺失的題目"':m==="pend"?'title="船上已送出、還沒在 OCIMF PDF 生效的題目"':""}>${l}</button>`).join("");
     /* 2026-12-09 比較方式（收進 ⚙ 顯示設定）：同型船比對／與本船上一版比對 */
-    el.querySelector('[data-x="v"]').innerHTML=[["sis","同型船比對"],["ver",`與本船上一版比對${nVer?` <b class="cmp-citn">${nVer}</b>`:""}`]].map(([m,l])=>`<button class="${(m==="ver")===(this.mode==="ver")?"on":""}" data-v="${m}" title="${m==="ver"?"每艘船這次的 OCIMF PDF 跟上一份 PDF 比，只列出有改的題目（黃底＝改過，下面小字＝上一版）":"各船並排比較"}">${l}</button>`).join("");
+    el.querySelector('[data-x="v"]').innerHTML=[["sis",o.modeOut?"1 同型船比對":"同型船比對"],["ver",`${o.modeOut?"2 與上一版本比對":"與本船上一版比對"}${nVer?` <b class="cmp-citn">${nVer}</b>`:""}`]].map(([m,l])=>`<button class="${(m==="ver")===(this.mode==="ver")?"on":""}" data-v="${m}" title="${m==="ver"?"每艘船這次的 OCIMF PDF 跟上一份 PDF 比，只列出有改的題目（黃底＝改過，下面小字＝上一版）":"各船並排比較"}">${l}</button>`).join("");
     el.querySelectorAll('[data-x="v"] button').forEach(b=>b.onclick=()=>{this.mode=b.dataset.v==="ver"?"ver":"all";this.paint();});
     el.querySelectorAll('[data-x="m"] button').forEach(b=>b.onclick=()=>{this.mode=b.dataset.m;this.paint();});
     /* 2026-12-04 顯示方式：逐章（點左邊章節）／全部章節一次列出 */
@@ -249,6 +256,12 @@ const Cmp={o:null,gid:"",cur:"",mode:"all",rows:[],chs:[],lay:(()=>{try{return l
   prevOf(s){const d=this.o.docs[s];return d&&d.prev&&d.prev.vals?d.prev:null;},
   verDiff(s,k){const p=this.prevOf(s);if(!p)return false;const d=this.o.docs[s];if(!d.map[k])return false;return NZ(p.vals[k]||"")!==NZ(this.val(s,k));},
   verChg(r){return this.ships().some(s=>this.verDiff(s,r.k));},
+  verList(){const o=this.o;if(!o.side)return;const fd=v=>o.fmtD?o.fmtD(v):(v||"");let L=this.ships().filter(s=>this.prevOf(s));if(o.me&&L.includes(o.me))L=[o.me].concat(L.filter(s=>s!==o.me&&o.groups.length>1));
+    const seen=new Set(),rows=this.rows.filter(r=>!seen.has(r.k)&&seen.add(r.k));
+    const blk=s=>{const d=o.docs[s],p=this.prevOf(s);const ch=rows.filter(r=>this.verDiff(s,r.k));
+      return `<h4 class="cmp-vlh">${esc(s)}${s===o.me?"（本船）":""}　${esc(fd(p.date))} → ${esc(fd(d.date))}　<b>${ch.length}</b> 題</h4>`+(ch.length?`<div style="overflow-x:auto"><table class="cmp-vlt"><thead><tr><th>題號</th><th>題目</th><th>上一版</th><th>這一版</th></tr></thead><tbody>${ch.map(r=>`<tr><td class="qn">${esc(r.k)}</td><td>${esc((d.map[r.k]||{}).q||r.q||"")}</td><td style="color:var(--bad,#c0392b)">${esc(p.vals[r.k]||"（空白）")}</td><td style="color:var(--ok,#2e7d4f);font-weight:700">${esc(this.val(s,r.k)||"（空白）")}</td></tr>`).join("")}</tbody></table></div>`:`<div class="hint">沒有改的題目。</div>`);};
+    if(!L.length){o.side("這版改了哪些題",`<div class="hint">還沒有上一版的 PDF 可以比。</div>`);return;}
+    const one=L.length===1;o.side(one?`${L[0]} 這版改了哪些題（${fd(this.prevOf(L[0]).date)} → ${fd(o.docs[L[0]].date)}）`:"這版改了哪些題",L.map(blk).join(""));},
   pend(s){const o=this.o;if(!o.pend)return null;this._pd=this._pd||{};if(!this._pd[s])this._pd[s]=o.pend(s)||{map:{},n:0};return this._pd[s];},
   pass(r){return (this.mode==="ver"&&this.verChg(r))||this.mode==="all"||(this.mode==="diff"&&(r.diff||this.hasMk(r)))||(this.mode==="mk"&&(this.hasMk(r)||this.hasOwn(r)))||(this.mode==="cit"&&!!(this.o.cited&&this.o.cited(r.k)>0))||(this.mode==="pend"&&this.pendRow(r));},
   pendRow(r){return this.ships().some(s=>{const P=this.pend(s);return !!(P&&(P.map[r.k]||P.map[bq(r.k)]));});},
@@ -276,10 +289,12 @@ const Cmp={o:null,gid:"",cur:"",mode:"all",rows:[],chs:[],lay:(()=>{try{return l
       body+=`<tr class="${r.diff||this.hasMk(r)?"":"same"} ${r.hd?"hd":""}" data-k="${esc(r.k)}"><td class="k ${r.sub?"sub":""}">${esc(r.sub?kk.split(".").slice(3).join("."):kk)}</td><td class="q">${esc(r.q)}${!r.sub&&window.HvpqGuide?HvpqGuide.icon(kk,r.q):""}${c&&!r.sub?`<a class="cmp-cit" data-cit="${esc(r.k)}" title="以前被檢查官開過 ${c} 次，點一下看缺失內容">被開過 ${c} ▸</a>`:""}</td>${ships.map((s,j)=>this.cell(r,j,ri,ships)).join("")}</tr>`;});
     const top=o.top||50;
     const nOwn=all.filter(r=>r.cats.includes("own")).length;
-    main.innerHTML=`<h3>${q?`搜尋「${esc(this.q)}」`:AL?`全部章節`:`第 ${C} 章　${esc(SECN.chn[C]||"")}`}</h3><div class="hint">${this.mode==="ver"?`與上一版 PDF 比：<b>${all.filter(r=>this.verChg(r)).length}</b> 題有改（黃底，下面小字＝上一版）。`:""}${all.length} 題，其中 ${all.filter(r=>r.diff).length} 題各船填的不一樣${nOwn?`（另 ${nOwn} 題已註記本輪獨有，不算在內）`:""}${o.groups.length>1||!o.me?"":"；點本船格子可以標註要改成什麼"}</div>
+    main.innerHTML=`<h3>${q?`搜尋「${esc(this.q)}」`:AL?`全部章節`:`第 ${C} 章　${esc(SECN.chn[C]||"")}`}</h3><div class="hint">${this.mode==="ver"?`與上一版 PDF 比：<b>${all.filter(r=>this.verChg(r)).length}</b> 題有改（黃底，下面小字＝上一版）。${o.side?`<a class="cmp-verls" data-verls="1">📋 看改了哪些題 ▸</a> `:""}`:""}${all.length} 題，其中 ${all.filter(r=>r.diff).length} 題各船填的不一樣${nOwn?`（另 ${nOwn} 題已註記本輪獨有，不算在內）`:""}${o.groups.length>1||!o.me?"":"；點本船格子可以標註要改成什麼"}</div>
       ${L.length?`<div class="cmp-tw" style="max-height:calc(100vh - ${top+70}px)"><table class="cmp-t"><thead>${head}</thead><tbody>${body}</tbody></table></div>`:`<div class="cmp-empty">${(AL?"全部章節":"這一章")+(this.mode==="mk"?"沒有標註":this.mode==="ver"?"跟上一版 PDF 比沒有改的題目（沒有上一版的船不會列出）":this.mode==="cit"?"沒有被開過的題目（可切換「全部章節」看全部）":"各船填的都一樣")}</div>`}`;
     main.querySelectorAll("a.tl").forEach(a=>a.onclick=e=>{e.stopPropagation();o.onTable(a.dataset.k,a.dataset.s,a);});
     /* 2026-12-04 點「被開過 N」看以前被開的缺失內容（主系統：各船缺失原文；船上：本船原文＋同型船只列船名日期） */
+    /* 2026-12-09 使用者：與上一版比對也要有「改了哪些題」清單（跟主系統受檢準備一樣，右邊視窗） */
+    main.querySelectorAll("[data-verls]").forEach(a=>a.onclick=e=>{e.stopPropagation();this.verList();});
     main.querySelectorAll("[data-cit]").forEach(a=>a.onclick=e=>{e.stopPropagation();const k=a.dataset.cit;const r=this.rows.find(x=>x.k===k)||{};const h=o.hits?o.hits(k,o.me):"";
       if(o.side)o.side(`被開過的缺失：${bq(k)} ${r.q||""}`,`<div class="cmp-hits">${h||'<div class="hint">沒有可以顯示的缺失內容。</div>'}</div>`);});},
   /* ── 標註要修改 ── */
