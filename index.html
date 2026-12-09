@@ -317,7 +317,9 @@ table.eo td.cur,table.eo th.cur{background:#fff8ec}
 .afnew:hover{background:#c26a20!important;box-shadow:0 3px 12px rgba(217,122,43,.45)}
 @media(max-width:640px){.afnew{width:100%;justify-content:center}}
 </style>
-<style>/* 2026-12-09 使用者：上方選單排成一列，不換行（放不下時左右滑） */
+<style>.emb-fs{display:inline-block;margin-left:8px;color:#d97a2b;font-weight:800;background:#fff4ea;border:1px solid #f0c9a3;border-radius:14px;padding:1px 10px}@media(max-width:700px){.emb-fs{display:block;margin:4px 0 0}}
+/* 2026-12-09 使用者：船舶平台拿掉「切換船舶」，只留登出 */#hdSwitch{display:none!important}
+/* 2026-12-09 使用者：上方選單排成一列，不換行（放不下時左右滑） */
 #tabs{flex-wrap:nowrap!important;overflow-x:auto;overflow-y:hidden;-webkit-overflow-scrolling:touch;scrollbar-width:none;max-width:1280px}#tabs::-webkit-scrollbar{display:none}
 #tabs>button,#tabs>a.extab{flex:none!important;white-space:nowrap;padding-left:7px!important;padding-right:7px!important;font-size:14px!important}
 </style>
@@ -1830,7 +1832,7 @@ header h1 .ic{width:22px;height:22px;margin-right:6px;vertical-align:-.2em}
 (function(){
   const main=document.querySelector("main");if(!main||typeof go!=="function"||typeof RENDER==="undefined")return;
   const PAGES={"hvpq-ship.html":["🧰 HVPQ 工具","hvpq"],"intaudit-reply.html":["🛠 內部檢查改善單","ia"],"submit-followup.html":["🔖 Follow Up 補傳證據","home"]}; /* 2026-11-27 線上填單改回「線上填單紀錄」頁右邊分割（PSplit），不走整頁內嵌 */ /* 2026-11-27 分享缺失自查、專案自查恢復原本的跳轉（開新視窗），不內嵌 */
-  const HINT={"hvpq-ship.html":"同型船比對、不一樣清單、線上編輯器送公司、督導建議事項、交接注意","intaudit-reply.html":"本船歷次內部檢查改善單，填寫改善回報","submit-airform.html":"外部檢查結束後填寫檢查結果與缺失","submit-selfcheck-share.html":"依公司分享的缺失做自查並回報","submit-selfcheck.html":"專案自查任務"};
+  const HINT={"hvpq-ship.html":"同型船比對、不一樣清單、線上編輯器送公司、督導建議事項、交接注意 <b class=\"emb-fs\">💡 建議按右邊橘色「⛶ 全螢幕」使用，畫面比較大</b>","intaudit-reply.html":"本船歷次內部檢查改善單，填寫改善回報","submit-airform.html":"外部檢查結束後填寫檢查結果與缺失","submit-selfcheck-share.html":"依公司分享的缺失做自查並回報","submit-selfcheck.html":"專案自查任務"};
   let loads=0;
   const sec=document.createElement("section");sec.className="page";sec.id="p-emb";
   sec.innerHTML=`<div class="eb"><button type="button" class="bk" id="embRet" title="回到剛才的頁面">‹ 返回</button><h2 class="pt" id="embT"></h2><span style="flex:1"></span><button type="button" class="bk" id="embBack" style="display:none">‹ 返回上一頁</button><a class="nw" style="margin-left:0;display:none" id="embGuide" href="airform-guide.pdf" target="_blank" rel="noopener" title="線上填單操作說明（PDF）">📖 填單操作說明</a><a class="nw" style="margin-left:0" id="embNew" target="_blank" rel="noopener" title="需要時可另開新視窗">↗ 另開新視窗</a></div><iframe id="embF" title="內嵌頁面" allowtransparency="true"></iframe><div class="ld" id="embLd">讀取中…</div>`;
