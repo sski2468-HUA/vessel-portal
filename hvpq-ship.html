@@ -48,6 +48,12 @@ html.pgfull header,html.pgfull.pgmx #st{display:none!important}
 html.pgfull main{max-width:none}html.pgfull:not(.pgmx) main{padding-top:8px}
 html.pgfull.pgmx main{max-width:none;height:100%;padding:8px 10px;display:flex;flex-direction:column}
 html.pgfull.pgmx #body{flex:1;min-height:0}
+/* 2026-12-09 全螢幕時比對表被上方依據／版本卡擠出畫面、看不到「返回平台」→ 全螢幕只留比對表＋右上固定返回鍵 */
+html.pgfull.pgmx #body>.basis,html.pgfull.pgmx #body>.card:not(:has(#cmpRoot)){display:none!important}
+html.pgfull.pgmx #body>.card:has(#cmpRoot){height:100%;min-height:0;overflow:auto;margin:0}
+#fullBack{display:none}html.pgfull #fullBack{display:inline-flex;position:fixed;top:8px;left:12px;z-index:2147483001;align-items:center;gap:4px;background:#1a4c75;color:#fff;border:0;border-radius:20px;padding:7px 14px;font:inherit;font-size:13px;font-weight:700;cursor:pointer;box-shadow:0 2px 8px rgba(26,76,117,.35)}
+html.pgfull #mxFullBtn{display:none}
+html.pgfull:not(.pgmx) #fullBack{display:none!important}html.pgfull.pgmx main{padding-top:50px!important}
 html.pgfull.pgmx #body>.card{height:100%;margin:0;display:flex;flex-direction:column}
 html.pgfull.pgmx #cmpRoot{flex:1;min-height:0;display:flex;flex-direction:column}
 html.pgfull.pgmx #cmpRoot .cmp-lay{flex:1;min-height:0;align-items:stretch}
@@ -105,7 +111,10 @@ html.pgfull.pgmx #bn{display:none!important}
 .st .more{position:relative}
 .st .stg{align-self:center;font-size:11px;font-weight:800;color:#fff;background:#8aa3b8;border-radius:5px;padding:1px 6px;margin-left:6px;white-space:nowrap}.st .stg:first-child{margin-left:0}
 .st button.chat{margin-left:0}
-@media(max-width:1024px){.st{flex-wrap:nowrap;overflow-x:auto;-webkit-overflow-scrolling:touch;scrollbar-width:none}.st::-webkit-scrollbar{display:none}.st button{white-space:nowrap;flex:none}.st .stg{flex:none}.st{padding-right:0!important}.st button#pgFullBtn{position:sticky;right:0;top:auto;order:99;margin-left:auto;font-size:0;padding:7px 11px;flex:none}.st button#pgFullBtn::before{content:"⛶";font-size:15px}}.st .menu{display:none;position:absolute;top:calc(100% + 4px);left:0;z-index:40;background:#fff;border:1px solid var(--line);border-radius:10px;box-shadow:0 8px 24px rgba(26,76,117,.18);padding:6px;min-width:210px;flex-direction:column;gap:2px}
+/* 2026-12-09 使用者：功能欄一律一列，不換行（窄螢幕左右滑） */
+.st{flex-wrap:nowrap!important;overflow-x:auto;-webkit-overflow-scrolling:touch;scrollbar-width:none;gap:5px!important;padding-right:0!important;align-items:center}.st::-webkit-scrollbar{display:none}.st button{white-space:nowrap;flex:none;padding:6px 10px!important;font-size:13px!important}.st .stg{flex:none;margin-left:4px}.st .stg:first-child{margin-left:0}
+.st button#pgFullBtn{position:sticky!important;right:0;top:auto;order:99;margin-left:auto;flex:none}
+@media(max-width:1180px){.st button#pgFullBtn{font-size:0!important;padding:6px 10px!important}.st button#pgFullBtn::before{content:"⛶";font-size:15px}}.st .menu{display:none;position:absolute;top:calc(100% + 4px);left:0;z-index:40;background:#fff;border:1px solid var(--line);border-radius:10px;box-shadow:0 8px 24px rgba(26,76,117,.18);padding:6px;min-width:210px;flex-direction:column;gap:2px}
 .st .more.open .menu{display:flex}.st .menu button{border:0;text-align:left;border-radius:7px;width:100%;margin:0!important;font-weight:700}.st .menu button.on{background:#e8f0f7;color:var(--navy)}
 .st #moreBtn.on{background:var(--navy);border-color:var(--navy);color:#fff}
 .mx-seg{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:0 0 8px}.seg2{display:inline-flex;border:1px solid #c9d5e0;border-radius:8px;overflow:hidden}.seg2 button{border:0;background:#fff;padding:7px 14px;font:inherit;font-weight:800;cursor:pointer;color:var(--ink)}.seg2 button.on{background:var(--navy);color:#fff}
@@ -130,7 +139,8 @@ details.edhint>summary{cursor:pointer;font-weight:700;color:#2f6690}
 #edBody .eq.chg{background:#eef8f1!important;border-left:4px solid #2e7d4f!important}#edBody .eq.chg .tag[style*="fff3dc"]{background:#2e7d4f!important;color:#fff!important;border-color:#2e7d4f!important}#edBody .eq.chg .tag[style*="fff3dc"]::before{content:"✓ "}
 td.curv{font-weight:700;color:#1a4c75;max-width:280px;word-break:break-word}
 .vchip{font-size:11px;font-weight:800;border-radius:6px;padding:0 6px;color:#fff}.vchip.n{background:#1a4c75}.vchip.o{background:#d97a2b}.vchip.g{background:#2e7d4f}
-.basis{background:#f4f8fc;border:2px solid #1a4c75;border-radius:12px;padding:10px 14px;margin-bottom:10px}.basis .t{font-size:15.5px;font-weight:800;color:#1a4c75}.basis .d{font-size:13px;line-height:1.75;margin-top:2px}.basis .two{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:6px}.basis .two>div{background:#fff;border:1px solid #bcd0e2;border-radius:9px;padding:6px 10px;font-size:13px;line-height:1.6}.basis .two b{color:#1a4c75}@media(max-width:760px){.basis .two{grid-template-columns:1fr}}
+.basis{background:#f4f8fc;border:2px solid #1a4c75;border-radius:12px;padding:10px 14px;margin-bottom:10px}.basis .t{font-size:15.5px;font-weight:800;color:#1a4c75}.basis .d{font-size:13px;line-height:1.75;margin-top:2px}/* 2026-12-09 使用者：比對依據的說明收起來，點「說明」才展開 */.basis.bfold{padding:8px 14px}.basis.bfold>summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:8px;flex-wrap:wrap}.basis.bfold>summary::-webkit-details-marker{display:none}.basis .bf-h{font-size:12.5px;font-weight:700;color:#1a4c75;background:#fff;border:1px solid #bcd0e2;border-radius:14px;padding:2px 10px}.basis.bfold[open] .bf-h{font-size:0}.basis.bfold[open] .bf-h::after{content:"收起 ▴";font-size:12.5px}.basis.bfold[open]>summary{margin-bottom:4px}#nMore{display:none!important}
+.basis .two{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:6px}.basis .two>div{background:#fff;border:1px solid #bcd0e2;border-radius:9px;padding:6px 10px;font-size:13px;line-height:1.6}.basis .two b{color:#1a4c75}@media(max-width:760px){.basis .two{grid-template-columns:1fr}}
 .vers{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:8px}.ver{border:1px solid #dfe6eb;border-top:4px solid;border-radius:10px;padding:8px 12px;display:flex;flex-direction:column;gap:2px;font-size:13px}.ver.n{border-top-color:#1a4c75}.ver.o{border-top-color:#d97a2b}.ver.g{border-top-color:#2e7d4f}.ver .vt{font-size:12px;font-weight:800}.ver.n .vt{color:#1a4c75}.ver.o .vt{color:#b5610f}.ver.g .vt{color:#2e7d4f}.ver .hint{font-size:12px}@media(max-width:760px){.vers{grid-template-columns:1fr}}
 /* 2026-12-04 📅 日期健檢 */.dc-t td{vertical-align:top}.dc-r{color:var(--bad);font-weight:700}.dc-o{color:#a85a14;font-weight:700}.dc-tip{border-left-color:var(--bad);background:#fdf0ef;color:#8f2a20}.dc-tip.o{border-left-color:var(--or);background:#fff8ef;color:#5c3a10}.pre-ck{border:1px solid var(--line);border-radius:10px;padding:8px 12px;margin:6px 0 8px;font-size:13px;line-height:1.7}.pre-ck.ok{background:#eef8f0;border-color:#b9dfc2;color:#1f5c2e}.pre-ck.bad{background:#fdf0ef;border-color:#f1b0a8;color:#8f2a20}.pre-ck.warn{background:#fff8ef;border-color:#f0cfa6;color:#5c3a10}.pre-ck ul{margin:2px 0 0 18px;padding:0}@media(max-width:700px){.dc-t thead{display:none}.dc-t,.dc-t tbody{display:block}.dc-t tr{display:block;border-bottom:1px solid var(--line);padding:6px 0}.dc-t td{display:inline-block;border:0!important;padding:2px 6px!important;width:auto!important}.dc-t td:nth-child(2){display:block;font-weight:600}.dc-t td:nth-child(4){display:block}}
 /* 2026-12-08 點「被開過 N」：船隊被開過的缺失內容（不顯示船名） */
@@ -149,7 +159,7 @@ td.curv{font-weight:700;color:#1a4c75;max-width:280px;word-break:break-word}
 <div id="toast"></div>
 <script src="photo-cloud.js"></script>
 <script src="hvpq6-fields.js?v=20261203"></script>
-<script src="hvpq-cmp.js?v=20261209a"></script>
+<script src="hvpq-date.js?v=20261209a"></script><script src="hvpq-cmp.js?v=20261209b"></script>
 <script src="hvpq6-guide.js?v=20261204"></script>
 <script src="hvpq-guide.js?v=20261204b"></script>
 <script src="hvpq-editor.js?v=20261208a"></script>
@@ -291,7 +301,7 @@ if($("#moreBtn")){$("#moreBtn").onclick=e=>{e.stopPropagation();$("#more").class
 document.addEventListener("click",e=>{const em=$("#edMore");if(em&&em.classList.contains("open")&&!em.contains(e.target))em.classList.remove("open");});
 document.addEventListener("click",e=>{const m=$("#more");if(m&&m.classList.contains("open")&&!m.contains(e.target))m.classList.remove("open");});
 $("#chatBtn").onclick=()=>HL.open(SHIP,"");
-$("#pgFullBtn").onclick=()=>Full.toggle();
+$("#pgFullBtn").onclick=()=>Full.toggle();{const fb=document.createElement("button");fb.id="fullBack";fb.type="button";fb.textContent="↩ 返回平台";fb.title="離開全螢幕（Esc 也可以）";fb.onclick=()=>Full.exit();document.body.appendChild(fb);addEventListener("keydown",e=>{if(e.key==="Escape"&&Full.on)Full.exit();});}
 
 /* ════════ 2026-12-04 🧰 HVPQ 工具：不一樣清單、線上編輯器、送出公司、船岸溝通 ════════ */
 const WHO_KEY="vsm_hvpq_who_v1";function who(){try{return JSON.parse(localStorage.getItem(WHO_KEY))||{};}catch(e){return {};}}
@@ -335,14 +345,8 @@ const DateChk={
   f(v){return String(v||"").replace(/-/g,"/");},
   days(v){const t=new Date();t.setHours(0,0,0,0);return Math.round((new Date(v+"T00:00:00")-t)/864e5);},
   /* 有問題的：[{k,t,v,lv:"r"|"o",msg}] */
-  list(){const A=this.all(),out=[],by={};A.forEach(x=>by[x.k]=x);
-    A.forEach(x=>{if(!x.v)return;const q=(x.t||"").toLowerCase(),n=this.days(x.v);const due=/\bdue\b|expir|valid until|\bnext\b/.test(q);
-      if(due){if(n<0)out.push({...x,lv:"r",msg:`已過到期日 ${-n} 天：請確認是否已完成並更新日期`});else if(n<=90)out.push({...x,lv:"o",msg:`90 天內到期（剩 ${n} 天）：檢查時可能已過期，請確認是否已展期或已排定`});}
-      else if(n>0)out.push({...x,lv:"r",msg:`日期在未來（還沒發生）：請確認是否填錯年份／月份`});
-      if(x.k==="1.1.1"&&n<-183)out.push({...x,lv:"o",msg:`HVPQ 完成日期已超過 6 個月（${-n} 天）：整份檢查後請更新此日期`});
-      if(/last annual survey/.test(q)&&n<-365)out.push({...x,lv:"o",msg:`最近一次年度檢驗已超過 1 年：確認是否已有新的年檢日期`});});
-    this.PAIRS.forEach(([a,b,msg])=>{const x=by[a],y=by[b];if(x&&y&&x.v&&y.v&&x.v>=y.v)out.push({...y,lv:"r",msg:`${msg}（${a}：${DateChk.f(x.v)}，${b}：${DateChk.f(y.v)}）`});});
-    return out;},
+  /* 2026-12-09 規則抽到 hvpq-date.js（主系統受檢準備共用） */
+  list(){return HvpqDate.check(this.all());},
   /* 去編輯器：子欄位（例 1.5.4.1）跳到大題 1.5.4 */
   qOf(k){const F=(window.HVPQ_FIELDS||{}).f||{};if(this.useEd()){const id=Ed.pdfIndex()[k];const c=id&&Ed.ix.c[id];const q=c&&Ed.ix.q[c.q];if(q)return q.n;}return F[k]&&F[k][3]?k.split(".").slice(0,-1).join("."):k;},
   qHtml(n){let L=[];try{L=this.list().filter(x=>x.k===n||x.k.indexOf(n+".")===0);}catch(e){}
@@ -583,10 +587,10 @@ const Tool={pick:{},draft:null,saved:"{}",base:null,loaded:false,_quiet:false,_n
 function paintMx(){/* 2026-12-08 比對表一律用 OCIMF 正式版 PDF；送出中的修改只標在格子下面（各船都看得到） */const d0=S.docs[SHIP]||{};
   /* 2026-12-09 簡化（使用者「改」）：深藍「比對依據」框（日期跟著公司上傳的版本自動變）＋本船三種版本卡片＋版本比較；同型船／上一版切換收進比對表「⚙ 顯示設定」；船上不能上傳 PDF */
   const subs=HL.subsOf(SHIP),act=subs.find(x=>HL.act(x)),dr=Tool.hasDraft()||Tool.dirty();
-  $("#body").innerHTML=`<div class="basis"><div class="t">📌 比對依據：公司上傳 OCIMF 的正式版 PDF（本船 ${esc(d0.date?fmtD(d0.date):"—")}）</div>
+  $("#body").innerHTML=`<details class="basis bfold"><summary class="t">📌 比對依據：公司上傳 OCIMF 的正式版 PDF（本船 ${esc(d0.date?fmtD(d0.date):"—")}）<span class="bf-h">說明 ▾</span></summary>
       <div class="d">這頁「本船」和「同型船」的答案，都是<b>公司上傳到 OCIMF 的正式版</b>。您在編輯器修改，這裡的答案<b>不會變</b>，只會在格子下面用橘色小字標「送出中 → 新值」。船上不能上傳 PDF。若需調整，有兩種方式：</div>
       <div class="two"><div><b>✏ 用線上編輯器（建議）</b>　到「✏️ 線上 HVPQ 編輯」修改，按「📤 送出公司」就直接送到公司，不用另外寄檔案。</div><div><b>💻 用桌機版編輯器</b>　修改後匯出 .ocimf 檔，<b>用 E-mail 寄回公司</b>。</div></div>
-      <div class="d" style="color:#5b6a75">公司收到後上傳 OCIMF 網站，再下載新的正式版 PDF 更新到平台，這裡的比對才會換成新版。</div></div>
+      <div class="d" style="color:#5b6a75">公司收到後上傳 OCIMF 網站，再下載新的正式版 PDF 更新到平台，這裡的比對才會換成新版。</div></details>
     <div class="card"><h3>🗂 本船的版本 <span class="hint" style="font-weight:400">名稱和顏色固定，不會搞混</span></h3>
       <div class="vers"><div class="ver n"><span class="vt">公司正式版</span><b>${esc(d0.date?fmtD(d0.date):"—")}</b><span class="hint">公司上傳 OCIMF 的版本，比對都用這版</span></div>
         <div class="ver o"><span class="vt">本船已送出</span><b>${act?esc(HL.VL(SHIP,act)):"沒有"}</b><span class="hint">${act?`${act.st==="ok"?"海技已上傳 OCIMF，等新 PDF":"等海技審核"}；改了 ${(act.chg||[]).length} 題`:"目前沒有送出中、還沒生效的版本"}</span></div>

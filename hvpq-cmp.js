@@ -136,7 +136,7 @@ function kcmp(a,b){const x=bq(a).split(".").map(Number),y=bq(b).split(".").map(N
 function copyText(t){if(navigator.clipboard&&window.isSecureContext)return navigator.clipboard.writeText(t);const a=document.createElement("textarea");a.value=t;document.body.appendChild(a);a.select();try{document.execCommand("copy");}catch(e){}a.remove();return Promise.resolve();}
 const toast=(m,e)=>{if(typeof window.toast==="function")window.toast(m,e);else alert(m);};
 
-const Cmp={o:null,gid:"",cur:"",mode:"all",rows:[],chs:[],lay:(()=>{try{return localStorage.getItem("hvpq_cmp_lay")||"ch";}catch(e){return "ch";}})(),fit:(()=>{try{return localStorage.getItem("hvpq_cmp_fit")!=="0";}catch(e){return true;}})(),
+const Cmp={o:null,gid:"",cur:"",mode:"all",rows:[],chs:[],lay:(()=>{try{return localStorage.getItem("hvpq_cmp_lay")||"all";}catch(e){return "all";}})() /* 2026-12-09 使用者：預設全部章節；選過逐章就記在這台電腦 */,fit:(()=>{try{return localStorage.getItem("hvpq_cmp_fit")!=="0";}catch(e){return true;}})(),
   /* 2026-12-04 本輪獨有註記：o.own={船:{題號:{val 註記當時的值, why, src, by, at}}}；值沒變＝不算不一樣，值變了＝照常比對並顯示上次註記 */
   own(s,k){return (((this.o.own||{})[s]||{})[k])||null;},
   ownOk(s,k,v){const n=this.own(s,k);return !!(n&&same(n.val||"",v||""));},
