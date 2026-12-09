@@ -34,11 +34,25 @@ li{margin:1px 0}
 .pb{break-before:page}
 @media print{body{background:#fff}.pg{margin:0;padding:0;box-shadow:none;max-width:none}h2{-webkit-print-color-adjust:exact;print-color-adjust:exact}.k.o,.k.n,th,.flow div.me,.box.rec,.note{-webkit-print-color-adjust:exact;print-color-adjust:exact}}
 @media(max-width:640px){.pg{padding:14px;margin:0;border-radius:0}.two{grid-template-columns:1fr}td.g{white-space:normal}}
+.kf{display:grid;grid-template-columns:1fr 1fr;gap:8px}.kf .box h3{font-size:13.5px}.kf .box ol{margin:2px 0}.kf .box.sh{border-color:var(--or);background:#fff6ee}.kf .box.co{border-color:var(--navy);background:#f4f8fc}.box{border:1.5px solid var(--line);border-radius:8px;padding:7px 10px}.box h3{margin:0 0 3px;color:var(--navy)}
+@media(max-width:640px){.kf{grid-template-columns:1fr}}
 </style></head><body><div class="pg">
 
 <h1>🧰 HVPQ 工具 操作說明（船上）</h1>
 <div class="sub">船舶檢查填報平台 → 上方選單「HVPQ 工具」（油輪才有）｜2026/12 版</div>
 
+<h2>★ 最重要的功能（船上／岸上各三個）</h2>
+<div class="kf">
+<div class="box sh"><h3>🚢 船上（船舶平台 → HVPQ 工具）</h3><ol>
+<li><b>要確認的題目</b>（最核心）：自動和同型船比，只列出<span class="r">沒填</span>、<span class="o">填得不一樣</span>的題目；按「✏ 改」直接到編輯器那一題，本船沒錯按「✓ 沒錯」寫原因。</li>
+<li><b>線上 HVPQ 編輯 → 📤 送出公司</b>：平台上改完直接送，不用寄 .ocimf；送出前列出改了哪些題。</li>
+<li><b>被開過＋交接注意</b>：每題看得到本船和船隊其他船（含船名）以前被開過的缺失；接任船長先看「交接注意」。</li></ol></div>
+<div class="box co"><h3>🏢 岸上（主系統 → HVPQ 分析）</h3><ol>
+<li><b>受檢準備 → 確認事項</b>（最核心）：選船就知道還有幾題要確認；「📋 複製給船上」產生通知文字。比對用 OCIMF 正式版 PDF。</li>
+<li><b>與上一版比對</b>：新 PDF 上傳後自動列出改了哪些題，表格題列出刪／增了哪幾列，可驗證船上真的改了。</li>
+<li><b>船上修改回傳</b>：看改了哪些題 → 確認或退回 → 上傳 OCIMF；新 PDF 上傳後自動核對、結案。</li></ol></div>
+</div>
+<div class="note" style="margin-top:6px">💡 一句話：<b>船上</b>知道要改哪幾題、直接改直接送；<b>岸上</b>受檢前一眼看出哪艘船還有問題，改完確認真的進了正式版。<br>實例（CI）：① 岸上受檢準備看到 12 題 → ② 船上逐題處理、線上編輯送出 → ③ 岸上「與上一版比對」確認新 PDF 真的改了。</div>
 <h2>一、用途與開啟</h2>
 <ul>
 <li>受檢前，確認本船 HVPQ 跟<b>同型船</b>比起來，有沒有<b>沒填（空白）</b>或<b>填得不一樣</b>的題目；也檢查證書、檢驗<b>日期</b>是否過期。</li>
@@ -58,7 +72,7 @@ li{margin:1px 0}
 <table>
 <tr><th style="width:52px">分組</th><th style="width:118px">功能</th><th>怎麼用</th></tr>
 <tr><td class="g" rowspan="3">檢查前</td><td class="f">📋 要確認的題目</td><td>列出本船<span class="r">空白</span>、<span class="o">不一樣</span>的題目。要改 → 按<span class="k n">✏ 改</span>（直接帶到編輯器那一題）；本船是對的（例如設備不同）→ 按<span class="k">✓ 沒錯</span>並寫原因。點「怎麼填」看填寫說明。</td></tr>
-<tr><td class="f">🔍 同型船比對</td><td>本船和同型船答案排在一起比。可選「只看不一樣／只看被開過」；<span class="k">⚙ 顯示設定</span>可切換「逐章／全部章節」（會記住您的選擇）。點本船格子可標註「要改成什麼」，<b>標註只是提醒，不會改到 HVPQ</b>。</td></tr>
+<tr><td class="f">🔍 比對</td><td><b>1 同型船比對</b>：本船和同型船答案排在一起比。<b>2 與上一版本比對</b>：只看本船，列出這版 PDF 跟上一版改了哪些題（表格題列出刪／增了哪幾列）。可選「只看不一樣／只看被開過」；<span class="k">⚙ 顯示設定</span>可切換「逐章／全部章節」（會記住您的選擇）。點本船格子可標註「要改成什麼」，<b>標註只是提醒，不會改到 HVPQ</b>。</td></tr>
 <tr><td class="f">📅 日期健檢</td><td><span class="r">🔴</span> 已過期、日期在未來、前後順序不對；<span class="o">🟠</span> 90 天內到期、HVPQ 完成日超過 6 個月、年檢超過 1 年。按「✏️ 去改」到編輯器修改。</td></tr>
 <tr><td class="g" rowspan="2">參考</td><td class="f">📝 交接注意</td><td>本船以前被檢查官開過的 HVPQ 題目＋目前答案，<b>接任船長請先看</b>。</td></tr>
 <tr><td class="f">📢 公司提醒</td><td>公司發給本船的 HVPQ 提醒，看完請按確認。</td></tr>
