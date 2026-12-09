@@ -41,6 +41,8 @@ const STY=`
 .cmp-vlh{margin:12px 0 6px;font-size:14px;color:var(--navy)}.cmp-vlh:first-child{margin-top:0}
 .cmp-vlt{width:100%;border-collapse:collapse;font-size:13px}.cmp-vlt th{background:#eef3f8;color:var(--navy);text-align:left;padding:6px 8px;white-space:nowrap}.cmp-vlt td{border-bottom:1px solid var(--line,#dfe6eb);padding:6px 8px;vertical-align:top}.cmp-vlt td.qn{font-family:monospace;white-space:nowrap;color:var(--navy);font-weight:700}
 .cmp-mode-out{display:flex;align-items:center;gap:8px;font-size:12.5px;flex:0 0 auto}.cmp-mode-out>b{color:var(--navy)}
+.cmp-outw>.cmp-mode-out{background:#fff6ee;border:2px solid #d97a2b;box-shadow:0 1px 4px rgba(217,122,43,.18)}.cmp-mode-out>b{font-size:14px;color:#a85a14}.cmp-mode-out .cmp-seg button{font-size:14px;font-weight:800;padding:6px 14px}.cmp-mode-out .cmp-seg button.on{background:#1a4c75;color:#fff}
+.cmp-vself{font-weight:800;color:#1a4c75;font-size:13.5px;margin:0 8px}
 @media(max-width:700px){.cmp-mode-out{flex:1 1 100%}.cmp-mode-out .cmp-seg{flex-wrap:wrap}}.cmp-shp a{color:#2f6690;cursor:pointer;text-decoration:underline}
 @media(max-width:700px){.cmp-shp button{padding:5px 11px}}
 .cmp-mkw{background:#fff8ef;border:1px solid #f0d2b0;border-radius:8px;padding:5px 9px;font-size:12.5px;color:#6b3d0f;line-height:1.6;margin-bottom:6px}
@@ -179,11 +181,14 @@ const Cmp={o:null,gid:"",cur:"",mode:"all",rows:[],chs:[],lay:(()=>{try{return l
   /* 2026-12-04 自訂比較的船：off={船組id:[不比的船]}（存在本機瀏覽器）；船上平台（o.lockMe）本船一定要比；主系統的受檢準備船可以取消；至少留 2 艘 */
   off:(()=>{try{return JSON.parse(localStorage.getItem("hvpq_cmp_off"))||{};}catch(e){return {};}})(),
   allShips(){const g=this.G();if(!g)return [];let L=g.ships.filter(s=>this.o.docs[s]);if(this.o.me&&L.includes(this.o.me))L=[this.o.me].concat(L.filter(s=>s!==this.o.me));return L;},
-  ships(){const A=this.allShips(),off=this.off[this.gid]||[];const L=A.filter(s=>(this.o.lockMe&&s===this.o.me)||!off.includes(s));return L.length>=2||A.length<2?L:A;},
+  /* 2026-12-09 船上平台（o.verSelf）：與上一版本比對只看本船，上一版 vs 這一版 */
+  verSelf(){return !!(this.o.verSelf&&this.o.me&&this.allShips().includes(this.o.me));},
+  ships(){if(this.mode==="ver"&&this.verSelf())return [this.o.me];const A=this.allShips(),off=this.off[this.gid]||[];const L=A.filter(s=>(this.o.lockMe&&s===this.o.me)||!off.includes(s));return L.length>=2||A.length<2?L:A;},
   pickShip(s){const A=this.allShips(),off=(this.off[this.gid]||[]).filter(x=>A.includes(x));const i=off.indexOf(s);
     if(i>=0)off.splice(i,1);else{if(A.length-off.length<=2){toast("⚠ 至少要比 2 艘船",true);return;}off.push(s);}
     if(off.length)this.off[this.gid]=off;else delete this.off[this.gid];try{localStorage.setItem("hvpq_cmp_off",JSON.stringify(this.off));}catch(e){}this.build();this.paint();},
   paintShips(){const A=this.allShips(),V=this.ships(),box=this.el.querySelector('[data-x="s"]');if(!box)return;
+    if(this.mode==="ver"&&this.verSelf()){box.style.display="";box.innerHTML=`<b>比對</b><span class="cmp-vself">${esc(this.o.me)}（本船）上一版 PDF → 這一版 PDF</span><span class="hint">只列出有改的題目：黃底＝這一版，下面紅字刪除線＝上一版</span>`;return;}
     if(A.length<3){box.style.display="none";return;}box.style.display="";
     box.innerHTML=`<b>比較的船</b>${A.map(s=>{const on=V.includes(s),me=s===this.o.me,lk=me&&this.o.lockMe;return `<button type="button" class="${on?"on":""}" data-s="${esc(s)}" ${lk?"disabled title=\"本船一定要比\"":""}>${on?"☑":"☐"} ${esc(s)}${me?"（本船）":""}</button>`;}).join("")}<span class="hint">${V.length}/${A.length} 艘${V.length<A.length?`　<a data-all>全部都比</a>`:""}　（只影響畫面，存在這台電腦）</span>`;
     box.querySelectorAll("button[data-s]").forEach(b=>b.onclick=()=>this.pickShip(b.dataset.s));
@@ -265,7 +270,7 @@ const Cmp={o:null,gid:"",cur:"",mode:"all",rows:[],chs:[],lay:(()=>{try{return l
   rowDiffHtml(s,k){const D=this.rowDiff(s,k);if(D===undefined)return `<div class="cmp-rd-na">（上一版每一列的內容沒有保存；之後公司上傳新 PDF 就看得到哪幾列改了）</div>`;if(!D||D.wait)return "";
     if(!D.rm.length&&!D.ad.length)return `<div class="cmp-rd-na">（列的內容一樣，只有順序不同）</div>`;const L=(a,c,sg)=>a.slice(0,12).map(x=>`<div class="${c}">${sg} ${esc(x.split(" | ").join("｜"))}</div>`).join("")+(a.length>12?`<div class="cmp-rd-na">…另 ${a.length-12} 列</div>`:"");
     return `<div class="cmp-rd">${D.h?`<div class="cmp-rd-h">欄位：${esc(D.h.split(" | ").join("｜"))}</div>`:""}${D.rm.length?`<div class="cmp-rd-t">上一版有、這版沒有（${D.rm.length} 列）</div>${L(D.rm,"rm","－")}`:""}${D.ad.length?`<div class="cmp-rd-t">這版新增（${D.ad.length} 列）</div>${L(D.ad,"ad","＋")}`:""}</div>`;},
-  verChg(r){return this.ships().some(s=>this.verDiff(s,r.k));},
+  verChg(r){return (this.verSelf()?[this.o.me]:this.ships()).some(s=>this.verDiff(s,r.k));},
   async verList(){const o=this.o;if(!o.side)return;try{if(o.loadRows)await o.loadRows(this.ships().filter(s=>this.prevOf(s)));}catch(e){}const fd=v=>o.fmtD?o.fmtD(v):(v||"");let L=this.ships().filter(s=>this.prevOf(s));if(o.me&&L.includes(o.me))L=[o.me].concat(L.filter(s=>s!==o.me&&o.groups.length>1));
     const seen=new Set(),rows=this.rows.filter(r=>!seen.has(r.k)&&seen.add(r.k));
     const blk=s=>{const d=o.docs[s],p=this.prevOf(s);const ch=rows.filter(r=>this.verDiff(s,r.k));

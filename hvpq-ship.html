@@ -134,7 +134,7 @@ html.pgfull.pgmx #st{display:flex!important;flex:none}html.pgfull.pgmx #fullBack
   <div id="pv" style="display:none;background:#efe7f8;border:1px solid #7b4fa8;color:#3d2160;border-radius:8px;padding:8px 12px;margin-bottom:8px">👁 預覽模式：這是船上看到的畫面，不會寫入任何資料。</div>
   <!-- 2026-12-08 簡化（使用者「改」）：3 個主分頁（照清單改 → 比對參考 → 編輯器送出）＋其他 ▾ -->
   <!-- 2026-12-09 使用者：比照主系統，功能欄全部展開，前面註記 檢查前／參考／其他（原「其他 ▾」下拉拿掉；id 不變） -->
-  <div class="st" id="st"><span class="stg">檢查前</span><button class="on" data-t="list">📋 要確認的題目<span class="n" id="nTodo" style="display:none"></span></button><button data-t="mx">🔍 同型船比對<span class="n" id="nChg" style="display:none;background:var(--ok)"></span></button><button data-t="date">📅 日期健檢<span class="n" id="nDate" style="display:none"></span></button>
+  <div class="st" id="st"><span class="stg">檢查前</span><button class="on" data-t="list">📋 要確認的題目<span class="n" id="nTodo" style="display:none"></span></button><button data-t="mx">🔍 比對<span class="n" id="nChg" style="display:none;background:var(--ok)"></span></button><button data-t="date">📅 日期健檢<span class="n" id="nDate" style="display:none"></span></button>
     <span class="stg">參考</span><button data-t="note">📝 交接注意</button><button data-t="memo">📢 公司提醒<span class="n" id="nMemo" style="display:none"></span></button>
     <span class="stg">其他</span><button data-t="ed">✏️ 線上 HVPQ 編輯<span class="n or" id="nDraft" style="display:none">草稿</span></button><button data-t="mine">🗂 送出紀錄<span class="n bl" id="nMine" style="display:none"></span></button><button class="chat" id="chatBtn" type="button">📌 督導建議<span class="n" id="nChat" style="display:none"></span></button><span id="nMore" style="display:none"></span><a class="st-man" href="hvpq-manual-ship.html" target="_blank" rel="noopener" title="HVPQ 工具操作說明（另開視窗，可列印）">📖 操作說明</a><button class="fs" id="pgFullBtn" type="button" title="HVPQ 工具放大蓋滿整個船上平台畫面（Esc 回來）">⛶ 全螢幕</button></div>
   <div id="bn"></div>
@@ -167,7 +167,7 @@ td.curv{font-weight:700;color:#1a4c75;max-width:280px;word-break:break-word}
 <div id="toast"></div>
 <script src="photo-cloud.js"></script>
 <script src="hvpq6-fields.js?v=20261203"></script>
-<script src="hvpq-date.js?v=20261209a"></script><script src="hvpq-cmp.js?v=20261209f"></script>
+<script src="hvpq-date.js?v=20261209a"></script><script src="hvpq-cmp.js?v=20261209g"></script>
 <!-- 2026-12-09 hvpq6-guide.js（填寫說明預設，約 166KB）改成畫面出來後才在背景讀：loadGuideDef() -->
 <script src="hvpq-guide.js?v=20261204b"></script>
 <script src="hvpq-editor.js?v=20261208a"></script>
@@ -626,7 +626,7 @@ function paintMx(){/* 2026-12-08 比對表一律用 OCIMF 正式版 PDF；送出
       ${subs.length?`<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:10px"><b>⇄ 版本比較</b><span class="hint">公司正式版 ↔</span><select class="in" id="vCmp">${subs.map(x=>`<option value="${esc(x.v)}">本船已送出 ${esc(HL.VL(SHIP,x))}（${esc(HL.ST(x).replace(/<[^>]+>/g,""))}）</option>`).join("")}</select><span class="hint">只列出不一樣的題目</span></div><div id="vCmpBox"></div>`:""}</div>
     <div class="card" style="padding:10px 12px"><div id="cmpRoot"></div></div>`;
   {const sel=$("#vCmp");const pv=()=>{const x=subs.find(y=>String(y.v)===sel.value);const C=(x&&x.chg)||[];$("#vCmpBox").innerHTML=C.length?`<div style="overflow-x:auto;margin-top:6px"><table class="tl"><thead><tr><th>題號</th><th>題目</th><th><span class="vchip n">正式版</span></th><th><span class="vchip o">已送出</span></th></tr></thead><tbody>${C.map(c=>`<tr><td class="qn">${esc(c.n)}</td><td>${esc(c.q||c.t||"")}</td><td>${esc(c.o==null||c.o===""?"（空白）":c.o)}</td><td><b>${esc(c.v==null||c.v===""?"（清空）":c.v)}</b></td></tr>`).join("")}</tbody></table></div>`:'<div class="hint" style="margin-top:6px">這一版是整份檔案送出，沒有逐題清單。</div>';};if(sel){sel.onchange=pv;pv();}}
-  Cmp.mount($("#cmpRoot"),{groups:[S.G],gid:S.G.id,docs:S.docs,me:SHIP,lockMe:true,modeOut:true,shipsOut:true,chg:S.chg,src:"ship",top:50,skip:SKIPQ,fmtD,
+  Cmp.mount($("#cmpRoot"),{groups:[S.G],gid:S.G.id,docs:S.docs,me:SHIP,lockMe:true,modeOut:true,verSelf:true,shipsOut:true,chg:S.chg,src:"ship",top:50,skip:SKIPQ,fmtD,
     hint:PV?"預覽模式不能標註":"點本船（橘框）格子可以標註要改成什麼",
     canMark:s=>s===SHIP&&!PV,
     pend:s=>HL.pend(s,S.docs[s]),pendLabel:(s,x)=>HL.VL(s,x),
