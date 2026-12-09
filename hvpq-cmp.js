@@ -32,7 +32,8 @@ const STY=`
 .cmp-shp{display:flex;gap:5px 6px;align-items:center;flex-wrap:wrap;margin:-2px 0 8px;font-size:12.5px}.cmp-shp>b{color:var(--navy);margin-right:2px}
 .cmp-shp button{border:1px solid #c9d5e0;background:#fff;border-radius:16px;padding:3px 10px;font:inherit;font-size:12.5px;font-weight:700;cursor:pointer;color:var(--ink3,#8494a5)}
 .cmp-shp button.on{background:#e8f0f8;border-color:#7aa3c8;color:var(--navy)}.cmp-shp button:disabled{cursor:default;background:#ffe9d2;border-color:var(--or,#d97a2b);color:#8a4b12}
-.cmp-shp .hint{font-size:12px;color:var(--ink2)}.cmp-shp a{color:#2f6690;cursor:pointer;text-decoration:underline}
+.cmp-shp .hint{font-size:12px;color:var(--ink2)}
+/* 2026-12-09 主系統：比較的船拉到外面（o.shipsOut） */.cmp-shp.cmp-shp-out{margin:2px 0 8px!important;padding:6px 10px;background:#f6f9fc;border:1px solid var(--line,#dfe6eb);border-radius:10px}.cmp-shp a{color:#2f6690;cursor:pointer;text-decoration:underline}
 @media(max-width:700px){.cmp-shp button{padding:5px 11px}}
 .cmp-mkw{background:#fff8ef;border:1px solid #f0d2b0;border-radius:8px;padding:5px 9px;font-size:12.5px;color:#6b3d0f;line-height:1.6;margin-bottom:6px}
 .cmp-popw{position:relative}.cmp-pop{display:none;position:absolute;right:0;top:calc(100% + 6px);z-index:30;background:#fff;border:1px solid var(--line);border-radius:12px;box-shadow:0 10px 30px rgba(26,76,117,.22);padding:10px 14px 12px;width:min(400px,92vw)}.cmp-pop.on{display:block}
@@ -148,10 +149,11 @@ const Cmp={o:null,gid:"",cur:"",mode:"all",rows:[],chs:[],lay:(()=>{try{return l
           <h4>比較方式</h4><span class="cmp-seg" data-x="v"></span>
           <h4>章節</h4><span class="cmp-seg" data-x="l"></span>
           <h4>欄寬</h4><span class="cmp-seg cmp-wseg" data-x="w"></span>
-          <h4>比較的船</h4><div class="cmp-shp" data-x="s"></div></div></span>
+          ${o.shipsOut?"":`<h4>比較的船</h4><div class="cmp-shp" data-x="s"></div>`}</div></span>
         <span class="cmp-popw"><button class="btn" type="button" data-pop="lg">❓ 顏色說明</button><div class="cmp-pop" data-p="lg"><h4>格子顏色</h4>
           <div class="cmp-lg"><span><i style="background:#fff;border-color:var(--line)"></i>大家一樣</span><span><i style="background:var(--o-bg);border-color:var(--o-bd)"></i>跟多數船不同（請確認）</span><span><i style="background:var(--r-bg);border-color:var(--r-bd)"></i>沒填（別艘有填）</span><span><i style="background:#ecf7ef;border-color:#9fd1b0"></i>已標註要修改（<del>舊</del>→新）</span><span><i style="background:#eef4fb;border-color:#9db8d0"></i>📌 本輪獨有（已註記，不算不一樣）</span>${o.me?`<span><i style="background:#ffe9d2;border-color:var(--or)"></i>${esc((o.meLabel||"（本船）").replace(/[（）]/g,""))}</span>`:""}<span><i style="background:#fff3e2;border-color:#e0a54f"></i>橘色小字「送出中 → 新值」＝船上已送出、還沒在 OCIMF PDF 生效</span><span><b class="cmp-cit" style="margin:0 2px 0 0">被開過 N ▸</b>以前被 SIRE／CDI／內稽開過，點了看內容</span></div>${o.hint?`<h4>小技巧</h4><div class="hint">${o.hint}</div>`:""}</div></span>
         <button class="btn cmp-mk-btn" data-x="sum">✏️ 修改清單<b>0</b></button></div>
+      ${o.shipsOut?`<div class="cmp-shp cmp-shp-out" data-x="s"></div>`:""}
       ${o.markNote?`<div class="cmp-mknote">${o.markNote}</div>`:""}
       <select class="cmp-sel" id="cmpSel"></select>
       <div class="cmp-lay"><div class="cmp-toc" id="cmpToc"></div><div class="cmp-main" id="cmpMain"></div></div>`;

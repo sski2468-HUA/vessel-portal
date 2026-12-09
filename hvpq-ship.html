@@ -160,8 +160,8 @@ td.curv{font-weight:700;color:#1a4c75;max-width:280px;word-break:break-word}
 <div id="toast"></div>
 <script src="photo-cloud.js"></script>
 <script src="hvpq6-fields.js?v=20261203"></script>
-<script src="hvpq-date.js?v=20261209a"></script><script src="hvpq-cmp.js?v=20261209b"></script>
-<script src="hvpq6-guide.js?v=20261204"></script>
+<script src="hvpq-date.js?v=20261209a"></script><script src="hvpq-cmp.js?v=20261209c"></script>
+<!-- 2026-12-09 hvpq6-guide.js（填寫說明預設，約 166KB）改成畫面出來後才在背景讀：loadGuideDef() -->
 <script src="hvpq-guide.js?v=20261204b"></script>
 <script src="hvpq-editor.js?v=20261208a"></script>
 <script src="hvpq-live.js?v=20261208p"></script>
@@ -211,11 +211,28 @@ function classify(vals,c,must,q){const n=vals.length;if(/^if\b/i.test(q||""))ret
     if(/ 列$/.test(v)&&/ 列$/.test(top)){const a=parseInt(v),b=parseInt(top);return (c&&b>=4&&(a<=b/2||a>=b*2))?"o":"";}
     if(/^[\d.,\s-]+(\s|$)/.test(v)||/\d{4}|\d{1,2}\s+\w{3}/.test(v))return (c&&tc>=n-1)?"o":"";
     if(v.length>40||top.length>40)return "";return (tc>=n-1||(c&&tc>=Math.ceil(n*0.6)))?"o":"";});}
+/* 2026-12-09 使用者：船上網路慢 → 本船＋同型船的 HVPQ 內容存在這台電腦（localStorage hvpq_doc_cache）。
+   先只問每份的上傳時間（payload->at，很小），有變的才重新下載；讀不到就照舊整份下載。 */
+/* 填寫說明預設檔：畫面先出來，再背景載入，載完重畫目前頁面（保留捲動位置） */
+function loadGuideDef(){if(window.HVPQ_GUIDE_DEF||loadGuideDef._on)return;loadGuideDef._on=1;const s=document.createElement("script");s.src="hvpq6-guide.js?v=20261204";
+  s.onload=()=>{try{if(window.HvpqGuide)HvpqGuide.def=window.HVPQ_GUIDE_DEF||{};if(S.tab!=="ed"){const y=window.scrollY;paint();window.scrollTo(0,y);}}catch(e){console.warn("guide def",e);}};
+  s.onerror=()=>{loadGuideDef._on=0;};document.head.appendChild(s);}
+async function loadDocs(ships){const keys=ships.map(s=>"hvpq_doc_"+s),full=ks=>api(`app_db?select=k,payload&k=in.(${ks.join(",")})`);
+  let C={};try{C=JSON.parse(localStorage.getItem("hvpq_doc_cache"))||{};}catch(e){C={};}
+  let probe=null;try{probe=await api(`app_db?select=k,at:payload->at&k=in.(${keys.join(",")})`);}catch(e){probe=null;}
+  if(!Array.isArray(probe))return full(keys);
+  const same=r=>{const c=C[r.k];return c&&c.payload&&r.at!=null&&String(c.at)===String(r.at);};
+  const need=probe.filter(r=>!same(r)).map(r=>r.k);let fresh=[];
+  if(need.length){fresh=await full(need)||[];fresh.forEach(r=>{C[r.k]={at:r.payload&&r.payload.at,payload:r.payload};});}
+  const out=probe.map(r=>({k:r.k,payload:(C[r.k]||{}).payload})).filter(r=>r.payload);
+  /* 只留這一組船，避免越存越大；存不下就算了（下次照舊下載） */
+  const keep={};keys.forEach(k=>{if(C[k])keep[k]=C[k];});try{localStorage.setItem("hvpq_doc_cache",JSON.stringify(keep));}catch(e){try{localStorage.removeItem("hvpq_doc_cache");}catch(x){}}
+  S._docNet={total:keys.length,got:need.length};return out;}
 async function load(){
   if(!SHIP){$("#body").innerHTML=`<div class="empty">請從船上平台進入（找不到船名）</div>`;return;}
   S.G=GROUPS.find(g=>g.ships.includes(SHIP));if(!S.G){$("#body").innerHTML=`<div class="empty">本船不需要 HVPQ（或尚未設定船型分組）</div>`;return;}
   const ok=p=>p.catch(()=>null);
-  const [ix,docs,notes,ign,cited,rep,own,chg,lives,,ctx]=await Promise.all([ok(getKey("hvpq_index")),ok(api(`app_db?select=k,payload&k=in.(${S.G.ships.map(s=>"hvpq_doc_"+s).join(",")})`)),ok(getKey("hvpq_notes")),ok(getKey("hvpq_ignore")),ok(getKey("hvpq_cited")),ok(getKey("hvpq_reply_"+SHIP)),
+  const [ix,docs,notes,ign,cited,rep,own,chg,lives,,ctx]=await Promise.all([ok(getKey("hvpq_index")),ok(loadDocs(S.G.ships)),ok(getKey("hvpq_notes")),ok(getKey("hvpq_ignore")),ok(getKey("hvpq_cited")),ok(getKey("hvpq_reply_"+SHIP)),
     ok(api(`sync_defs?select=payload->>date,payload->>itype,payload->>detail,payload->>correctiveReply,payload->>corrective&payload->>ship=eq.${encodeURIComponent(SHIP)}&or=(payload->>detail.ilike.*HVPQ*,payload->>actual.ilike.*HVPQ*)&limit=200`)),ok(getKey("hvpq_chg_"+SHIP)),ok(api(`app_db?select=k,payload&k=in.(${S.G.ships.map(s=>"hvpq_live_"+s).join(",")})`)),ok(HL.load([SHIP])),ok(getKey("hvpq_cited_txt"))]);
   const off=((ix&&ix.ships)||{})[SHIP]&&ix.ships[SHIP].shipOff;
   if(off){$("#body").innerHTML=`<div class="empty">公司還在整理本船的 HVPQ 比對資料，完成後會在這裡顯示。</div>`;return;}
@@ -224,16 +241,19 @@ async function load(){
   /* 2026-12-08 使用者：比對一律以 OCIMF 網站下載的 PDF 為準 → 不再蓋船上線上版；送出中的修改只在格子下面標示 */
   S.live={};(lives||[]).forEach(r=>{S.live[r.k.replace("hvpq_live_","")]=r.payload;});S.index=ix&&ix.ships?ix:{ships:{}};
   /* 2026-12-08 姊妹船「送出中」的修改也標在比對表（使用者同意）：只讀送出紀錄 */
-  try{await HL.loadSubs(S.G.ships.filter(s=>s!==SHIP));}catch(e){console.warn("sis subs",e);}
-  /* 2026-12-04 各題填寫說明（公司維護，船上只能看） */
-  try{HvpqGuide.init({url:CLOUD.url,key:CLOUD.key,canEdit:()=>false});await HvpqGuide.load();}catch(e){console.warn("guide",e);}
-  /* 2026-12-04 同型船比對「本輪獨有」註記（同型船的也讀，才不會把它們的獨有項目算成不一樣） */
-  S.ownNote={};try{(await api(`app_db?select=k,payload&k=in.(${S.G.ships.map(s=>"hvpq_own_"+s).join(",")})`)||[]).forEach(r=>{S.ownNote[r.k.replace("hvpq_own_","")]=r.payload||{};});}catch(e){console.warn("own",e);}
-  try{const mu=await getKey("hvpq_must");if(mu&&Array.isArray(mu.list))MUST=mu.list.map(x=>x.k);}catch(e){console.warn("must",e);}
+  /* 2026-12-09 船上網路慢：下面這幾個原本一個接一個讀，改成同時讀（每個都是一次來回，衛星網路一次約 0.5～1 秒） */
+  S.ownNote={};
+  await Promise.all([
+    (async()=>{try{await HL.loadSubs(S.G.ships.filter(s=>s!==SHIP));}catch(e){console.warn("sis subs",e);}})(),
+    /* 2026-12-04 各題填寫說明（公司維護，船上只能看） */
+    (async()=>{try{HvpqGuide.init({url:CLOUD.url,key:CLOUD.key,canEdit:()=>false});await HvpqGuide.load();}catch(e){console.warn("guide",e);}})(),
+    /* 2026-12-04 同型船比對「本輪獨有」註記（同型船的也讀，才不會把它們的獨有項目算成不一樣） */
+    (async()=>{try{(await api(`app_db?select=k,payload&k=in.(${S.G.ships.map(s=>"hvpq_own_"+s).join(",")})`)||[]).forEach(r=>{S.ownNote[r.k.replace("hvpq_own_","")]=r.payload||{};});}catch(e){console.warn("own",e);}})(),
+    (async()=>{try{const mu=await getKey("hvpq_must");if(mu&&Array.isArray(mu.list))MUST=mu.list.map(x=>x.k);}catch(e){console.warn("must",e);}})(),
+    (async()=>{try{await HM.load([SHIP]);}catch(e){console.warn("memo",e);}})()]);
   S.notes=notes||{};S.ignore=ign||{};S.cited=(cited&&cited.q)||{};S.reply=rep||{};S.own=own||[];S.chg={[SHIP]:chg||{}};S.ctx=ctx&&Array.isArray(ctx.defs)?ctx:null;
   if(!S.docs[SHIP]){$("#body").innerHTML=`<div class="empty">公司還沒有本船的 HVPQ 資料。</div>`;return;}
-  try{await HM.load([SHIP]);}catch(e){console.warn("memo",e);}
-  compute();paint();if(!Tool._booted){Tool._booted=1;Tool.boot();} /* 2026-12-08 上傳 PDF 後會再 load()，不要重複開計時器 */
+  compute();paint();loadGuideDef();if(!Tool._booted){Tool._booted=1;Tool.boot();} /* 2026-12-08 上傳 PDF 後會再 load()，不要重複開計時器 */
 }
 function compute(){const ships=S.G.ships.filter(s=>S.docs[s]);const i=ships.indexOf(SHIP);const items=[];const seen=new Set(),keys=[];ships.forEach(s=>S.docs[s].order.forEach(k=>{if(!seen.has(k)){seen.add(k);keys.push(k);}}));
   keys.forEach(k=>{if(S.ignore[baseQ(k)])return;const q=(ships.map(s=>S.docs[s].map[k]).find(Boolean)||{}).q||"";if(SKIPQ.test(q))return;const vals=ships.map(s=>valOf(S.docs[s],k));const ck=citedOf(k);const must=MUST.includes(baseQ(k));
