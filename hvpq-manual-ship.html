@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>HVPQ 工具 操作說明（船上）</title>
+<style>
+@page{size:A4;margin:12mm 13mm}h2{break-after:avoid;page-break-after:avoid}tr,.box,.flow,.note{break-inside:avoid}
+:root{--navy:#1a4c75;--or:#d97a2b;--bg:#f1f4f7;--line:#d5dee6;--ink:#1e2b36;--ink2:#5b6a75;--ok:#2e7d4f;--bad:#c0392b}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:13px/1.6 "Microsoft JhengHei","PingFang TC","Noto Sans TC",sans-serif}
+.pg{max-width:820px;margin:16px auto;background:#fff;padding:22px 26px;border-radius:10px;box-shadow:0 1px 4px rgba(0,0,0,.08)}
+h1{margin:0;font-size:21px;color:var(--navy)}
+.sub{color:var(--ink2);font-size:12.5px;margin:2px 0 12px}
+h2{font-size:15px;color:#fff;background:var(--navy);padding:4px 10px;border-radius:6px;margin:14px 0 7px}
+.flow{display:flex;gap:4px;align-items:stretch;flex-wrap:wrap}
+.flow div{flex:1;min-width:120px;border:1.5px solid var(--line);border-radius:8px;padding:6px 8px;font-size:12.5px}
+.flow div b{display:block;color:var(--navy);font-size:13.5px}
+.flow div.me{border-color:var(--or);background:#fff6ee}
+.flow .ar{flex:0 0 auto;min-width:0;border:0;align-self:center;color:var(--ink2);padding:0}
+table{width:100%;border-collapse:collapse;font-size:12.5px}
+th,td{border:1px solid var(--line);padding:5px 7px;vertical-align:top;text-align:left}
+th{background:#eef3f8;color:var(--navy);white-space:nowrap}
+td.g{white-space:nowrap;font-weight:700;color:var(--ink2);background:#fafbfc;text-align:center}
+td.f{white-space:nowrap;font-weight:700}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.box{border:1.5px solid var(--line);border-radius:8px;padding:7px 10px}
+.box.rec{border-color:var(--or);background:#fff6ee}
+.box h3{margin:0 0 3px;font-size:13.5px;color:var(--navy)}
+ol,ul{margin:3px 0;padding-left:20px}
+li{margin:1px 0}
+.k{display:inline-block;border:1px solid var(--line);border-radius:5px;padding:0 5px;background:#fff;font-weight:700;white-space:nowrap}
+.k.o{background:var(--or);border-color:var(--or);color:#fff}
+.k.n{background:var(--navy);border-color:var(--navy);color:#fff}
+.r{color:var(--bad);font-weight:700}.o{color:#a85a14;font-weight:700}
+.note{background:#f4f8fc;border-left:4px solid var(--navy);padding:6px 10px;border-radius:4px;font-size:12.5px}
+.pb{break-before:page}
+@media print{body{background:#fff}.pg{margin:0;padding:0;box-shadow:none;max-width:none}h2{-webkit-print-color-adjust:exact;print-color-adjust:exact}.k.o,.k.n,th,.flow div.me,.box.rec,.note{-webkit-print-color-adjust:exact;print-color-adjust:exact}}
+@media(max-width:640px){.pg{padding:14px;margin:0;border-radius:0}.two{grid-template-columns:1fr}td.g{white-space:normal}}
+</style></head><body><div class="pg">
+
+<h1>🧰 HVPQ 工具 操作說明（船上）</h1>
+<div class="sub">船舶檢查填報平台 → 上方選單「HVPQ 工具」（油輪才有）｜2026/12 版</div>
+
+<h2>一、用途與開啟</h2>
+<ul>
+<li>受檢前，確認本船 HVPQ 跟<b>同型船</b>比起來，有沒有<b>沒填（空白）</b>或<b>填得不一樣</b>的題目；也檢查證書、檢驗<b>日期</b>是否過期。</li>
+<li>需要修改 HVPQ 時，可以直接在平台上<b>線上編輯、送出公司</b>，不用另外寄檔案。</li>
+<li>建議按右上角<span class="k o">⛶ 全螢幕</span>使用，畫面比較大；要回來按<span class="k n">↩ 返回平台</span>或 Esc。</li>
+</ul>
+
+<h2>二、整個流程（4 步）</h2>
+<div class="flow">
+<div class="me"><b>① 確認題目</b>船上看「要確認的題目」逐題處理</div><div class="ar">→</div>
+<div class="me"><b>② 編輯送出</b>線上 HVPQ 編輯 → 📤 送出公司</div><div class="ar">→</div>
+<div><b>③ 公司審核</b>海技確認後上傳 OCIMF 網站（或退回）</div><div class="ar">→</div>
+<div><b>④ 新版生效</b>公司上傳新 PDF，平台比對自動更新</div>
+</div>
+
+<h2>三、功能一覽</h2>
+<table>
+<tr><th style="width:52px">分組</th><th style="width:118px">功能</th><th>怎麼用</th></tr>
+<tr><td class="g" rowspan="3">檢查前</td><td class="f">📋 要確認的題目</td><td>列出本船<span class="r">空白</span>、<span class="o">不一樣</span>的題目。要改 → 按<span class="k n">✏ 改</span>（直接帶到編輯器那一題）；本船是對的（例如設備不同）→ 按<span class="k">✓ 沒錯</span>並寫原因。點「怎麼填」看填寫說明。</td></tr>
+<tr><td class="f">🔍 同型船比對</td><td>本船和同型船答案排在一起比。可選「只看不一樣／只看被開過」；<span class="k">⚙ 顯示設定</span>可切換「逐章／全部章節」（會記住您的選擇）。點本船格子可標註「要改成什麼」，<b>標註只是提醒，不會改到 HVPQ</b>。</td></tr>
+<tr><td class="f">📅 日期健檢</td><td><span class="r">🔴</span> 已過期、日期在未來、前後順序不對；<span class="o">🟠</span> 90 天內到期、HVPQ 完成日超過 6 個月、年檢超過 1 年。按「✏️ 去改」到編輯器修改。</td></tr>
+<tr><td class="g" rowspan="2">參考</td><td class="f">📝 交接注意</td><td>本船以前被檢查官開過的 HVPQ 題目＋目前答案，<b>接任船長請先看</b>。</td></tr>
+<tr><td class="f">📢 公司提醒</td><td>公司發給本船的 HVPQ 提醒，看完請按確認。</td></tr>
+<tr><td class="g" rowspan="3">其他</td><td class="f">✏️ 線上 HVPQ 編輯</td><td>載入公司正式版 → 修改 → <span class="k">💾 儲存</span>（存雲端草稿，換電腦也能接著改）→ <span class="k o">📤 送出公司</span>。送出前會列出改了哪些題。也可<span class="k">⬇ 下載 .ocimf</span>、<span class="k">📄 HVPQ PDF（僅供參考）</span>。</td></tr>
+<tr><td class="f">🗂 送出紀錄</td><td>看每次送出的狀態：等海技審核／已上傳 OCIMF 等新 PDF／已生效／退回（會寫原因，依建議修改後再送）。</td></tr>
+<tr><td class="f">📌 督導建議</td><td>督導針對題目寫的建議事項；有新建議時首頁待辦會提醒。</td></tr>
+</table>
+
+<h2>四、修改 HVPQ 的兩種方式</h2>
+<div class="two">
+<div class="box rec"><h3>✏ 線上編輯器（建議）</h3>到「✏️ 線上 HVPQ 編輯」修改 → 按「📤 送出公司」，<b>直接送到公司</b>，不用寄檔案。</div>
+<div class="box"><h3>💻 桌機版 OCIMF 編輯器</h3>修改後匯出 .ocimf 檔，<b>用 E-mail 寄回公司</b>。（船上不能上傳 PDF）</div>
+</div>
+
+<h2>五、注意事項</h2>
+<ul>
+<li><b>比對依據＝公司上傳 OCIMF 的正式版 PDF。</b>您修改後，比對畫面的答案<b>不會馬上變</b>，只會在格子下方用橘色小字標「送出中 → 新值」；要等公司上傳 OCIMF、下載新 PDF 更新到平台後才換新版。</li>
+<li>用自己電腦的 .ocimf 檔時，若比公司正式版<b>舊</b>，系統會跳紅色提醒，請改用公司版本，以免蓋掉公司已更新的內容。</li>
+<li>公司退回、督導有新建議、有公司提醒時，<b>平台首頁「待辦事項」和跑馬燈</b>都會顯示。</li>
+<li>有疑問請用 LINE／WeChat 詢問督導。</li>
+</ul>
+
+<div class="note">💡 受檢前最少做三件事：①「要確認的題目」逐題處理完 ②「日期健檢」沒有紅色 ③ 接任船長看過「交接注意」。</div>
+
+</div></body></html>
