@@ -36,6 +36,7 @@ const STY=`
 /* 2026-12-09 主系統：比較的船拉到外面（o.shipsOut）；船上平台：比較方式也拉出來（o.modeOut） */.cmp-outw{display:flex;flex-wrap:wrap;gap:8px;align-items:stretch;margin:2px 0 8px}
 .cmp-outw>*{padding:6px 10px;background:#f6f9fc;border:1px solid var(--line,#dfe6eb);border-radius:10px}
 .cmp-shp.cmp-shp-out{margin:0!important;flex:1 1 360px}
+.cmp-rd{margin-top:5px;font-size:12px;line-height:1.45;background:#fff;border:1px dashed #d8c48a;border-radius:6px;padding:4px 6px}.cmp-rd-h{color:var(--ink2,#5b6a75);margin-bottom:2px}.cmp-rd-t{font-weight:700;color:var(--navy);margin-top:3px}.cmp-rd .rm{color:#c0392b;text-decoration:line-through}.cmp-rd .ad{color:#2e7d4f;font-weight:600}.cmp-rd-na{font-size:11.5px;color:var(--ink2,#8494a5);margin-top:3px}.cmp-vl-rd td{border-bottom:1px solid var(--line,#dfe6eb);padding-top:0!important}
 .cmp-verls{color:#2f6690;cursor:pointer;text-decoration:underline;font-weight:700;margin-left:4px}
 .cmp-vlh{margin:12px 0 6px;font-size:14px;color:var(--navy)}.cmp-vlh:first-child{margin-top:0}
 .cmp-vlt{width:100%;border-collapse:collapse;font-size:13px}.cmp-vlt th{background:#eef3f8;color:var(--navy);text-align:left;padding:6px 8px;white-space:nowrap}.cmp-vlt td{border-bottom:1px solid var(--line,#dfe6eb);padding:6px 8px;vertical-align:top}.cmp-vlt td.qn{font-family:monospace;white-space:nowrap;color:var(--navy);font-weight:700}
@@ -254,12 +255,21 @@ const Cmp={o:null,gid:"",cur:"",mode:"all",rows:[],chs:[],lay:(()=>{try{return l
   /* 2026-12-09 正式版 PDF 超過 6 個月沒更新 → 欄頭標橘色 */
   oldDoc(s){const d=toISO((this.o.docs[s]||{}).date);if(!d)return false;return Date.now()-Date.parse(d)>183*86400000;},
   prevOf(s){const d=this.o.docs[s];return d&&d.prev&&d.prev.vals?d.prev:null;},
-  verDiff(s,k){const p=this.prevOf(s);if(!p)return false;const d=this.o.docs[s];if(!d.map[k])return false;return NZ(p.vals[k]||"")!==NZ(this.val(s,k));},
+  verDiff(s,k){const p=this.prevOf(s);if(!p)return false;const d=this.o.docs[s];if(!d.map[k])return false;if(NZ(p.vals[k]||"")!==NZ(this.val(s,k)))return true;
+    /* 2026-12-09 表格題列數一樣、內容改了：上傳時有存上一版的列（prevRows）就看得出來 */const PR=this.o.prevRows?this.o.prevRows(s,k):undefined;return Array.isArray(PR);},
+  /* 表格題：上一版 vs 這一版 哪幾列不見／新增（undefined＝上一版的列沒存） */
+  rowDiff(s,k){const o=this.o;if(!o.prevRows||!o.rows)return undefined;const PR=o.prevRows(s,k);const CU=o.rows(s,k);if(CU===undefined)return {wait:1}; /* 這艘船的表格還在讀 */if(!Array.isArray(PR))return PR===undefined?undefined:null;
+    const N=x=>String(x||"").replace(/\s+/g," ").trim(),A=PR.slice(1).map(N),B=(CU||[]).slice(1).map(N);const cnt=L=>{const m=new Map();L.forEach(x=>m.set(x,(m.get(x)||0)+1));return m;};
+    const ca=cnt(A),cb=cnt(B),rm=[],ad=[];A.forEach(x=>{if((cb.get(x)||0)>0)cb.set(x,cb.get(x)-1);else rm.push(x);});const ca2=cnt(A);B.forEach(x=>{if((ca2.get(x)||0)>0)ca2.set(x,ca2.get(x)-1);else ad.push(x);});
+    return {rm,ad,h:N(PR[0]||(CU||[])[0]||"")};},
+  rowDiffHtml(s,k){const D=this.rowDiff(s,k);if(D===undefined)return `<div class="cmp-rd-na">（上一版每一列的內容沒有保存；之後公司上傳新 PDF 就看得到哪幾列改了）</div>`;if(!D||D.wait)return "";
+    if(!D.rm.length&&!D.ad.length)return `<div class="cmp-rd-na">（列的內容一樣，只有順序不同）</div>`;const L=(a,c,sg)=>a.slice(0,12).map(x=>`<div class="${c}">${sg} ${esc(x.split(" | ").join("｜"))}</div>`).join("")+(a.length>12?`<div class="cmp-rd-na">…另 ${a.length-12} 列</div>`:"");
+    return `<div class="cmp-rd">${D.h?`<div class="cmp-rd-h">欄位：${esc(D.h.split(" | ").join("｜"))}</div>`:""}${D.rm.length?`<div class="cmp-rd-t">上一版有、這版沒有（${D.rm.length} 列）</div>${L(D.rm,"rm","－")}`:""}${D.ad.length?`<div class="cmp-rd-t">這版新增（${D.ad.length} 列）</div>${L(D.ad,"ad","＋")}`:""}</div>`;},
   verChg(r){return this.ships().some(s=>this.verDiff(s,r.k));},
-  verList(){const o=this.o;if(!o.side)return;const fd=v=>o.fmtD?o.fmtD(v):(v||"");let L=this.ships().filter(s=>this.prevOf(s));if(o.me&&L.includes(o.me))L=[o.me].concat(L.filter(s=>s!==o.me&&o.groups.length>1));
+  async verList(){const o=this.o;if(!o.side)return;try{if(o.loadRows)await o.loadRows(this.ships().filter(s=>this.prevOf(s)));}catch(e){}const fd=v=>o.fmtD?o.fmtD(v):(v||"");let L=this.ships().filter(s=>this.prevOf(s));if(o.me&&L.includes(o.me))L=[o.me].concat(L.filter(s=>s!==o.me&&o.groups.length>1));
     const seen=new Set(),rows=this.rows.filter(r=>!seen.has(r.k)&&seen.add(r.k));
     const blk=s=>{const d=o.docs[s],p=this.prevOf(s);const ch=rows.filter(r=>this.verDiff(s,r.k));
-      return `<h4 class="cmp-vlh">${esc(s)}${s===o.me?"（本船）":""}　${esc(fd(p.date))} → ${esc(fd(d.date))}　<b>${ch.length}</b> 題</h4>`+(ch.length?`<div style="overflow-x:auto"><table class="cmp-vlt"><thead><tr><th>題號</th><th>題目</th><th>上一版</th><th>這一版</th></tr></thead><tbody>${ch.map(r=>`<tr><td class="qn">${esc(r.k)}</td><td>${esc((d.map[r.k]||{}).q||r.q||"")}</td><td style="color:var(--bad,#c0392b)">${esc(p.vals[r.k]||"（空白）")}</td><td style="color:var(--ok,#2e7d4f);font-weight:700">${esc(this.val(s,r.k)||"（空白）")}</td></tr>`).join("")}</tbody></table></div>`:`<div class="hint">沒有改的題目。</div>`);};
+      return `<h4 class="cmp-vlh">${esc(s)}${s===o.me?"（本船）":""}　${esc(fd(p.date))} → ${esc(fd(d.date))}　<b>${ch.length}</b> 題</h4>`+(ch.length?`<div style="overflow-x:auto"><table class="cmp-vlt"><thead><tr><th>題號</th><th>題目</th><th>上一版</th><th>這一版</th></tr></thead><tbody>${ch.map(r=>`<tr><td class="qn">${esc(r.k)}</td><td>${esc((d.map[r.k]||{}).q||r.q||"")}</td><td style="color:var(--bad,#c0392b)">${esc(p.vals[r.k]||"（空白）")}</td><td style="color:var(--ok,#2e7d4f);font-weight:700">${esc(this.val(s,r.k)||"（空白）")}</td></tr>${(isTbl(this.val(s,r.k))||/^\d+ 列$/.test(p.vals[r.k]||""))?`<tr class="cmp-vl-rd"><td></td><td colspan="3">${this.rowDiffHtml(s,r.k)}</td></tr>`:""}`).join("")}</tbody></table></div>`:`<div class="hint">沒有改的題目。</div>`);};
     if(!L.length){o.side("這版改了哪些題",`<div class="hint">還沒有上一版的 PDF 可以比。</div>`);return;}
     const one=L.length===1;o.side(one?`${L[0]} 這版改了哪些題（${fd(this.prevOf(L[0]).date)} → ${fd(o.docs[L[0]].date)}）`:"這版改了哪些題",L.map(blk).join(""));},
   pend(s){const o=this.o;if(!o.pend)return null;this._pd=this._pd||{};if(!this._pd[s])this._pd[s]=o.pend(s)||{map:{},n:0};return this._pd[s];},
@@ -273,7 +283,7 @@ const Cmp={o:null,gid:"",cur:"",mode:"all",rows:[],chs:[],lay:(()=>{try{return l
           :`<div class="cmp-own st">⚠ 上次註記「本輪獨有」（當時：${esc(n.val||"空白")}）${n.why?`：${esc(n.why)}`:""}，這次數值不同，請再確認<div class="cmp-by">${esc(n.by||"")} ${esc(dt)}</div></div>`;}}
     /* 2026-12-08 已送出、還沒在 OCIMF PDF 生效的修改：格子下面橘色小字 */
     const P=this.pend(s),pv=P&&(P.map[r.k]||P.map[bq(r.k)]);if(pv)inner+=`<span class="cmp-pend" title="${esc((o.pendLabel?o.pendLabel(s,pv.x):"")+" 已送出，還沒上 OCIMF 正式版")}">送出中 → ${esc(pv.v===""||pv.v==null?"（清空）":pv.v)}</span>`;
-    const vd=this.mode==="ver"&&this.verDiff(s,r.k);if(vd)inner+=`<span class="cmp-vprev">上一版：<del>${esc(this.prevOf(s).vals[r.k]||"（空白）")}</del></span>`;
+    const vd=this.mode==="ver"&&this.verDiff(s,r.k);if(vd){inner+=`<span class="cmp-vprev">上一版：<del>${esc(this.prevOf(s).vals[r.k]||"（空白）")}</del></span>`;if(isTbl(v)||/^\d+ 列$/.test(this.prevOf(s).vals[r.k]||""))inner+=this.rowDiffHtml(s,r.k);}
     return `<td class="v ${m?"mk":r.cats[j]} ${vd?"vc":""} ${isTbl(v)&&!m?"tb":""} ${s===o.me?"me":""} ${can&&!r.hd?"can":""}" data-r="${ri}" data-j="${j}" title="${can&&!r.hd?"點一下標註要改成什麼":""}">${inner}</td>`;},
   paintMain(){const o=this.o,ships=this.ships(),main=this.el.querySelector("#cmpMain");this._pd={};
     if(!ships.length){main.innerHTML=`<div class="cmp-empty">這個船型還沒有 HVPQ 資料</div>`;return;}
