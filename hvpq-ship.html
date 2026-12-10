@@ -193,7 +193,8 @@ const H=x=>Object.assign({"apikey":CLOUD.key,"Authorization":"Bearer "+CLOUD.key
 async function api(p,o){const r=await fetch(`${CLOUD.url}/rest/v1/${p}`,Object.assign({headers:H()},o||{}));if(!r.ok)throw new Error("HTTP "+r.status);const t=await r.text();return t?JSON.parse(t):null;}
 async function getKey(k){const r=await api(`app_db?select=payload&k=eq.${encodeURIComponent(k)}`);return r&&r[0]?r[0].payload:null;}
 async function setKey(k,payload,by){await api("app_db?on_conflict=k",{method:"POST",headers:H({"Prefer":"resolution=merge-duplicates,return=minimal"}),body:JSON.stringify([{k,payload,updated:Date.now(),by:by||SHIP}])});}
-const GROUPS=[{id:"VLCC",label:"VLCC",ships:["CI","CJ","CL","CM","CN","CO"]},{id:"OCA",label:"油化（F27～F30）",ships:["F27","F28","F29","F30"]},{id:"OCB",label:"油化（F31～F36）",ships:["F31","F32","F33","F34","F35","F36"]},{id:"ROC",label:"國輪",ships:["SA","SE","SR","SS"]},{id:"MR",label:"MR",ships:["F25","F26"]},{id:"LR",label:"LR",ships:["PH","PI"]}];
+/* 2026-12-10 使用者：VLCC 分兩組同型船（CI・CJ・CL／CM・CN・CO）。舊的船隊提醒勾「VLCC」的，hvpq-memo.js 仍算 6 艘 */
+const GROUPS=[{id:"VLCC",label:"VLCC（CI・CJ・CL）",ships:["CI","CJ","CL"]},{id:"VLCC2",label:"VLCC（CM・CN・CO）",ships:["CM","CN","CO"]},{id:"OCA",label:"油化（F27～F30）",ships:["F27","F28","F29","F30"]},{id:"OCB",label:"油化（F31～F36）",ships:["F31","F32","F33","F34","F35","F36"]},{id:"ROC",label:"國輪",ships:["SA","SE","SR","SS"]},{id:"MR",label:"MR",ships:["F25","F26"]},{id:"LR",label:"LR",ships:["PH","PI"]}];
 /* 公司指定必填題：主系統「📁 HVPQ 檔案」設定（app_db hvpq_must）；還沒設定過＝沒有指定（12/08 取消原本的預設三題） */
 let MUST=[];
 const SKIPQ=/name|address|telephone|phone|e-?mail|fax|contact|call sign|mmsi|imo number|official number|specify|comments?$|website|callout|country/i;

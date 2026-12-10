@@ -13,7 +13,9 @@ const HM={o:null,memo:{list:[]},st:{},
   gOf(s){return this.groups().find(g=>g.ships.includes(s));},
   async load(ships){const o=this.o;try{const m=await o.get("hvpq_memo");this.memo=m&&Array.isArray(m.list)?m:{list:[]};}catch(e){console.warn("memo",e);}
     if(ships&&ships.length){try{const r=await o.api(`app_db?select=k,payload&k=in.(${ships.map(s=>"hvpq_memo_st_"+s).join(",")})`)||[];r.forEach(x=>{this.st[x.k.replace("hvpq_memo_st_","")]=x.payload||{m:{}};});}catch(e){console.warn("memo st",e);}}},
-  targets(m,s){const t=m.to||{};if(t.all)return true;if((t.ships||[]).includes(s))return true;const g=this.gOf(s);return !!(g&&(t.groups||[]).includes(g.id));},
+  targets(m,s){const t=m.to||{};if(t.all)return true;if((t.ships||[]).includes(s))return true;const g=this.gOf(s);if(!g)return false;const G=t.groups||[];if(G.includes(g.id))return true;
+    /* 2026-12-10 VLCC 拆成兩組前建立的提醒，勾「VLCC」＝6 艘都算 */
+    return g.id==="VLCC2"&&G.includes("VLCC")&&(m.at||0)<1796950000000;},
   shipsOf(m){const all=[].concat(...this.groups().map(g=>g.ships));return all.filter(s=>this.targets(m,s));},
   toTxt(m){const t=m.to||{};if(t.all)return "全部船";const L=[];(t.groups||[]).forEach(id=>{const g=this.groups().find(x=>x.id===id);if(g)L.push(g.label);});if((t.ships||[]).length)L.push((t.ships||[]).join("、"));return L.join("、")||"（沒有選對象）";},
   mine(s){return this.memo.list.filter(m=>this.targets(m,s)).sort((a,b)=>b.at-a.at);},
@@ -58,7 +60,7 @@ const HM={o:null,memo:{list:[]},st:{},
   coCard(m){const e=x=>this.esc(x),p=this.progress(m),lab={ok:"✔",fix:"改",na:"—",w:"待",un:"未讀"},can=this.o.canWrite();
     return `<div class="card hm-co ${m.closed?"closed":""}"><h2>📢 ${e(m.src||"船隊提醒")} <span class="hint" style="font-weight:400">${e(m.by||"")}・${e(this.d(m.at))}・對象：${e(this.toTxt(m))}・${m.mode==="each"?"每題確認":"確認訊息"}${m.due?`・期限 ${e(m.due)}${this.expired(m)?"（已過期）":""}`:""}</span>${m.closed?'<span class="hm-st na">已結案</span>':""}
       <span class="x">${can?`<button class="btn sm" onclick="HMCo.edit('${m.id}')">✎ 編輯</button>${m.closed?`<button class="btn sm" onclick="HMCo.close('${m.id}',false)">重新開啟</button>`:`<button class="btn sm" onclick="HMCo.close('${m.id}',true)">結案</button>`}`:""}<button class="btn sm" onclick="HMCo.copy('${m.id}')">📋 複製給未處理的船</button></span></h2>
-      ${m.head?`<div style="margin-bottom:6px">${e(m.head)}</div>`:""}${(m.items||[]).map(i=>`<div class="hm-it co"><span class="qn">${e(i.k)}</span><div>${e(i.t)}</div></div>`).join("")}
+      ${m.head?`<div style="margin-bottom:6px;white-space:pre-wrap;line-height:1.7">${e(m.head)}</div>`:""}${(m.items||[]).map(i=>`<div class="hm-it co"><span class="qn">${e(i.k)}</span><div>${e(i.t)}</div></div>`).join("")}
       <div style="overflow-x:auto;margin-top:8px"><table class="hm-pg"><thead><tr><th></th>${p.ships.map(s=>`<th>${s}</th>`).join("")}</tr></thead><tbody>${p.rows.map(r=>`<tr><td class="qn">${e(r.k)}</td>${r.c.map(c=>`<td><span class="hm-p ${c}">${lab[c]}</span></td>`).join("")}</tr>`).join("")}</tbody></table></div>
       <div class="hint" style="margin-top:4px">✔ 確認／本船正確・改＝已修改送出・—＝不適用・待＝看過還沒處理・未讀＝還沒打開。${p.left.length?`還沒處理完：<b>${e(p.left.join("、"))}</b>`:"✅ 對象船全部處理完"}</div></div>`;}
 };
