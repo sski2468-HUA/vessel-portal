@@ -41,6 +41,81 @@ li{margin:1px 0}
 <h1>🧰 HVPQ 工具 操作說明（船上）</h1>
 <div class="sub">船舶檢查填報平台 → 上方選單「HVPQ 工具」（油輪才有）｜2026/12 版</div>
 
+<!-- 2026-12-10 使用者：簡報「HVPQ 工具：解決什麼問題與操作流程」兩頁內容放進操作說明 -->
+<style>
+.why2{display:grid;grid-template-columns:1fr 26px 1fr;gap:0;align-items:stretch}
+.why2 .wc{border:1.5px solid var(--line);border-radius:8px;padding:8px 10px;background:#fafbfc}
+.why2 .wc.gl{border-color:var(--or);background:#fff}
+.why2 .wh{display:inline-block;font-weight:700;font-size:12.5px;color:#fff;background:#7d8b97;border-radius:999px;padding:1px 10px;margin-bottom:4px}
+.why2 .gl .wh{background:#a9561a}
+.why2 ol{margin:0;padding-left:20px}.why2 li{margin:3px 0}.why2 li b{color:var(--navy)}
+.why2 li small{display:block;color:var(--ink2);font-size:12px;line-height:1.5}
+.why2 .wa{align-self:center;text-align:center;color:var(--or);font-size:20px;font-weight:900}
+.lane2{position:relative;display:grid;grid-template-columns:62px repeat(6,1fr);grid-template-rows:auto auto;gap:6px 0;margin-top:4px}
+.lane2 .lb{display:flex;flex-direction:column;justify-content:center;padding:4px 6px;border-radius:7px 0 0 7px;color:#fff;font-size:11px;line-height:1.35}
+.lane2 .lb b{font-size:15px}
+.lane2 .lb.s{grid-row:1;background:var(--navy)}.lane2 .lb.v{grid-row:2;background:#a9561a}
+.lane2 .bd{grid-column:2/8;border-radius:0 7px 7px 0}.lane2 .bd.s{grid-row:1;background:#e3ebf3}.lane2 .bd.v{grid-row:2;background:#fbeadb}
+.lane2 .st{position:relative;z-index:2;margin:6px 7px;background:#fff;border-radius:7px;padding:5px 7px;font-size:11.5px;line-height:1.45;color:var(--ink2);box-shadow:0 1px 3px rgba(18,50,79,.15)}
+.lane2 .st.s{border-top:4px solid var(--navy)}.lane2 .st.v{border-top:4px solid var(--or)}
+.lane2 .st.rf{border:1.5px dashed var(--or);border-top:4px solid var(--or);background:#fffaf5;box-shadow:none}
+.lane2 .st b{display:block;color:var(--navy);font-size:12.5px}
+.lane2 .st i{font-style:normal;font-size:10.5px;font-weight:700;color:#a9561a}.lane2 .st.s i{color:var(--navy)}
+.lane2 .st u{display:inline-block;text-decoration:none;margin-top:3px;font-size:10.5px;font-weight:700;color:var(--navy);background:#eef3f8;border-radius:4px;padding:0 5px}
+.lane2 .st.v u{color:#a9561a;background:#fdf1e6}
+.lane2 svg{position:absolute;inset:0;width:100%;height:100%;z-index:1;pointer-events:none;overflow:visible}
+.lane2 .lt{display:none}
+@media print{.why2 .wh,.lane2 .lb,.lane2 .bd,.lane2 .st{-webkit-print-color-adjust:exact;print-color-adjust:exact}}
+@media(max-width:640px){
+  .why2{grid-template-columns:1fr}.why2 .wa{transform:rotate(90deg);padding:2px 0}
+  .lane2{display:flex;flex-direction:column;gap:6px}.lane2 .lb,.lane2 .bd,.lane2 svg{display:none}
+  .lane2 .st{margin:0}.lane2 .lt{display:inline-block;font-size:10.5px;font-weight:700;color:#fff;border-radius:4px;padding:0 5px;margin-right:4px;background:var(--navy)}.lane2 .st.v .lt{background:#a9561a}
+  .lane2 .st[data-n="1"]{order:1}.lane2 .st[data-n="2"]{order:2}.lane2 .st[data-n="r"]{order:3}.lane2 .st[data-n="3"]{order:4}.lane2 .st[data-n="4"]{order:5}.lane2 .st[data-n="5"]{order:6}.lane2 .st[data-n="6"]{order:7}.lane2 .st[data-n="7"]{order:8}}
+</style>
+<h2>◎ 為什麼要用 HVPQ 工具</h2>
+<div class="why2">
+<div class="wc"><span class="wh">以前的問題</span><ol>
+<li><b>796 題整本人工看</b><small>同型船設備差不多，答案卻常常不一樣、漏填，很難一題一題對</small></li>
+<li><b>檢查官照 HVPQ 開缺失</b><small>HVPQ 跟現場不符、資料過期，就會被開缺失（例如 2.8.1「HVPQ 有誤」）</small></li>
+<li><b>改了沒，公司不知道</b><small>船上改完寄檔案，公司很難確認真的改進正式版</small></li>
+<li><b>經驗沒有傳下去</b><small>別船被開過的題目、交接注意事項，接任的人不知道</small></li></ol></div>
+<div class="wa">➜</div>
+<div class="wc gl"><span class="wh">工具達成的目的</span><ol>
+<li><b>同型船比對，自動找出要確認的題目</b><small>本船跟姊妹船答案並排，沒填、不一樣的格子標色；只列出要確認的題，船上岸上都看得到</small></li>
+<li><b>受檢前先改好</b><small>被開過的題目標出來、日期健檢，先處理最容易被開的</small></li>
+<li><b>線上修改、送出、確認一條龍</b><small>船上線上編輯送公司；新版 PDF 一上傳，自動核對改了哪些題、自動結案</small></li>
+<li><b>全船隊共享經驗</b><small>被開過的缺失原文、公司說明、交接注意，船上、岸上看同一份</small></li></ol></div>
+</div>
+<div class="note" style="margin-top:6px">💡 一句話：船上知道要改哪幾題，岸上確認真的改進 OCIMF 正式版，減少 HVPQ 相關缺失。</div>
+<h2>◎ 岸端與船上操作流程（從比對到新版生效）</h2>
+<div class="lane2" id="lane2">
+<div class="lb s"><b>岸端</b>主系統<br>HVPQ 分析</div><div class="lb v"><b>船上</b>船舶平台<br>HVPQ 工具</div>
+<div class="bd s"></div><div class="bd v"></div><svg id="lane2Ln"></svg>
+<div class="st s" style="grid-row:1;grid-column:2" data-n="1"><i><span class="lt">岸端</span>STEP 1</i><b>上傳比對</b>上傳 OCIMF 正式版 PDF，系統逐題比對同型船<br><u>📂 各輪 HVPQ 檔案</u></div>
+<div class="st s" style="grid-row:1;grid-column:3" data-n="2"><i><span class="lt">岸端</span>STEP 2</i><b>確認事項</b>選船就知道幾題要確認；可通知船上（選用）<br><u>✅ 確認事項</u></div>
+<div class="st v rf" style="grid-row:2;grid-column:2/4" data-n="r"><i><span class="lt">船上</span>船上隨時可看</i><b>🔍 同型船比對</b>本船跟姊妹船答案並排，不一樣、沒填的格子標色；被開過的題目也標出來<br><u>🔍 比對 → 1 同型船比對</u></div>
+<div class="st v" style="grid-row:2;grid-column:4" data-n="3"><i><span class="lt">船上</span>STEP 3</i><b>逐題處理</b>要改就按「改」；本船沒錯按「沒錯」寫原因<br><u>📋 要確認的題目</u></div>
+<div class="st v" style="grid-row:2;grid-column:5" data-n="4"><i><span class="lt">船上</span>STEP 4</i><b>線上編輯</b>平台上直接改、送出公司，不用寄檔案<br><u>✏️ 線上 HVPQ 編輯</u></div>
+<div class="st s" style="grid-row:1;grid-column:6" data-n="5"><i><span class="lt">岸端</span>STEP 5</i><b>審核上傳</b>確認後上傳 OCIMF 網站；有問題退回寫原因<br><u>📥 船上修改回傳</u></div>
+<div class="st s" style="grid-row:1;grid-column:7" data-n="6"><i><span class="lt">岸端</span>STEP 6</i><b>新版生效</b>上傳新版 PDF，自動核對改了哪些題、自動結案<br><u>📂 各輪 HVPQ 檔案</u></div>
+<div class="st v" style="grid-row:2;grid-column:7" data-n="7"><i><span class="lt">船上</span>船上確認</i><b>看改了哪些題</b>「與上一版本比對」確認都改好了<br><u>🔍 比對</u></div>
+</div>
+<div class="note" style="margin-top:6px">📌 原則：HVPQ 一定要在 <b>OCIMF 編輯器</b>修改；正式版以 <b>OCIMF 網站 PDF</b> 為準，比對一律用正式版。</div>
+<script>
+(function(){const L=document.getElementById('lane2'),svg=document.getElementById('lane2Ln');if(!L||!svg)return;
+  const P=[[1,2],[2,3],[3,4],[4,5],[5,6],[6,7]];
+  function draw(){if(getComputedStyle(svg).display==='none'){svg.innerHTML='';return;}const lr=L.getBoundingClientRect();
+    const box=n=>{const r=L.querySelector('.st[data-n="'+n+'"]').getBoundingClientRect();return {l:r.left-lr.left,t:r.top-lr.top,r:r.right-lr.left,b:r.bottom-lr.top};};
+    let h='<defs><marker id="l2A" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L10 5L0 10z" fill="#d97a2b"/></marker></defs>';
+    P.forEach(([a,b])=>{const A=box(a),B=box(b);let d;
+      if(Math.abs(A.t-B.t)<4){const y=(A.t+A.b)/2;d='M'+(A.r+1)+' '+y+'L'+(B.l-3)+' '+y;}
+      else if(Math.abs((A.l+A.r)/2-(B.l+B.r)/2)<4){const x=(A.l+A.r)/2;d='M'+x+' '+(A.b+1)+'L'+x+' '+(B.t-3);}
+      else{const y1=(A.t+A.b)/2,y2=(B.t+B.b)/2,xm=(A.r+B.l)/2;d='M'+(A.r+1)+' '+y1+'L'+xm+' '+y1+'L'+xm+' '+y2+'L'+(B.l-3)+' '+y2;}
+      h+='<path d="'+d+'" fill="none" stroke="#d97a2b" stroke-width="2.2" stroke-linejoin="round" marker-end="url(#l2A)"/>';});
+    svg.innerHTML=h;}
+  addEventListener('load',draw);addEventListener('resize',draw);addEventListener('beforeprint',draw);if(document.fonts)document.fonts.ready.then(draw);draw();})();
+</script>
+
 <h2>★ 最重要的功能（船上／岸上各三個）</h2>
 <div class="kf">
 <div class="box sh"><h3>🚢 船上（船舶平台 → HVPQ 工具）</h3><ol>
@@ -60,15 +135,7 @@ li{margin:1px 0}
 <li>建議按右上角<span class="k o">⛶ 全螢幕</span>使用，畫面比較大；要回來按<span class="k n">↩ 返回平台</span>或 Esc。</li>
 </ul>
 
-<h2>二、整個流程（4 步）</h2>
-<div class="flow">
-<div class="me"><b>① 確認題目</b>船上看「要確認的題目」逐題處理</div><div class="ar">→</div>
-<div class="me"><b>② 編輯送出</b>線上 HVPQ 編輯 → 📤 送出公司</div><div class="ar">→</div>
-<div><b>③ 公司審核</b>海技確認後上傳 OCIMF 網站（或退回）</div><div class="ar">→</div>
-<div><b>④ 新版生效</b>公司上傳新 PDF，平台比對自動更新</div>
-</div>
-
-<h2>三、功能一覽</h2>
+<h2>二、功能一覽</h2>
 <table>
 <tr><th style="width:52px">分組</th><th style="width:118px">功能</th><th>怎麼用</th></tr>
 <tr><td class="g" rowspan="3">檢查前</td><td class="f">📋 要確認的題目</td><td>列出本船<span class="r">空白</span>、<span class="o">不一樣</span>的題目。要改 → 按<span class="k n">✏ 改</span>（直接帶到編輯器那一題）；本船是對的（例如設備不同）→ 按<span class="k">✓ 沒錯</span>並寫原因。點「怎麼填」看填寫說明。</td></tr>
@@ -81,13 +148,13 @@ li{margin:1px 0}
 <tr><td class="f">📌 督導建議</td><td>督導針對題目寫的建議事項；有新建議時首頁待辦會提醒。</td></tr>
 </table>
 
-<h2>四、修改 HVPQ 的兩種方式</h2>
+<h2>三、修改 HVPQ 的兩種方式</h2>
 <div class="two">
 <div class="box rec"><h3>✏ 線上編輯器（建議）</h3>到「✏️ 線上 HVPQ 編輯」修改 → 按「📤 送出公司」，<b>直接送到公司</b>，不用寄檔案。</div>
 <div class="box"><h3>💻 桌機版 OCIMF 編輯器</h3>修改後匯出 .ocimf 檔，<b>用 E-mail 寄回公司</b>。（船上不能上傳 PDF）</div>
 </div>
 
-<h2>五、注意事項</h2>
+<h2>四、注意事項</h2>
 <ul>
 <li><b>比對依據＝公司上傳 OCIMF 的正式版 PDF。</b>您修改後，比對畫面的答案<b>不會馬上變</b>，只會在格子下方用橘色小字標「送出中 → 新值」；要等公司上傳 OCIMF、下載新 PDF 更新到平台後才換新版。</li>
 <li>用自己電腦的 .ocimf 檔時，若比公司正式版<b>舊</b>，系統會跳紅色提醒，請改用公司版本，以免蓋掉公司已更新的內容。</li>
