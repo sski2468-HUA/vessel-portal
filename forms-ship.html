@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>📄 表單上傳</title>
+<style>
+:root{--navy:#1a4c75;--org:#d97a2b;--bg:#f1f4f7;--line:#d9e1e8;--mut:#6b7a88}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);font-family:"Microsoft JhengHei","Noto Sans TC",sans-serif;color:#1d2b37;font-size:14px}
+.wrap{max-width:1100px;margin:0 auto;padding:14px 16px 40px}
+h1{font-size:19px;color:var(--navy);margin:0 0 4px}
+html.emb h1,html.emb .lead{display:none}
+.lead{color:var(--mut);margin:0 0 12px;font-size:13px;line-height:1.6}
+#pv{display:none;background:#f3ecfb;border:1px solid #c9b3e6;color:#5b3a86;border-radius:9px;padding:7px 12px;margin-bottom:10px;font-size:13px}
+.sum{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:12px}
+.sum div{background:#fff;border:1.5px solid var(--line);border-radius:12px;padding:10px 12px;cursor:pointer}
+.sum div.on{border-color:var(--navy);box-shadow:0 0 0 2px rgba(26,76,117,.12)}
+.sum b{display:block;font-size:24px}
+.sum .r b{color:#b63a2b}.sum .o b{color:#b8650f}.sum .y b{color:#a4520f}.sum .g b{color:#1f7a44}
+.bar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:10px}
+.btn{border:1.5px solid var(--line);background:#fff;border-radius:9px;padding:7px 13px;font-weight:700;cursor:pointer;color:#1c3a5e;font-family:inherit;font-size:13.5px;white-space:nowrap}
+.btn.org{background:var(--org);border-color:var(--org);color:#fff}
+.btn.navy{background:var(--navy);border-color:var(--navy);color:#fff}
+.btn.sm{padding:4px 10px;font-size:12.5px}
+.btn:disabled{opacity:.55;cursor:default}
+.card{background:#fff;border:1px solid var(--line);border-radius:12px;padding:4px 12px;margin-bottom:12px}
+.card h2{font-size:15px;color:var(--navy);margin:8px 0;display:flex;gap:8px;align-items:center}
+.row{display:grid;grid-template-columns:minmax(220px,1.4fr) 120px 1.6fr auto;gap:10px;align-items:center;padding:9px 0;border-top:1px solid #eef1f4}
+.row:first-of-type{border-top:0}
+.fn b{display:block}.fn small{color:var(--mut)}
+.mt{font-size:12px;color:var(--mut);line-height:1.5}
+.why{color:#b63a2b;font-size:12.5px}
+.empty{color:var(--mut);padding:14px 0;text-align:center;font-size:13px}
+.pop{position:fixed;inset:0;background:rgba(20,35,50,.45);display:none;align-items:flex-start;justify-content:center;padding:30px 12px;z-index:9;overflow:auto}
+.pop.on{display:flex}
+.box{background:#fff;border-radius:14px;max-width:520px;width:100%;padding:16px 18px}
+.box h3{margin:0 0 10px;color:var(--navy)}
+.fl{display:block;font-size:12.5px;color:var(--mut);margin:10px 0 4px}
+.box select,.box input[type=text],.box textarea{width:100%;padding:8px;border:1.5px solid var(--line);border-radius:8px;font-family:inherit;font-size:14px}
+.drop{border:2px dashed #b9c7d3;border-radius:10px;padding:14px;text-align:center;color:var(--mut);cursor:pointer;background:#fafcfd}
+.flist div{display:flex;justify-content:space-between;gap:8px;font-size:13px;padding:4px 0;border-bottom:1px dashed #eef1f4}
+.act{display:flex;gap:8px;justify-content:flex-end;margin-top:14px;flex-wrap:wrap}
+#toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:#1f7a44;color:#fff;padding:9px 16px;border-radius:9px;display:none;z-index:20;max-width:90vw}
+#toast.err{background:#b63a2b}
+@media(max-width:900px){.row{grid-template-columns:1fr 110px;}.row .mt,.row .ops{grid-column:1/-1}.row .ops{justify-self:start}}
+@media(max-width:600px){.sum{grid-template-columns:repeat(2,1fr)}.row{grid-template-columns:1fr}.wrap{padding:10px}}
+</style>
+<script src="forms-core.js?v=20261210"></script>
+</head>
+<body>
+<div class="wrap">
+  <h1>📄 表單上傳</h1>
+  <p class="lead">表單拍照或存成 PDF 上傳；督導在公司確認或核簽，核簽完成的檔案會取代這裡的檔案，這一期就結案。</p>
+  <div id="pv">👁 預覽模式：這是船上看到的畫面，不會寫入任何資料。</div>
+  <div class="sum" id="sum"></div>
+  <div class="bar"><button class="btn org" id="upBtn">⬆ 上傳表單</button><span class="mt" id="shipLbl"></span><span style="flex:1"></span><button class="btn sm" id="reload">🔄 重新整理</button></div>
+  <div id="body"><p class="empty">讀取中…</p></div>
+</div>
+<div class="pop" id="pop"><div class="box" id="popin"></div></div>
+<div id="toast"></div>
+<script>
+const FC=FormsCore,esc=FC.esc;
+if(window.top!==window)document.documentElement.classList.add("emb");
+const QS=new URLSearchParams(location.search);let SHIP=(QS.get("ship")||"").trim();try{const T=window.top;if(T!==window&&T.D&&T.D.ship)SHIP=T.D.ship;}catch(e){}
+const PV=QS.get("preview")==="1";
+if(PV){document.getElementById("pv").style.display="block";const _f=window.fetch.bind(window);window.fetch=(u,o)=>{const m=((o&&o.method)||"GET").toUpperCase();if(m!=="GET"&&m!=="HEAD")return Promise.reject(new Error("預覽模式不會寫入資料"));return _f(u,o);};}
+const $=s=>document.getElementById(s);
+function toast(m,err){const t=$("toast");t.textContent=m;t.className=err?"err":"";t.style.display="block";clearTimeout(t._h);t._h=setTimeout(()=>t.style.display="none",3600);}
+const S={list:[],cfg:{},f:"todo"};
+const START=()=>S.cfg.start||FC.DEF_START;
+const MY=()=>FC.FORMS.filter(f=>FC.applies(f,SHIP));
+/* 整理：要處理（退回＋逾期）、本期要交、等督導確認、已結案 */
+function build(){
+  const todo=[],cur=[],wait=[],done=[];const np=FC.nowPer();
+  MY().forEach(f=>{
+    const op=FC.openPer(f);
+    FC.periods(f,START(),op||np).forEach(p=>{const st=FC.stOf(S.list,f,SHIP,p,START());const s=FC.subOf(S.list,f,p);
+      if(st==="r"||st==="x")todo.push({f,p,st,s});
+      else if(st==="w"&&p===op)cur.push({f,p,st,s});
+      else if(st==="u")wait.push({f,p,st,s});
+      else if(st==="k")done.push({f,p,st,s});});
+  });
+  done.sort((a,b)=>(b.s.at||0)-(a.s.at||0));return {todo,cur,wait,done};
+}
+function rowH(x){
+  const s=x.s,f=x.f;const code=s&&s.code!==f.c?s.code:f.c;
+  let info="";
+  if(x.st==="x")info=`<span class="why">截止 ${FC.fmtD(FC.dueOf(x.p))}，還沒上傳</span>`;
+  else if(x.st==="w")info=`<span class="mt">截止 ${FC.fmtD(FC.dueOf(x.p))}${f.altT?"・"+esc(f.altT):""}</span>`;
+  else if(s){info=FC.fileLinks(s.files)+`<div class="mt">${esc(s.by||"")} ${FC.fmtT(s.at)} 上傳${s.note?"・"+esc(s.note):""}</div>`;
+    if(x.st==="r"&&s.rej)info+=`<div class="why">↩ 退回原因：${esc(s.rej.why)}（${esc(s.rej.by)} ${FC.fmtT(s.rej.at)}）</div>`;
+    if(x.st==="k")info+=`<div class="mt" style="color:#1f7a44">${s.sign?`✍ ${esc(s.sign.by)} 已核簽 ${FC.fmtT(s.sign.at)}（上面是核簽後的檔案）`:`✓ ${esc((s.ok||{}).by||"")} 已確認 ${FC.fmtT((s.ok||{}).at)}`}</div>`;}
+  const btn=x.st==="r"?`<button class="btn sm org" data-up="${f.c}|${x.p}">⬆ 補件重傳</button>`:(x.st==="x"||x.st==="w")?`<button class="btn sm ${x.st==="x"?"org":""}" data-up="${f.c}|${x.p}">⬆ 上傳</button>`:"";
+  return `<div class="row"><div class="fn"><b>${esc(f.n)}</b><small>${esc(code)}・${FC.WHO[f.who]}督導</small></div><div><div style="font-weight:700">${FC.perLabel(f,x.p)}</div>${FC.pill(x.st)}</div><div>${info}</div><div class="ops">${btn}</div></div>`;
+}
+function paint(){
+  const B=build();const C=[["todo","r",B.todo.length,"要處理（退回／逾期）"],["cur","o",B.cur.length,"本期要交"],["wait","y",B.wait.length,"等督導確認"],["done","g",B.done.length,"已結案"]];
+  $("sum").innerHTML=C.map(([k,c,n,l])=>`<div class="${c} ${S.f===k?"on":""}" data-f="${k}"><b>${n}</b>${l}</div>`).join("");
+  const T={todo:["⚠ 要處理","被退回、或過了截止日還沒交的"],cur:["📅 本期要交","這一期還沒交的（截止＝期末＋10 天）"],wait:["⏳ 等督導確認","已上傳，督導還沒確認"],done:["✅ 已結案","督導確認或核簽完成（最近 30 筆）"]}[S.f];
+  const L=(S.f==="done"?B.done.slice(0,30):B[S.f]);
+  $("body").innerHTML=`<div class="card"><h2>${T[0]}<span class="mt">${T[1]}</span></h2>${L.length?L.map(rowH).join(""):`<p class="empty">${S.f==="todo"?"👍 沒有要處理的":"目前沒有"}</p>`}</div>`;
+}
+async function load(){
+  if(!SHIP){$("body").innerHTML=`<p class="empty">請從船舶平台登入後打開這一頁。</p>`;$("upBtn").disabled=true;return;}
+  $("shipLbl").textContent="本船："+SHIP;
+  try{const [l,c]=await Promise.all([FC.loadShip(SHIP),FC.loadCfg()]);S.list=l;S.cfg=c;if(S.f==="todo"&&!build().todo.length)S.f="cur";paint();}
+  catch(e){$("body").innerHTML=`<p class="empty">⚠ 讀不到資料（${esc(e.message)}），請確認網路後按「🔄 重新整理」。</p>`;}
+}
+/* ── 上傳視窗 ── */
+let picked=[];
+function openUp(pre){
+  if(PV){toast("預覽模式不能上傳",true);return;}
+  const fs=MY();let fc=pre?pre.split("|")[0]:fs[0].c,pp=pre?pre.split("|")[1]:"";
+  const who=localStorage.getItem("fm_who")||"";picked=[];
+  $("popin").innerHTML=`<h3>⬆ 上傳表單</h3>
+  <label class="fl">表單</label><select id="uF">${fs.map(f=>`<option value="${f.c}"${f.c===fc?" selected":""}>${esc(f.c)}　${esc(f.n)}（${f.f}）</option>`).join("")}</select>
+  <div id="uAltW"></div>
+  <label class="fl">期別</label><select id="uP"></select>
+  <label class="fl">檔案（PDF 或照片，可一次選多個；每個 10MB 以內）</label>
+  <label class="drop" for="uFile">📎 點這裡選檔案／拍照</label><input type="file" id="uFile" accept="application/pdf,image/*" multiple style="display:none">
+  <div class="flist" id="uList"></div>
+  <label class="fl">上傳人（職稱或姓名，會記住）</label><input type="text" id="uWho" value="${esc(who)}" placeholder="例：船長、大副">
+  <label class="fl">備註（選填）</label><textarea id="uNote" rows="2"></textarea>
+  <div class="act"><button class="btn" id="uX">取消</button><button class="btn org" id="uGo">⬆ 上傳</button></div>`;
+  $("pop").classList.add("on");
+  const fillP=()=>{const f=FC.formOf($("uF").value);const op=FC.openPer(f);
+    const ps=FC.periods(f,START(),op).reverse().filter(p=>{const st=FC.stOf(S.list,f,SHIP,p,START());return st!=="k"&&st!=="u"&&st!=="n";});
+    if(!ps.length&&op)ps.push(op);
+    $("uP").innerHTML=ps.map(p=>{const st=FC.stOf(S.list,f,SHIP,p,START());return `<option value="${p}"${p===pp?" selected":""}>${FC.perLabel(f,p)}${st==="r"?"（退回補件）":st==="x"?"（逾期）":""}</option>`;}).join("");
+    $("uAltW").innerHTML=f.alt?`<label class="fl">實際交的是哪一張（${esc(f.altT)}）</label><select id="uAlt">${[f.c].concat(f.alt).map(c=>`<option>${c}</option>`).join("")}</select>`:"";};
+  $("uF").onchange=()=>{pp="";fillP();};fillP();
+  $("uFile").onchange=e=>{picked=picked.concat([...e.target.files]);e.target.value="";$("uList").innerHTML=picked.map((f,i)=>`<div><span>${/pdf/i.test(f.type)?"📄":"🖼"} ${esc(f.name)}（${(f.size/1048576).toFixed(1)}MB）</span><a href="#" data-rm="${i}">移除</a></div>`).join("");};
+  $("uList").onclick=e=>{const a=e.target.closest("[data-rm]");if(!a)return;e.preventDefault();picked.splice(+a.dataset.rm,1);$("uFile").onchange({target:{files:[],value:""}});};
+  $("uX").onclick=()=>$("pop").classList.remove("on");
+  $("uGo").onclick=doUpload;
+}
+async function doUpload(){
+  const f=FC.formOf($("uF").value),p=$("uP").value,code=$("uAlt")?$("uAlt").value:f.c,who=$("uWho").value.trim(),note=$("uNote").value.trim();
+  if(!picked.length){toast("⚠ 請先選檔案",true);return;}if(!who){toast("⚠ 請填上傳人",true);$("uWho").focus();return;}
+  const bad=picked.find(x=>x.size>FC.FILE_MAX);if(bad){toast(`⚠「${bad.name}」超過 10MB，請壓縮或拆檔`,true);return;}
+  localStorage.setItem("fm_who",who);const b=$("uGo");b.disabled=true;
+  try{
+    const files=[];for(let i=0;i<picked.length;i++){b.textContent=`上傳中 ${i+1}/${picked.length}…`;const x=picked[i];const ext=(/\.[a-z0-9]+$/i.exec(x.name)||[""])[0];
+      files.push(await FC.upload(x,`${SHIP}_${code}_${p.replace("-","")}${picked.length>1?"_"+(i+1):""}${ext||(/pdf/i.test(x.type)?".pdf":".jpg")}`));}
+    b.textContent="存檔中…";
+    S.list=await FC.mutate(SHIP,list=>{const old=list.filter(x=>(x.code===f.c||(f.alt||[]).includes(x.code))&&x.per===p);
+      if(old.some(x=>x.st==="k"||x.st==="u"))throw new Error("這一期已經有人交了（可能別台電腦剛上傳），請重新整理看看");
+      const hist=[];old.forEach(x=>{hist.push(x);list.splice(list.indexOf(x),1);});
+      list.push({id:FC.newId(),code,per:p,files,note,by:who,at:Date.now(),st:"u",hist});},SHIP);
+    $("pop").classList.remove("on");S.f="wait";paint();toast("✓ 已上傳，等督導確認");
+  }catch(e){toast("⚠ "+e.message,true);b.disabled=false;b.textContent="⬆ 上傳";}
+}
+$("upBtn").onclick=()=>openUp();
+$("reload").onclick=load;
+$("sum").onclick=e=>{const d=e.target.closest("[data-f]");if(!d)return;S.f=d.dataset.f;paint();};
+$("body").onclick=e=>{const b=e.target.closest("[data-up]");if(b)openUp(b.dataset.up);};
+const st=document.createElement("style");st.textContent=FC.CSS;document.head.appendChild(st);
+load();
+</script>
+</body>
+</html>

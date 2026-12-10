@@ -1853,7 +1853,7 @@ header h1 .ic{width:22px;height:22px;margin-right:6px;vertical-align:-.2em}
 <script>
 (function(){
   const main=document.querySelector("main");if(!main||typeof go!=="function"||typeof RENDER==="undefined")return;
-  const PAGES={"hvpq-ship.html":["🧰 HVPQ 工具（測試中）","hvpq"],"intaudit-reply.html":["🛠 內部檢查改善單","ia"],"submit-followup.html":["🔖 Follow Up 補傳證據","home"]}; /* 2026-11-27 線上填單改回「線上填單紀錄」頁右邊分割（PSplit），不走整頁內嵌 */ /* 2026-11-27 分享缺失自查、專案自查恢復原本的跳轉（開新視窗），不內嵌 */
+  const PAGES={"forms-ship.html":["📄 表單上傳","forms"],"hvpq-ship.html":["🧰 HVPQ 工具（測試中）","hvpq"],"intaudit-reply.html":["🛠 內部檢查改善單","ia"],"submit-followup.html":["🔖 Follow Up 補傳證據","home"]}; /* 2026-11-27 線上填單改回「線上填單紀錄」頁右邊分割（PSplit），不走整頁內嵌 */ /* 2026-11-27 分享缺失自查、專案自查恢復原本的跳轉（開新視窗），不內嵌 */
   const HINT={"hvpq-ship.html":"同型船比對、不一樣清單、線上編輯器送公司、督導建議事項、交接注意 <b class=\"emb-fs\">💡 建議按右邊橘色「⛶ 全螢幕」使用，畫面比較大</b> <a class=\"emb-man\" href=\"hvpq-manual-ship.html\" target=\"_blank\" rel=\"noopener\" title=\"HVPQ 工具操作說明（另開視窗，可列印）\">📖 操作說明</a>","intaudit-reply.html":"本船歷次內部檢查改善單，填寫改善回報","submit-airform.html":"外部檢查結束後填寫檢查結果與缺失","submit-selfcheck-share.html":"依公司分享的缺失做自查並回報","submit-selfcheck.html":"專案自查任務"};
   let loads=0;
   const sec=document.createElement("section");sec.className="page";sec.id="p-emb";
@@ -1867,6 +1867,8 @@ header h1 .ic{width:22px;height:22px;margin-right:6px;vertical-align:-.2em}
   /* 2026-12-03 選單：HVPQ（油輪才有）；12/04 改名 HVPQ 工具 */
   if(tabs&&!tabs.querySelector('[data-p="hvpq"]')){const b=document.createElement("button");b.dataset.p="hvpq";b.innerHTML='🧰 HVPQ 工具<small class="hv-test">（測試中）</small>';tabs.appendChild(b); /* 12/04 使用者：HVPQ 工具放到最後 */b.onclick=()=>go("hvpq");
     const chk=()=>{try{const v=(typeof D!=="undefined"&&D.ship)?((typeof SHIPS!=="undefined"&&SHIPS.find?SHIPS.find(x=>x.code===D.ship):null)||{}).vtype:"";b.style.display=/^B/.test(D.ship||"")?"none":"";}catch(e){}};setInterval(chk,1500);chk();}
+  /* 2026-12-10 選單：📄 表單上傳（表單收件控管，試做只在 index-v2） */
+  if(tabs&&!tabs.querySelector('[data-p="forms"]')){const b=document.createElement("button");b.dataset.p="forms";b.textContent="📄 表單上傳";const hv=tabs.querySelector('[data-p="hvpq"]');if(hv)hv.before(b);else tabs.appendChild(b);b.onclick=()=>go("forms");}
   const shipCode=()=>{try{return (typeof D!=="undefined"&&D.ship)||"";}catch(e){return "";}};
   const base=()=>location.href.replace(/[#?].*$/,"").replace(/[^/]*$/,"");
   RENDER.ia=()=>{};
@@ -1915,6 +1917,7 @@ header h1 .ic{width:22px;height:22px;margin-right:6px;vertical-align:-.2em}
   /* 2026-11-27 改善單有修改還沒存檔 → 先問「存檔後離開／不存檔離開／取消」 */
   function goReal(p){
     if(p==="ia"){const s=shipCode();open(`${base()}intaudit-reply.html${s?"?ship="+encodeURIComponent(s):""}`,undefined,true);return;}
+    if(p==="forms"){const s=shipCode();open(`${base()}forms-ship.html${s?"?ship="+encodeURIComponent(s):""}`,undefined,true);return;}
     if(p==="hvpq"){const s=shipCode();open(`${base()}hvpq-ship.html${s?"?ship="+encodeURIComponent(s):""}`,undefined,true);return;}
     return _go(p);
   }
