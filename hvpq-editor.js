@@ -72,16 +72,17 @@ const Ed={
     el.innerHTML=`<h3 style="margin:0 0 8px;color:var(--navy)">${esc(se.full)} ${esc(se.nm)}</h3>`+(qs.map(k=>this.qHtml(ix.q[k])).join("")||'<div class="hint">沒有符合的題目</div>');
     el.scrollTop=0;try{document.getElementById("edQ").scrollIntoView({block:"nearest"});}catch(e){}},
   qHtml(q){const cs=this.ix.cByQ[q.k]||[];const f=this.flagsOf(q),cit=citedOf(q.n);const d=S.docs[this.ship];
+    const rt=window.hvpqRet?window.hvpqRet(q.n):null; /* 2026-12-10 OCIMF 已停用：鎖住不能填 */
     const chg=cs.some(c=>this.edits[c.k]);
     const pdf=d?cs.map(c=>{const k=this.pdfKey(q,c);const b=d.map[k];if(!b)return "";return `${cs.length>1?esc(c.label||k)+"：":""}${b.n>0?b.n+" 列（表格）":esc(b.a||"（空白）")}`;}).filter(Boolean).join("　｜　"):"";
     const flagRows=(R.byShip[this.ship]?R.byShip[this.ship].r.concat(R.byShip[this.ship].o):[]).filter(x=>{const k=baseQ(x.k);return k===q.n||k.startsWith(q.n+".");});
     /* 2026-12-03 版面：題目在左、填寫欄位統一在右；只有一個欄位（非表格）的題目，題目和欄位放同一行 */
     const one=cs.length===1&&!["gridentry","multientry"].includes(cs[0].type);
     return `<div class="eq ${one?"one":""} ${f.r?"fr":f.o?"fo":""} ${chg?"chg":""}" data-eq="${q.k}"><div class="qL">
-      <div class="h"><span class="qn">${esc(q.n)}</span><b>${esc(q.t)}</b>${f.r?`<span class="tag r">需確認（空白）</span>`:""}${f.o?`<span class="tag o">需確認</span>`:""}${cit?`<span class="tag cit">被開過 ${cit}</span>`:""}${chg?`<span class="tag" style="background:#fff3dc;color:#8a4b12;border-color:#e0a54f">已修改</span>`:""}</div>${window.HvpqGuide?HvpqGuide.html(q.n,q.t):""}
+      <div class="h"><span class="qn">${esc(q.n)}</span><b>${esc(q.t)}</b>${f.r?`<span class="tag r">需確認（空白）</span>`:""}${f.o?`<span class="tag o">需確認</span>`:""}${cit?`<span class="tag cit">被開過 ${cit}</span>`:""}${chg?`<span class="tag" style="background:#fff3dc;color:#8a4b12;border-color:#e0a54f">已修改</span>`:""}${rt?`<span class="tag" style="background:#eceff2;color:#44535f;border-color:#cfd6dc">🔒 OCIMF 已停用</span>`:""}</div>${window.HvpqGuide?HvpqGuide.html(q.n,q.t):""}
       ${flagRows.length?`<div class="tip">${flagRows.map(x=>`<b>${esc(x.k)}</b> ${x.cat==="r"?"沒填":"跟姊妹船不同"}；${typeof HL!=="undefined"&&HL.sisInline&&x.vals?(x.cat==="o"&&x.vals[x.i]?"本船「"+HL.mineHtml(x)+"」；":"")+HL.sisInline(x):"姊妹船多數填「"+esc(x.top)+"」"}`).join("<br>")}</div>`:""}${noteHtml(q.n)}
       ${pdf?`<div class="hint" style="margin-top:4px">📄 SIRE 最新 PDF（${esc(fmtD(d.date))}）：${pdf}</div>`:""}${one&&cs[0].label&&cs[0].label!==q.t?`<div class="hint">${esc(cs[0].label)}</div>`:""}</div>
-      <div class="ctrls">${cs.map(c=>this.cHtml(q,c,one)).join("")}</div></div>`;},
+      <div class="ctrls">${rt?`<div style="background:#eceff2;border:1px solid #cfd6dc;border-radius:8px;padding:8px 12px;color:#44535f;font-size:13px;line-height:1.6">🔒 This question type is no longer required and cannot be edited.<br><b>OCIMF 已停用這一題，不需填寫</b>（已鎖住）</div>`:cs.map(c=>this.cHtml(q,c,one)).join("")}</div></div>`;},
   cHtml(q,c,noLab){const r=this.cur(c.k)||{};const id=c.k;const lab=noLab?(c.unit?`<label class="cl"><small>(${esc(c.unit)})</small></label>`:""):(c.label?`<label class="cl">${esc(c.label)}${c.unit?` <small>(${esc(c.unit)})</small>`:""}</label>`:(c.unit?`<label class="cl"><small>(${esc(c.unit)})</small></label>`:""));
     const dis=c.ro?"disabled":"";const v=r.v==null?"":r.v;const chg=Object.prototype.hasOwnProperty.call(this.edits,id)?"chg":"";
     const wrap=inner=>`<div class="ec ${chg} ${c.type==="gridentry"||c.type==="multientry"?"g":""}" data-ec="${id}">${lab}${inner}</div>`;

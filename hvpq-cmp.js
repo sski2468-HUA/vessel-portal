@@ -109,6 +109,8 @@ td.v.vc{background:#fff7d6}.cmp-vh{display:block;font-weight:600;color:#8a4b12;f
 @keyframes cmpfl{0%,40%{background:#fff3b0}}
 .cmp-t a.tl{color:inherit;text-decoration:underline dotted;cursor:pointer}
 .cmp-cit{display:inline-block;font-size:10.5px;font-weight:700;border-radius:8px;padding:0 6px;margin-left:4px;background:#3d1f1f;color:#fff;white-space:nowrap}
+.cmp-ret{display:inline-block;font-size:10.5px;font-weight:700;border-radius:8px;padding:0 6px;margin-left:4px;background:#eceff2;color:#44535f;border:1px solid #cfd6dc;white-space:nowrap}
+tr.ret td{background:#f4f6f8!important;color:#9aa7b1!important}tr.ret td.q{text-decoration:line-through;text-decoration-color:#b5bfc8}tr.ret td.q .cmp-ret{text-decoration:none}
 .cmp-old del{color:#a0474b;text-decoration-thickness:1.5px}
 .cmp-new{color:#1f6b3d;font-weight:800;margin-top:2px}
 .cmp-why{font-size:11.5px;color:var(--ink2);margin-top:2px}
@@ -200,9 +202,10 @@ const Cmp={o:null,gid:"",cur:"",mode:"all",rows:[],chs:[],lay:(()=>{try{return l
     keys.sort(kcmp);
     this.rows=keys.map(k=>{const q=(ships.map(s=>o.docs[s].map[k]).find(Boolean)||{}).q||"";const vals=ships.map(s=>this.val(s,k));const filled=vals.filter(Boolean);
       const cnt={};filled.forEach(v=>cnt[NZ(v)]=(cnt[NZ(v)]||0)+1);const E=Object.entries(cnt).sort((a,b)=>b[1]-a[1]);const top=E[0]?E[0][0]:"",tc=E[0]?E[0][1]:0;
-      const skip=(o.skip&&o.skip.test(q))||/^if\b/i.test(q);
+      const rt=o.ret?o.ret(k):null; /* 2026-12-10 OCIMF 已停用：不比較 */
+      const skip=!!rt||(o.skip&&o.skip.test(q))||/^if\b/i.test(q);
       const cats=skip?vals.map(()=>""):vals.map((v,j)=>{const c=!v?(filled.length&&ships.length>1?"e":""):(tc>=2&&NZ(v)!==top?"d":"");return c&&this.ownOk(ships[j],k,v)?"own":c;});const b=bq(k).split(".");
-      return {k,q,vals,cats,ch:b[0],se:b[0]+"."+(b[1]||"0"),sub:b.length>3,diff:cats.some(c=>c&&c!=="own"),hd:!filled.length};});
+      return {k,q,vals,cats,ch:b[0],se:b[0]+"."+(b[1]||"0"),sub:b.length>3,diff:cats.some(c=>c&&c!=="own"),hd:!filled.length,ret:!!rt};});
     this.chs=[...new Set(this.rows.map(r=>r.ch))].sort((a,b)=>a-b);
     if(!this.cur||!this.chs.includes(this.cur.split(".")[0]))this.cur=this.chs[0]||"1";},
   hasMk(r){return this.ships().some(s=>this.mk(s,r.k));},
@@ -302,7 +305,7 @@ const Cmp={o:null,gid:"",cur:"",mode:"all",rows:[],chs:[],lay:(()=>{try{return l
     L.forEach(([r,ri])=>{if((AL||q)&&r.ch!==lastCh){lastCh=r.ch;const nd=L.filter(([x])=>x.ch===r.ch&&x.diff).length;body+=`<tr class="chh" data-c="${r.ch}"><td colspan="${ships.length+2}"><span>第 ${r.ch} 章　${esc(SECN.chn[r.ch]||"")}<small>${nd?`${nd} 題不一樣`:"沒有不一樣"}</small></span></td></tr>`;}
       if(r.se!==lastSe){lastSe=r.se;body+=`<tr class="sec" data-s="${r.se}"><td colspan="${ships.length+2}"><span>${r.se}　${esc(SECN.sen[r.se]||"")}</span></td></tr>`;}
       const c=o.cited?o.cited(r.k):0;const kk=bq(r.k);
-      body+=`<tr class="${r.diff||this.hasMk(r)?"":"same"} ${r.hd?"hd":""}" data-k="${esc(r.k)}"><td class="k ${r.sub?"sub":""}">${esc(r.sub?kk.split(".").slice(3).join("."):kk)}</td><td class="q">${esc(r.q)}${!r.sub&&window.HvpqGuide?HvpqGuide.icon(kk,r.q):""}${c&&!r.sub?`<a class="cmp-cit" data-cit="${esc(r.k)}" title="以前被檢查官開過 ${c} 次，點一下看缺失內容">被開過 ${c} ▸</a>`:""}</td>${ships.map((s,j)=>this.cell(r,j,ri,ships)).join("")}</tr>`;});
+      body+=`<tr class="${r.diff||this.hasMk(r)?"":"same"} ${r.hd?"hd":""} ${r.ret?"ret":""}" data-k="${esc(r.k)}"><td class="k ${r.sub?"sub":""}">${esc(r.sub?kk.split(".").slice(3).join("."):kk)}</td><td class="q">${esc(r.q)}${!r.sub&&window.HvpqGuide?HvpqGuide.icon(kk,r.q):""}${c&&!r.sub?`<a class="cmp-cit" data-cit="${esc(r.k)}" title="以前被檢查官開過 ${c} 次，點一下看缺失內容">被開過 ${c} ▸</a>`:""}${r.ret?`<span class="cmp-ret" title="OCIMF 網站：This question type is no longer required and cannot be edited">🔒 OCIMF 已停用・不需填寫</span>`:""}</td>${ships.map((s,j)=>this.cell(r,j,ri,ships)).join("")}</tr>`;});
     const top=o.top||50;
     const nOwn=all.filter(r=>r.cats.includes("own")).length;
     main.innerHTML=`<h3>${q?`搜尋「${esc(this.q)}」`:AL?`全部章節`:`第 ${C} 章　${esc(SECN.chn[C]||"")}`}</h3><div class="hint">${this.mode==="ver"?`與上一版 PDF 比：<b>${all.filter(r=>this.verChg(r)).length}</b> 題有改（黃底，下面小字＝上一版）。${o.side?`<a class="cmp-verls" data-verls="1" role="button" tabindex="0">📋 看改了哪些題（${all.filter(r=>this.verChg(r)).length} 題）▸</a> `:""}`:""}${all.length} 題，其中 ${all.filter(r=>r.diff).length} 題各船填的不一樣${nOwn?`（另 ${nOwn} 題已註記本輪獨有，不算在內）`:""}${o.groups.length>1||!o.me?"":"；點本船格子可以標註要改成什麼"}</div>

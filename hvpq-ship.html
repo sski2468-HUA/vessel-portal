@@ -198,6 +198,10 @@ const GROUPS=[{id:"VLCC",label:"VLCC",ships:["CI","CJ","CL","CM","CN","CO"]},{id
 let MUST=[];
 const SKIPQ=/name|address|telephone|phone|e-?mail|fax|contact|call sign|mmsi|imo number|official number|specify|comments?$|website|callout|country/i;
 const NZ=v=>String(v).toLowerCase().replace(/[^a-z0-9.]/g,"");const baseQ=k=>String(k).split("~")[0];
+/* 2026-12-10 OCIMF 網站已停用的題目（app_db hvpq_ignore 裡 kind:"ret"）：所有船不比較、不列需確認、編輯器鎖住不能填 */
+const retOf=k=>{const I=(typeof S!=="undefined"&&S&&S.ignore)||{},b=baseQ(k);for(const q in I){const v=I[q];if(v&&v.kind==="ret"&&(b===q||b.startsWith(q+".")))return v;}return null;};
+window.hvpqRet=retOf;
+
 function fmtD(s){const mo={January:1,February:2,March:3,April:4,May:5,June:6,July:7,August:8,September:9,October:10,November:11,December:12};const m=String(s||"").match(/(\d{1,2}) (\w+) (\d{4})/);return m&&mo[m[2]]?`${m[3]}/${String(mo[m[2]]).padStart(2,"0")}/${m[1].padStart(2,"0")}`:String(s||"");}
 function fmtT(t){try{return new Date(t).toLocaleString("zh-TW",{hour12:false,month:"2-digit",day:"2-digit",hour:"2-digit",minute:"2-digit"});}catch(e){return "";}}
 const S={G:null,docs:{},notes:{},ignore:{},cited:{},citedShips:{},reply:{},chg:{},own:[],tab:({todo:"list",edit:"ed"})[QS.get("tab")]||QS.get("tab")||"list",items:[],mine:{r:[],o:[]},index:{ships:{}},byImo:{},live:{}};
@@ -263,7 +267,7 @@ async function load(){
   compute();paint();loadGuideDef();if(!Tool._booted){Tool._booted=1;Tool.boot();} /* 2026-12-08 上傳 PDF 後會再 load()，不要重複開計時器 */
 }
 function compute(){const ships=S.G.ships.filter(s=>S.docs[s]);const i=ships.indexOf(SHIP);const items=[];const seen=new Set(),keys=[];ships.forEach(s=>S.docs[s].order.forEach(k=>{if(!seen.has(k)){seen.add(k);keys.push(k);}}));
-  keys.forEach(k=>{if(S.ignore[baseQ(k)])return;const q=(ships.map(s=>S.docs[s].map[k]).find(Boolean)||{}).q||"";if(SKIPQ.test(q))return;const vals=ships.map(s=>valOf(S.docs[s],k));const ck=citedOf(k);const must=MUST.includes(baseQ(k));
+  keys.forEach(k=>{if(S.ignore[baseQ(k)]||retOf(k))return;const q=(ships.map(s=>S.docs[s].map[k]).find(Boolean)||{}).q||"";if(SKIPQ.test(q))return;const vals=ships.map(s=>valOf(S.docs[s],k));const ck=citedOf(k);const must=MUST.includes(baseQ(k));
     if(ships.length<2&&!must)return;const cats=classify(vals,!!ck,must,q);if(!cats.some(Boolean))return;
     const filled=vals.filter(Boolean),cnt={};filled.forEach(v=>cnt[NZ(v)]=(cnt[NZ(v)]||0)+1);const E=Object.entries(cnt).sort((a,b)=>b[1]-a[1]);const top=E.length?filled.find(v=>NZ(v)===E[0][0]):"（應填寫）";
     items.push({k,q,ck,top,vals,cats,ships,i});});
@@ -626,7 +630,7 @@ function paintMx(){/* 2026-12-08 比對表一律用 OCIMF 正式版 PDF；送出
       ${subs.length?`<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:10px"><b>⇄ 版本比較</b><span class="hint">公司正式版 ↔</span><select class="in" id="vCmp">${subs.map(x=>`<option value="${esc(x.v)}">本船已送出 ${esc(HL.VL(SHIP,x))}（${esc(HL.ST(x).replace(/<[^>]+>/g,""))}）</option>`).join("")}</select><span class="hint">只列出不一樣的題目</span></div><div id="vCmpBox"></div>`:""}</div>
     <div class="card" style="padding:10px 12px"><div id="cmpRoot"></div></div>`;
   {const sel=$("#vCmp");const pv=()=>{const x=subs.find(y=>String(y.v)===sel.value);const C=(x&&x.chg)||[];$("#vCmpBox").innerHTML=C.length?`<div style="overflow-x:auto;margin-top:6px"><table class="tl"><thead><tr><th>題號</th><th>題目</th><th><span class="vchip n">正式版</span></th><th><span class="vchip o">已送出</span></th></tr></thead><tbody>${C.map(c=>`<tr><td class="qn">${esc(c.n)}</td><td>${esc(c.q||c.t||"")}</td><td>${esc(c.o==null||c.o===""?"（空白）":c.o)}</td><td><b>${esc(c.v==null||c.v===""?"（清空）":c.v)}</b></td></tr>`).join("")}</tbody></table></div>`:'<div class="hint" style="margin-top:6px">這一版是整份檔案送出，沒有逐題清單。</div>';};if(sel){sel.onchange=pv;pv();}}
-  Cmp.mount($("#cmpRoot"),{groups:[S.G],gid:S.G.id,docs:S.docs,me:SHIP,lockMe:true,modeOut:true,verSelf:true,shipsOut:true,chg:S.chg,src:"ship",top:50,skip:SKIPQ,fmtD,
+  Cmp.mount($("#cmpRoot"),{groups:[S.G],gid:S.G.id,docs:S.docs,me:SHIP,lockMe:true,modeOut:true,verSelf:true,shipsOut:true,chg:S.chg,src:"ship",ret:retOf,top:50,skip:SKIPQ,fmtD,
     hint:PV?"預覽模式不能標註":"點本船（橘框）格子可以標註要改成什麼",
     canMark:s=>s===SHIP&&!PV,
     pend:s=>HL.pend(s,S.docs[s]),pendLabel:(s,x)=>HL.VL(s,x),
