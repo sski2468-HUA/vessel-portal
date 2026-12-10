@@ -37,7 +37,8 @@ const STY=`
 .cmp-outw>*{padding:6px 10px;background:#f6f9fc;border:1px solid var(--line,#dfe6eb);border-radius:10px}
 .cmp-shp.cmp-shp-out{margin:0!important;flex:1 1 360px}
 .cmp-rd{margin-top:5px;font-size:12px;line-height:1.45;background:#fff;border:1px dashed #d8c48a;border-radius:6px;padding:4px 6px}.cmp-rd-h{color:var(--ink2,#5b6a75);margin-bottom:2px}.cmp-rd-t{font-weight:700;color:var(--navy);margin-top:3px}.cmp-rd .rm{color:#c0392b;text-decoration:line-through}.cmp-rd .ad{color:#2e7d4f;font-weight:600}.cmp-rd-na{font-size:11.5px;color:var(--ink2,#8494a5);margin-top:3px}.cmp-vl-rd td{border-bottom:1px solid var(--line,#dfe6eb);padding-top:0!important}
-.cmp-verls{color:#2f6690;cursor:pointer;text-decoration:underline;font-weight:700;margin-left:4px}
+.cmp-verls{display:inline-flex;align-items:center;gap:4px;margin:2px 6px 2px 4px;padding:5px 14px;border-radius:999px;background:#d97a2b;color:#fff!important;border:1px solid #d97a2b;cursor:pointer;text-decoration:none!important;font-weight:800;font-size:14px;box-shadow:0 2px 6px rgba(217,122,43,.35);white-space:nowrap;vertical-align:middle}
+.cmp-verls:hover{background:#c0661c;border-color:#c0661c}.cmp-verls:focus-visible{outline:3px solid #1a4c75;outline-offset:2px}
 .cmp-vlh{margin:12px 0 6px;font-size:14px;color:var(--navy)}.cmp-vlh:first-child{margin-top:0}
 .cmp-vlt{width:100%;border-collapse:collapse;font-size:13px}.cmp-vlt th{background:#eef3f8;color:var(--navy);text-align:left;padding:6px 8px;white-space:nowrap}.cmp-vlt td{border-bottom:1px solid var(--line,#dfe6eb);padding:6px 8px;vertical-align:top}.cmp-vlt td.qn{font-family:monospace;white-space:nowrap;color:var(--navy);font-weight:700}
 .cmp-mode-out{display:flex;align-items:center;gap:8px;font-size:12.5px;flex:0 0 auto}.cmp-mode-out>b{color:var(--navy)}
@@ -304,12 +305,12 @@ const Cmp={o:null,gid:"",cur:"",mode:"all",rows:[],chs:[],lay:(()=>{try{return l
       body+=`<tr class="${r.diff||this.hasMk(r)?"":"same"} ${r.hd?"hd":""}" data-k="${esc(r.k)}"><td class="k ${r.sub?"sub":""}">${esc(r.sub?kk.split(".").slice(3).join("."):kk)}</td><td class="q">${esc(r.q)}${!r.sub&&window.HvpqGuide?HvpqGuide.icon(kk,r.q):""}${c&&!r.sub?`<a class="cmp-cit" data-cit="${esc(r.k)}" title="以前被檢查官開過 ${c} 次，點一下看缺失內容">被開過 ${c} ▸</a>`:""}</td>${ships.map((s,j)=>this.cell(r,j,ri,ships)).join("")}</tr>`;});
     const top=o.top||50;
     const nOwn=all.filter(r=>r.cats.includes("own")).length;
-    main.innerHTML=`<h3>${q?`搜尋「${esc(this.q)}」`:AL?`全部章節`:`第 ${C} 章　${esc(SECN.chn[C]||"")}`}</h3><div class="hint">${this.mode==="ver"?`與上一版 PDF 比：<b>${all.filter(r=>this.verChg(r)).length}</b> 題有改（黃底，下面小字＝上一版）。${o.side?`<a class="cmp-verls" data-verls="1">📋 看改了哪些題 ▸</a> `:""}`:""}${all.length} 題，其中 ${all.filter(r=>r.diff).length} 題各船填的不一樣${nOwn?`（另 ${nOwn} 題已註記本輪獨有，不算在內）`:""}${o.groups.length>1||!o.me?"":"；點本船格子可以標註要改成什麼"}</div>
+    main.innerHTML=`<h3>${q?`搜尋「${esc(this.q)}」`:AL?`全部章節`:`第 ${C} 章　${esc(SECN.chn[C]||"")}`}</h3><div class="hint">${this.mode==="ver"?`與上一版 PDF 比：<b>${all.filter(r=>this.verChg(r)).length}</b> 題有改（黃底，下面小字＝上一版）。${o.side?`<a class="cmp-verls" data-verls="1" role="button" tabindex="0">📋 看改了哪些題（${all.filter(r=>this.verChg(r)).length} 題）▸</a> `:""}`:""}${all.length} 題，其中 ${all.filter(r=>r.diff).length} 題各船填的不一樣${nOwn?`（另 ${nOwn} 題已註記本輪獨有，不算在內）`:""}${o.groups.length>1||!o.me?"":"；點本船格子可以標註要改成什麼"}</div>
       ${L.length?`<div class="cmp-tw" style="max-height:calc(100vh - ${top+70}px)"><table class="cmp-t"><thead>${head}</thead><tbody>${body}</tbody></table></div>`:`<div class="cmp-empty">${(AL?"全部章節":"這一章")+(this.mode==="mk"?"沒有標註":this.mode==="ver"?"跟上一版 PDF 比沒有改的題目（沒有上一版的船不會列出）":this.mode==="cit"?"沒有被開過的題目（可切換「全部章節」看全部）":"各船填的都一樣")}</div>`}`;
     main.querySelectorAll("a.tl").forEach(a=>a.onclick=e=>{e.stopPropagation();o.onTable(a.dataset.k,a.dataset.s,a);});
     /* 2026-12-04 點「被開過 N」看以前被開的缺失內容（主系統：各船缺失原文；船上：本船原文＋同型船只列船名日期） */
     /* 2026-12-09 使用者：與上一版比對也要有「改了哪些題」清單（跟主系統受檢準備一樣，右邊視窗） */
-    main.querySelectorAll("[data-verls]").forEach(a=>a.onclick=e=>{e.stopPropagation();this.verList();});
+    main.querySelectorAll("[data-verls]").forEach(a=>{a.onclick=e=>{e.stopPropagation();this.verList();};a.onkeydown=e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();e.stopPropagation();this.verList();}};});
     main.querySelectorAll("[data-cit]").forEach(a=>a.onclick=e=>{e.stopPropagation();const k=a.dataset.cit;const r=this.rows.find(x=>x.k===k)||{};const h=o.hits?o.hits(k,o.me):"";
       if(o.side)o.side(`被開過的缺失：${bq(k)} ${r.q||""}`,`<div class="cmp-hits">${h||'<div class="hint">沒有可以顯示的缺失內容。</div>'}</div>`);});},
   /* ── 標註要修改 ── */
