@@ -58,6 +58,8 @@ const STY=`
 .cmp-mk-btn{background:#e8f5ec!important;border-color:#9fd1b0!important;color:#1f6b3d!important}
 .cmp-mk-btn b{background:#2e7d4f;color:#fff;border-radius:9px;padding:0 6px;margin-left:4px;font-size:11.5px}
 .cmp-lay{display:grid;grid-template-columns:250px minmax(0,1fr);gap:10px;align-items:start}
+/* 2026-12-15 與上一版比對改成清單（o.verView 自己畫）：藏章節目錄、篩選、搜尋、修改清單 */
+.cmp-vv .cmp-toc,.cmp-vv .cmp-sel,.cmp-vv [data-x="m"],.cmp-vv .cmp-q,.cmp-vv .cmp-mknote,.cmp-vv [data-x="sum"]{display:none!important}.cmp-vv .cmp-lay{display:block}
 .cmp-toc{background:#13314f;color:#cfe0f2;font-size:12.5px;border-radius:10px;position:sticky;overflow:auto;padding:4px 0 14px}
 .cmp-toc .c,.cmp-toc .s{display:flex;justify-content:space-between;gap:6px;cursor:pointer;align-items:baseline}
 .cmp-toc .c{color:#fff;font-weight:800;padding:7px 10px 3px;border-top:1px solid rgba(255,255,255,.08)}
@@ -192,7 +194,8 @@ const Cmp={o:null,gid:"",cur:"",mode:"all",rows:[],chs:[],lay:(()=>{try{return l
     if(i>=0)off.splice(i,1);else{if(A.length-off.length<=2){toast("⚠ 至少要比 2 艘船",true);return;}off.push(s);}
     if(off.length)this.off[this.gid]=off;else delete this.off[this.gid];try{localStorage.setItem("hvpq_cmp_off",JSON.stringify(this.off));}catch(e){}this.build();this.paint();},
   paintShips(){const A=this.allShips(),V=this.ships(),box=this.el.querySelector('[data-x="s"]');if(!box)return;
-    if(this.mode==="ver"&&this.verSelf()){box.style.display="";box.innerHTML=`<b>比對</b><span class="cmp-vself">${esc(this.o.me)}（本船）上一版 PDF → 這一版 PDF</span><span class="hint">只列出有改的題目：黃底＝這一版，下面紅字刪除線＝上一版</span>`;return;}
+    if(this.mode==="ver"&&this.verSelf()){box.style.display="";box.innerHTML=`<b>比對</b><span class="cmp-vself">${esc(this.o.me)}（本船）上一版 PDF → 這一版 PDF</span><span class="hint">${this.o.verView?"只列出這一版有改的欄位":"只列出有改的題目：黃底＝這一版，下面紅字刪除線＝上一版"}</span>`;return;}
+    if(this.mode==="ver"&&this.o.verView){box.style.display="none";return;} /* 清單版用船名分頁，不用勾比較的船 */
     if(A.length<3){box.style.display="none";return;}box.style.display="";
     box.innerHTML=`<b>比較的船</b>${A.map(s=>{const on=V.includes(s),me=s===this.o.me,lk=me&&this.o.lockMe;return `<button type="button" class="${on?"on":""}" data-s="${esc(s)}" ${lk?"disabled title=\"本船一定要比\"":""}>${on?"☑":"☐"} ${esc(s)}${me?"（本船）":""}</button>`;}).join("")}<span class="hint">${V.length}/${A.length} 艘${V.length<A.length?`　<a data-all>全部都比</a>`:""}　（只影響畫面，存在這台電腦）</span>`;
     box.querySelectorAll("button[data-s]").forEach(b=>b.onclick=()=>this.pickShip(b.dataset.s));
@@ -296,6 +299,9 @@ const Cmp={o:null,gid:"",cur:"",mode:"all",rows:[],chs:[],lay:(()=>{try{return l
     const vd=this.mode==="ver"&&this.verDiff(s,r.k);if(vd){inner+=`<span class="cmp-vprev">上一版：<del>${esc(this.prevOf(s).vals[r.k]||"（空白）")}</del></span>`;if(isTbl(v)||/^\d+ 列$/.test(this.prevOf(s).vals[r.k]||""))inner+=this.rowDiffHtml(s,r.k);}
     return `<td class="v ${m?"mk":r.cats[j]} ${vd?"vc":""} ${isTbl(v)&&!m?"tb":""} ${s===o.me?"me":""} ${can&&!r.hd?"can":""}" data-r="${ri}" data-j="${j}" title="${can&&!r.hd?"點一下標註要改成什麼":""}">${inner}</td>`;},
   paintMain(){const o=this.o,ships=this.ships(),main=this.el.querySelector("#cmpMain");this._pd={};
+    /* 2026-12-15 使用者：「與上一版比對」改成清單（主系統＝新版 PDF 修改清單；船上＝清單＋✏️ 改），由主程式 o.verView 畫 */
+    this.el.classList.toggle("cmp-vv",this.mode==="ver"&&!!o.verView);
+    if(this.mode==="ver"&&o.verView){try{o.verView(main,this);}catch(e){console.warn("verView",e);main.innerHTML=`<div class="cmp-empty">⚠ 清單顯示失敗：${esc(e.message)}</div>`;}return;}
     if(!ships.length){main.innerHTML=`<div class="cmp-empty">這個船型還沒有 HVPQ 資料</div>`;return;}
     const q=(this.q||"").toLowerCase();const C=this.cur.split(".")[0];
     const AL=this.lay==="all";const inC=r=>AL||r.ch===C;
