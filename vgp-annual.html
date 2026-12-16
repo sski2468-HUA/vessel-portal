@@ -22,7 +22,10 @@ button,input,select,textarea{font-family:inherit;font-size:inherit}
 .top h1{font-size:17px;color:var(--navy);margin:0;white-space:nowrap}
 .top .sp{flex:1}
 .pill{display:inline-flex;align-items:center;gap:4px;border-radius:99px;padding:3px 10px;font-size:12.5px;font-weight:700;white-space:nowrap}
-.p-up{background:#1a4c75;color:#fff}
+.p-up{background:#1a4c75;color:#fff}.p-chk{background:#e8f0f8;color:#1a4c75}
+.bigf{background:#fff8ee;border:1px solid #f0d2ad;border-radius:10px;padding:9px 12px;font-size:13px;line-height:1.6;color:#7a4a12;margin:8px 0}
+.arch{border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin:0 0 10px}.arch h4{margin:0 0 6px;color:var(--navy)}.arch .fl{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.flist{margin:4px 0 0;padding:0;list-style:none;font-size:13px}.flist li{display:flex;gap:6px;align-items:center;flex-wrap:wrap;padding:3px 0}
 .otabs{display:flex;gap:4px;border-bottom:2px solid var(--line);margin:6px 0 12px;overflow-x:auto;overflow-y:hidden}.otabs button{border:0;background:none;padding:9px 14px;font:inherit;font-weight:700;color:var(--mut);cursor:pointer;border-bottom:3px solid transparent;margin-bottom:-2px;white-space:nowrap}.otabs button.on{color:var(--navy);border-color:var(--org)}
 .sum .sf{cursor:pointer}.sum .sf.on{outline:2px solid var(--org)}
 .steps4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:0 0 12px}.steps4 div{background:#f6f8fa;border:1px solid var(--line);border-radius:10px;padding:9px;font-size:13px;line-height:1.5}.steps4 b{color:var(--navy)}
@@ -74,6 +77,8 @@ nav.steps .grp{font-size:11.5px;color:var(--mut);padding:8px 9px 2px;font-weight
 .seg button:last-child{border-right:0}
 .seg button.on{background:var(--navy);color:#fff}
 .seg button:disabled{cursor:default}
+.seg.segL{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:6px;border:0;background:none;overflow:visible;width:100%}.seg.segL button{border:1.5px solid var(--line);border-radius:8px;text-align:left;padding:8px 11px;line-height:1.35;font-weight:600;min-height:40px}.seg.segL button:last-child{border-right:1.5px solid var(--line)}.seg.segL button.on{border-color:var(--navy)}.q.bad .seg.segL button{border-color:#e3867a}
+.q.wide{grid-template-columns:1fr;gap:6px}.q.wide .qi{max-width:none}
 .tw{overflow:auto;-webkit-overflow-scrolling:touch;margin:6px 0}
 table.g{border-collapse:separate;border-spacing:0;width:100%;font-size:13px}
 .g th{background:#f6f8fa;color:var(--mut);font-size:12px;font-weight:700;padding:6px 5px;text-align:left;border-bottom:1px solid var(--line);white-space:nowrap;position:sticky;top:0}
@@ -82,13 +87,13 @@ table.g{border-collapse:separate;border-spacing:0;width:100%;font-size:13px}
 .g td input.bad,.g td select.bad{border-color:#e3867a;background:#fff8f7}
 .g td.nm{white-space:nowrap;font-weight:700;color:#41566b}
 .g tr.dim td{opacity:.55}
-.mths{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}
-.mths button{width:58px;padding:7px 0;border:1.5px solid var(--line);border-radius:8px;background:#fff;font-weight:700;color:#41566b;cursor:pointer}
+.mths{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px;margin:6px 0;max-width:480px}
+.mths button{width:100%;padding:7px 0;border:1.5px solid var(--line);border-radius:8px;background:#fff;font-weight:700;color:#41566b;cursor:pointer}
 .mths button.on{background:var(--org);border-color:var(--org);color:#fff}
-.chk{display:flex;flex-wrap:wrap;gap:6px}
-.chk label{display:inline-flex;align-items:center;gap:5px;border:1.5px solid var(--line);border-radius:8px;padding:5px 9px;cursor:pointer;background:#fff;font-size:13px}
+.chk{display:grid;grid-template-columns:repeat(auto-fill,minmax(168px,1fr));gap:6px;width:100%}
+.chk label{display:flex;align-items:center;gap:8px;border:1.5px solid var(--line);border-radius:8px;padding:6px 10px;min-height:40px;cursor:pointer;background:#fff;font-size:13px;line-height:1.3;text-align:left;box-sizing:border-box;min-width:0}.chk label span{min-width:0;overflow-wrap:break-word}
 .chk label.on{border-color:var(--navy);background:#eaf1f8;color:var(--navy);font-weight:700}
-.chk input{margin:0}
+.chk input{margin:0;flex:none;width:16px;height:16px;accent-color:var(--navy)}
 .conf{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:12px;padding:10px 12px;border-radius:10px;background:#f6f8fa;border:1px dashed #c5d0da}
 .conf.on{background:#e6f4ec;border:1px solid #b5dcc3}
 .nav2{display:flex;justify-content:space-between;gap:8px;margin-top:12px;flex-wrap:wrap}
@@ -130,7 +135,7 @@ table.ol{width:100%;border-collapse:collapse;font-size:13px;background:#fff}
   .card{padding:10px}
   .ol thead{display:none}.ol tr{display:block;border-bottom:1px solid var(--line);padding:6px 0}.ol td{display:block;border:0;padding:3px 6px}
 }
-@media(max-width:520px){.sum{grid-template-columns:repeat(2,1fr)}.seg button{padding:7px 11px}.mths button{width:calc(25% - 5px)}}
+@media(max-width:520px){.sum{grid-template-columns:repeat(2,1fr)}.seg button{padding:7px 11px}.chk{grid-template-columns:repeat(2,minmax(0,1fr))}.chk label{font-size:12.5px;padding:6px 8px;gap:6px}.seg.segL{grid-template-columns:1fr}}
 </style>
 <script src="vgp-lookups.js?v=20261216"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
@@ -471,7 +476,7 @@ function parseXML(text){const doc=new DOMParser().parseFromString(text,"applicat
 
 /* ================= 狀態 ================= */
 let M=null,BASE=null,DOC=null,BIDX=null,YEAR=defYear(),NORM="",VNAME="",CUR="vessel",RO=false,DIRTY=false,ERRS=[],LABELS={},SHOWALL={},VIEW=OFFICE?"list":"edit";
-const ST={draft:["草稿","p-draft"],sub:["已送出，等公司確認","p-sub"],ret:["公司退回，請修改","p-ret"],ok:["公司已確認","p-ok"],none:["尚未開始","p-none"],up:["已上傳 EPA","p-up"]};
+const ST={draft:["草稿","p-draft"],sub:["已送出，等公司確認","p-sub"],chk:["公司確認中","p-chk"],ret:["公司退回，請修改","p-ret"],ok:["公司已確認","p-ok"],none:["尚未開始","p-none"],up:["已上傳 EPA","p-up"]};
 const stPill=s=>{const x=ST[s||"none"]||ST.none;return `<span class="pill ${x[1]}">${x[0]}</span>`;};
 const who=()=>localStorage.getItem("vgp_who")||"";
 const SECS=[
@@ -498,13 +503,13 @@ const visSecs=()=>SECS.filter(secOn);
 /* ================= 表單元件 ================= */
 function lastHint(p,t,o){if(!BASE||o.nolast)return "";const b=gv(p,BASE),v=gv(p);if(b==null||str(b)===""&&str(v)==="")return "";if(str(b)===str(v))return "";
   let s=str(b);if(t==="sel"||t==="yn"||t==="seg")s=lab(o.l||YN,s);return `<div class="last">去年：<b>${E(s||"（空白）")}</b></div>`;}
-function F(p,zh,en,t,o){o=o||{};LABELS[p]=zh;const v=gv(p)==null?"":gv(p);let inp="";const dis=RO?" disabled":"";
-  if(t==="yn"||t==="seg"){const l=t==="yn"?YN:o.l;inp=`<div class="seg">${l.map(([c,lb])=>`<button type="button" data-seg="${p}" data-v="${E(c)}" class="${String(v)===c?"on":""}"${dis}>${E(lb)}</button>`).join("")}</div>`;}
+function F(p,zh,en,t,o){o=o||{};LABELS[p]=zh;let lng=false;const v=gv(p)==null?"":gv(p);let inp="";const dis=RO?" disabled":"";
+  if(t==="yn"||t==="seg"){const l=t==="yn"?YN:o.l;lng=l.length>3||l.reduce((a,x)=>a+String(x[1]).length,0)>24;inp=`<div class="seg${lng?" segL":""}">${l.map(([c,lb])=>`<button type="button" data-seg="${p}" data-v="${E(c)}" class="${String(v)===c?"on":""}"${dis}>${E(lb)}</button>`).join("")}</div>`;}
   else if(t==="sel"){inp=`<select data-p="${p}"${o.re?' data-re="1"':""}${dis}><option value="">— 請選擇 —</option>${o.l.map(([c,lb])=>`<option value="${E(c)}"${String(v)===c?" selected":""}>${E(lb)}${o.code&&c!==lb?" ("+E(c)+")":""}</option>`).join("")}</select>`;}
   else if(t==="area")inp=`<textarea data-p="${p}" maxlength="${o.max||500}" rows="2"${dis} placeholder="${E(o.ph||"")}">${E(v)}</textarea>`;
   else if(t==="calc")inp=`<div style="font-size:16px;font-weight:700;color:var(--navy);padding:5px 0">${E(o.val)}</div>`;
   else{const ty=t==="num"?"text":t;const im=t==="num"?` inputmode="decimal"`:"";inp=`<input data-p="${p}" type="${ty}"${im}${o.max?` maxlength="${o.max}"`:""}${o.re?' data-re="1"':""} value="${E(v)}" placeholder="${E(o.ph||"")}"${t==="time"?' step="1"':""}${dis}>`;}
-  return `<div class="q${o.req===false?"":" rq"}" data-q="${p}"><div class="ql"><b>${zh}</b>${en?`<small>${E(en)}</small>`:""}${o.hint?`<div class="hint">${o.hint}</div>`:""}</div><div class="qi">${inp}${lastHint(p,t,o)}</div></div>`;}
+  return `<div class="q${o.req===false?"":" rq"}${lng?" wide":""}" data-q="${p}"><div class="ql"><b>${zh}</b>${en?`<small>${E(en)}</small>`:""}${o.hint?`<div class="hint">${o.hint}</div>`:""}</div><div class="qi">${inp}${lastHint(p,t,o)}</div></div>`;}
 /* 表格裡的小格子 */
 function C(p,t,o){o=o||{};if(o.lab)LABELS[p]=o.lab;const v=gv(p)==null?"":gv(p);const dis=RO?" disabled":"";let ph=o.ph||"";if(!ph&&BASE&&!o.nolast){const b=gv(p,BASE);if(b!=null&&str(b)!==""&&str(v)==="")ph=t==="sel"?"":String(b);}
   if(t==="sel")return `<select data-p="${p}"${o.re?' data-re="1"':""}${dis}><option value="">${o.blank||"—"}</option>${o.l.map(([c,lb])=>`<option value="${E(c)}"${String(v)===c?" selected":""}>${E(lb)}</option>`).join("")}</select>`;
@@ -558,7 +563,7 @@ function sysCard(s,i){const p="bal.sys."+i;const tech=s.tech||[];return `<div cl
   ${F(p+".desc","系統描述（DMR 會用這個名稱對應，請固定不要改）","Ballast Treatment System Description","text",{max:500,re:1})}
   ${F(p+".sup","製造商","System Supplier","text",{max:500})}${F(p+".model","型號","System Model","text",{max:500})}
   ${F(p+".inst","安裝日期","Installation Date","date")}${F(p+".first","首次使用日期","First Date of Operation","date")}
-  <div class="q rq" data-q="${p}.tech"><div class="ql"><b>處理技術（可複選）</b><small>Identify each technology type that applies (Tab 3b)</small></div><div class="qi"><div class="chk">${TECH_ORDER.map(c=>`<label class="${tech.includes(c)?"on":""}"><input type="checkbox" data-tech="${p}" value="${E(c)}"${tech.includes(c)?" checked":""}${RO?" disabled":""}>${E(lab(LK.TechnologyType,c))}</label>`).join("")}</div>${lastHintArr(p+".tech")}</div></div>
+  <div class="q rq wide" data-q="${p}.tech"><div class="ql"><b>處理技術（可複選）</b><small>Identify each technology type that applies (Tab 3b)</small></div><div class="qi"><div class="chk">${TECH_ORDER.map(c=>`<label class="${tech.includes(c)?"on":""}"><input type="checkbox" data-tech="${p}" value="${E(c)}"${tech.includes(c)?" checked":""}${RO?" disabled":""}><span>${E(lab(LK.TechnologyType,c)).split("/").join("/<wbr>")}</span></label>`).join("")}</div>${lastHintArr(p+".tech")}</div></div>
   ${tech.includes("OTHER")?F(p+".techOther","其他處理技術","Identify Other Treatment Technology Type","text",{max:150}):""}
   ${F(p+".ta","是否為型式認可系統？","Type Approved?","yn")}
   ${s.ta==="Y"?`<div class="q rq" data-q="${p}.flags"><div class="ql"><b>型式認可的船旗國主管機關</b><small>Flag Administration Approval (Tab 3c)</small></div><div class="qi">${(s.flags||[]).map((f,j)=>`<div style="display:flex;gap:6px;margin-bottom:5px">${C(`${p}.flags.${j}.code`,"sel",{l:LK.FlagState,re:1})}${f.code==="OTHER"?C(`${p}.flags.${j}.other`,"text",{max:500,ph:"Other Flag"}):""}${btn("del","✕","red",` data-arr="${p}.flags" data-i="${j}"`)}</div>`).join("")}${btn("flagAdd","＋ 新增船旗國","",` data-p2="${p}"`)}</div></div>
@@ -717,10 +722,12 @@ R.review=()=>{const errs=ERRS;const secs=visSecs().filter(s=>s.id!=="review");co
   <div class="act" style="justify-content:flex-start">
   ${!OFFICE&&!RO?`<button class="btn org" data-act="submit"${errs.length||unconf.length?" disabled":""}>📤 送出給公司</button>`:""}
   ${!OFFICE&&st==="sub"?`<button class="btn" data-act="recall">↩ 撤回修改</button>`:""}
+  ${OFFICE&&CAN()&&!RO&&st==="sub"?`<button class="btn" data-act="chk">🔎 標記「確認中」（船上會看到）</button>`:""}
   ${OFFICE&&CAN()&&!RO?`<button class="btn navy" data-act="approve"${errs.length?" disabled":""}>✔ 確認（可匯出）</button><button class="btn red" data-act="return">↩ 退回船上</button>${st==="ok"?`<button class="btn" data-act="reopen">🔓 解除確認</button>`:""}`:""}
-  ${OFFICE?`<button class="btn" data-act="xmlOne">👁 預覽本船 XML</button>`:""}<button class="btn" data-act="xlsDl">⬇ 匯出 Excel（EPA 格式）</button><button class="btn" data-act="xmlDl">⬇ 匯出 XML</button>${OFFICE?"":`<span class="mut">船上存檔備份用</span>`}</div>
+  </div><div class="roOk"><div class="act" style="justify-content:flex-start">${OFFICE?`<button class="btn" data-act="xmlOne">👁 預覽本船 XML</button>`:""}<button class="btn" data-act="xlsDl">⬇ 匯出 Excel（EPA 格式）</button><button class="btn" data-act="xmlDl">⬇ 匯出 XML</button>${OFFICE?"":`<span class="mut">船上存檔備份用</span>`}</div>
+  ${OFFICE?"":RO?BIGF_RO:BIGF}
   <div id="xmlBox"></div>
-  ${(DOC&&DOC.hist||[]).length?`<h3>紀錄</h3><ul class="errs">${DOC.hist.slice().reverse().map(h=>`<li><span class="pill ${(ST[h.st]||ST.none)[1]}">${(ST[h.st]||ST.none)[0]}</span> ${E(h.by||"")} <span class="s">${fmtT(h.at)}</span> ${h.note?E(h.note):""}</li>`).join("")}</ul>`:""}`;};
+  ${(DOC&&DOC.hist||[]).length?`<h3>紀錄</h3><ul class="errs">${DOC.hist.slice().reverse().map(h=>`<li><span class="pill ${(ST[h.st]||ST.none)[1]}">${(ST[h.st]||ST.none)[0]}</span> ${E(h.by||"")} <span class="s">${fmtT(h.at)}</span> ${h.note?E(h.note):""}</li>`).join("")}</ul>`:""}</div>`;};
 function collectLabels(){const keep={CUR,RO};SECS.forEach(s=>{if(s.id!=="review"&&R[s.id]){try{R[s.id]();}catch(e){}}});Object.assign(window,{});}
 function flat(o,pfx,out){out=out||{};if(o==null)return out;if(typeof o!=="object"){out[pfx]=str(o);return out;}if(Array.isArray(o)&&o.every(x=>typeof x!=="object")){out[pfx]=o.map(String).sort().join("、");return out;}Object.keys(o).forEach(k=>{if(k==="_ok")return;flat(o[k],pfx?pfx+"."+k:k,out);});return out;}
 function diffTable(){collectLabels();const a=flat(BASE),b=flat(M);const ks=[...new Set(Object.keys(a).concat(Object.keys(b)))].filter(k=>!/^(dmr|bilgeDmr|grayDmr)/.test(k)&&(a[k]||"")!==(b[k]||""));
@@ -742,11 +749,13 @@ function render(){if(VIEW==="list")return renderList();if(!M){$("app").innerHTML
     return h+`<a data-go="${s.id}" class="${s.id===CUR?"on":""}"><span class="t">${s.t}</span>${s.id==="review"?(ERRS.length?`<span class="b b-err">${ERRS.length}</span>`:""):n?`<span class="b b-err">${n}</span>`:ok?`<span class="b b-ok">✔</span>`:`<span class="b b-todo">待確認</span>`}</a>`;}).join("");
   const i=secs.findIndex(s=>s.id===CUR),prev=secs[i-1],next=secs[i+1];
   const bans=[];
-  if(RO&&!OFFICE)bans.push(`<div class="ban i">${DOC&&DOC.st==="ok"?"公司已確認本年度年報，如需修改請聯絡公司。":"已送出給公司，公司確認前可以按「✅ 檢查與送出」裡的「撤回修改」。"}</div>`);
+  if(RO&&!OFFICE){const s=DOC&&DOC.st;bans.push(`<div class="ban ${s==="ok"||s==="up"?"g":"i"}">${s==="up"?`✅ ${YEAR} 年度公司已上傳 EPA，只能查看。`:locked(YEAR)?`${YEAR} 年度已結束收件，只能查看。`:s==="ok"?"✔ 公司已確認本年度年報，等公司上傳 EPA。如需修改請聯絡公司。":s==="chk"?"🔎 公司確認中，請稍候；如需修改請聯絡公司。":"📤 已送出給公司，等公司確認。公司開始確認前，可以按「✅ 檢查與送出」裡的「撤回修改」。"}</div>`);}
+  if(!OFFICE&&(CUR==="vessel"||CUR==="review")&&archYears().length)bans.push(`<div class="ban g">📁 公司已把 <b>${archYears().map(u=>u.year).join("、")} 年度</b> 上傳 EPA 的年報放上平台給本輪存檔。<button class="btn sm" data-act="arch" style="margin-left:6px">打開存檔</button></div>`);
   if(BASE&&CUR!=="review"&&!RO)bans.push(`<div class="ban i">已帶入 <b>${E(BIDX&&BIDX.year||"上次")} 年度 EPA 收件版</b>的資料；欄位下方「<span style="color:#8a6d2b">去年：</span>」是和上次不一樣的地方。請逐項確認改成今年（${YEAR}）的情況，每段最後勾「本段已確認」。</div>`);
   if(!BASE&&!OFFICE&&CUR==="vessel")bans.push(`<div class="ban w">找不到本船上次的 EPA 年報紀錄，請從頭填寫（有問題請聯絡公司）。</div>`);
   $("app").innerHTML=`<div class="lay"><nav class="steps">${nav}</nav><main><div class="card${RO?" ro":""}">${bans.join("")}<fieldset${RO?" disabled":""}>${R[CUR]()}</fieldset>${CUR!=="review"?confBox(CUR):""}
     <div class="nav2"><span>${prev?`<button class="btn" data-go="${prev.id}">‹ ${prev.t}</button>`:""}</span><span>${next?`<button class="btn org" data-go="${next.id}">${next.t} ›</button>`:""}</span></div></div></main></div>`;
+  if(RO){const fs=document.querySelector("main fieldset");if(fs)document.querySelectorAll("main fieldset .roOk").forEach(x=>fs.after(x));} /* 唯讀時匯出／存檔按鈕仍可按 */
   markErrs();const on=document.querySelector("nav.steps a.on");if(on&&innerWidth<=900){const n=on.parentElement;n.scrollLeft=on.offsetLeft-(n.clientWidth-on.offsetWidth)/2;}}
 function markErrs(){const set=new Set(ERRS.map(e=>e.p));document.querySelectorAll("[data-q]").forEach(q=>q.classList.toggle("bad",set.has(q.dataset.q)));document.querySelectorAll("td [data-p]").forEach(x=>x.classList.toggle("bad",set.has(x.dataset.p)));
   const secs=visSecs(),ec={};ERRS.forEach(e=>{ec[e.sec]=(ec[e.sec]||0)+1;});document.querySelectorAll("nav.steps a").forEach(a=>{const id=a.dataset.go,b=a.querySelector(".b");if(!b)return;const n=id==="review"?ERRS.length:ec[id]||0,ok=(M._ok||{})[id];
@@ -792,7 +801,12 @@ async function act(a,b){const arr=b.dataset.arr,i=+b.dataset.i,p2=b.dataset.p2;
     case "fillBdl2":Object.values(gv(p2+".r")||{}).forEach(r=>{if(str(r.val)!==""&&!r.bl)r.bl="BDL";});touched();render();break;
     case "save":await saveCloud();break;
     case "submit":await submitDoc();break;
-    case "recall":await setSt("draft","船上撤回修改");break;
+    case "recall":{const c=await getKeyP(kDoc(YEAR,NORM)).catch(()=>null);if(c&&c.st!=="sub"){toast("公司已經開始確認，不能撤回；如需修改請聯絡公司",true);DOC=c;RO=true;render();return;}await setSt("draft","船上撤回修改");}break;
+    case "chk":await setSt("chk","公司確認中");break;
+    case "arch":await openArch();break;
+    case "archX":await archDl(+b.dataset.y,b.dataset.k);break;
+    case "upFile":upFiles(+b.dataset.y);break;
+    case "rmFile":await rmFile(+b.dataset.y,b.dataset.p);break;
     case "approve":await setSt("ok","公司確認");break;
     case "return":{const n=prompt("退回說明（船上會看到）");if(n===null)return;await setSt("ret",n||"請修改");}break;
     case "reopen":await setSt("draft","解除確認");break;
@@ -830,7 +844,7 @@ async function writeDoc(st,note,by){if(locked(YEAR))throw new Error(`${YEAR} 年
   await setKey(k,d,by);DOC=d;DIRTY=false;localStorage.removeItem(kLocal(YEAR,NORM));$("tSave").textContent=`已存到雲端 ${fmtT(d.at)}`;}
 async function saveCloud(){askWho(async w=>{try{await writeDoc((DOC&&DOC.st&&DOC.st!=="none")?DOC.st:"draft","",w);toast(NOWRITE?"預覽模式：只存在這台電腦":"已存到雲端");render();}catch(e){if(e.message!=="已取消")toast("存檔失敗："+e.message+"（修改還在這台電腦，可以稍後再存）",true);}});}
 async function submitDoc(){if(validate(M).length)return toast("還有錯誤要處理",true);askWho(async w=>{try{await writeDoc("sub","",w);RO=true;toast("已送出給公司 ✔");render();}catch(e){if(e.message!=="已取消")toast("送出失敗："+e.message,true);}});}
-async function setSt(st,note){askWho(async w=>{try{await writeDoc(st,note,w);RO=OFFICE?!CAN():(st==="sub"||st==="ok");toast("已更新："+ST[st][0]);render();}catch(e){if(e.message!=="已取消")toast("失敗："+e.message,true);}});}
+async function setSt(st,note){askWho(async w=>{try{await writeDoc(st,note,w);RO=OFFICE?!CAN():(st==="sub"||st==="chk"||st==="ok");toast("已更新："+ST[st][0]);render();}catch(e){if(e.message!=="已取消")toast("失敗："+e.message,true);}});}
 
 /* ================= 載入一艘船 ================= */
 async function loadBaseIdx(){try{BIDX=await getKeyP("vgp_base_idx");}catch(e){BIDX=null;}return BIDX;}
@@ -845,7 +859,7 @@ async function openShip(n,code){VIEW="edit";NORM=n;M=null;DOC=null;BASE=null;CUR
   /* 這台電腦有沒存到雲端的修改 */
   try{const l=JSON.parse(localStorage.getItem(kLocal(YEAR,NORM))||"null");if(l&&l.M&&(!doc||l.at>(doc.at||0))&&JSON.stringify(l.M)!==JSON.stringify(doc&&doc.M)){
     if(offline||confirm(`這台電腦有 ${fmtT(l.at)} 還沒存到雲端的修改，要載入嗎？\n（按取消＝用雲端版本）`)){m=fixM(l.M);DIRTY=true;}}}catch(e){}
-  M=m;RO=(!!doc&&doc.st==="up")||locked(YEAR)||(OFFICE&&!CAN())||(!OFFICE&&!!doc&&(doc.st==="sub"||doc.st==="ok"));
+  M=m;RO=(!!doc&&doc.st==="up")||locked(YEAR)||(OFFICE&&!CAN())||(!OFFICE&&!!doc&&(doc.st==="sub"||doc.st==="chk"||doc.st==="ok"));
   if(offline)toast("連不上雲端，先用這台電腦的資料；有網路時再按「存到雲端」",true);
   if(DIRTY)$("tSave").textContent="有修改還沒存到雲端";else if(doc)$("tSave").textContent=`雲端版本：${doc.by||""} ${fmtT(doc.at)}`;else $("tSave").textContent="";
   render();}
@@ -893,19 +907,19 @@ function renderList(){paintTop();$("tShip").textContent="公司：US VGP年報";
     <p class="lead">船上在船舶平台填寫，海技組在這裡確認、匯出 XML 上傳 EPA eNOI（${YEAR} 年度要在 <b>${YEAR+1}/02/28</b> 前上傳）。</p>
     ${!CAN()?`<div class="ban i">只有海技組（Owner／管理員）可以修改；目前是唯讀。</div>`:""}
     ${up?`<div class="ban i">✅ ${YEAR} 年度已在 ${E(up.date||fmtT(up.at))} 上傳 EPA（${up.n} 艘，${E(up.by||"")} 標記）。這年度已鎖定，只能查看。</div>`
-      :`<div class="ban ${left<=30?"w":"i"}">⏰ 距離 EPA 期限還有 <b>${Math.max(0,left)} 天</b>：名單內 ${LIST.length} 艘，已確認 ${cnt.ok||0} 艘、待確認 <b>${cnt.sub||0}</b> 艘、還沒送出 ${notSent} 艘。</div>`}
+      :`<div class="ban ${left<=30?"w":"i"}">⏰ 距離 EPA 期限還有 <b>${Math.max(0,left)} 天</b>：名單內 ${LIST.length} 艘，已確認 ${cnt.ok||0} 艘、待確認 <b>${(cnt.sub||0)+(cnt.chk||0)}</b> 艘、還沒送出 ${notSent} 艘。</div>`}
     ${!CFG&&OTAB!=="set"?`<div class="ban w">還沒有設定填報船舶名單，目前先用「上次紀錄」的 ${cfgShips().length} 艘。請到「③ 填報船舶設定」確認後儲存。</div>`:""}
-    <div class="otabs">${tabs.map(([k,t])=>`<button data-ot="${k}" class="${OTAB===k?"on":""}">${t}${k==="prog"&&cnt.sub?` <span class="pill p-sub">${cnt.sub}</span>`:""}</button>`).join("")}</div>`;
+    <div class="otabs">${tabs.map(([k,t])=>`<button data-ot="${k}" class="${OTAB===k?"on":""}">${t}${k==="prog"&&cnt.sub?` <span class="pill p-sub" title="已送出還沒開始確認">${cnt.sub}</span>`:""}</button>`).join("")}</div>`;
   h+=OTAB==="exp"?tabExp(up):OTAB==="set"?tabSet():tabProg(cnt);
   $("app").innerHTML=h+`</div></div>`;}
-function tabProg(cnt){const ks=["none","draft","sub","ret","ok"].concat(cnt.up?["up"]:[]);const rows=LIST.filter(x=>!FILT||stOf(x)===FILT);
+function tabProg(cnt){const ks=["none","draft","sub","chk","ret","ok"].concat(cnt.up?["up"]:[]);const rows=LIST.filter(x=>!FILT||stOf(x)===FILT);
   return `<div class="sum">${ks.map(k=>`<div class="sf${FILT===k?" on":""}" data-filt="${k}"><small>${ST[k][0]}</small><b>${cnt[k]||0}</b></div>`).join("")}</div>
   <p class="mut" style="margin:0 0 6px">點上面的方塊可以篩選${FILT?`（目前：${ST[FILT][0]}，<a href="#" data-filt="">看全部</a>）`:""}</p>
   <div class="tw"><table class="ol"><thead><tr><th>船名</th><th>今年美國水域</th><th>狀態</th><th>錯誤</th><th>最後更新</th><th></th></tr></thead><tbody>
   ${rows.map(x=>{const d=x.doc,st=stOf(x),m=d&&d.M;
     return `<tr><td><b>${E(x.name)}</b>${x.code?` <span class="mut">${E(x.code)}</span>`:""}${!x.on&&!locked(YEAR)?' <span class="pill p-none">已移出名單</span>':""}</td><td>${m?(m.usw==="Y"?"是":m.usw==="N"?"否":"—"):'<span class="mut">—</span>'}</td><td>${stPill(st)}</td>
     <td>${d?(d.nerr?`<span class="pill p-ret">${d.nerr}</span>`:`<span class="pill p-ok">0</span>`):""}</td><td class="mut">${d?E(d.by||"")+" "+fmtT(d.at):""}</td>
-    <td><button class="btn sm${st==="sub"?" org":""}" data-open="${E(x.norm)}">${st==="sub"&&CAN()?"審核":"開啟"}</button></td></tr>`;}).join("")||`<tr><td colspan="6" class="mut">沒有船舶</td></tr>`}
+    <td><button class="btn sm${st==="sub"||st==="chk"?" org":""}" data-open="${E(x.norm)}">${(st==="sub"||st==="chk")&&CAN()?"審核":"開啟"}</button></td></tr>`;}).join("")||`<tr><td colspan="6" class="mut">沒有船舶</td></tr>`}
   </tbody></table></div>`;}
 function tabExp(up){const ok=LIST.filter(x=>stOf(x)==="ok"),hist=((CFG&&CFG.uploads)||[]).slice().sort((a,b)=>b.year-a.year);
   const imp=BIDX&&!hist.some(u=>+u.year===+BIDX.year)?[{year:BIDX.year,date:"（匯入）",n:(BIDX.ships||[]).length,file:BIDX.file,by:BIDX.by,imp:1}]:[];
@@ -919,9 +933,47 @@ function tabExp(up){const ok=LIST.filter(x=>stOf(x)==="ok"),hist=((CFG&&CFG.uplo
     ${up?"":`<button class="btn navy" data-act="markUp"${CAN()?"":" disabled"}>✅ 標記「已上傳 EPA」</button>`}
     <button class="btn" data-act="bak">💾 下載本年度備份（JSON）</button></div>
   <h3 style="color:var(--navy);margin:18px 0 6px">歷年上傳紀錄</h3>
-  <div class="tw"><table class="ol"><thead><tr><th>年度</th><th>上傳日期</th><th>船數</th><th>檔案</th><th>標記人</th></tr></thead><tbody>
-  ${hist.concat(imp).map(u=>`<tr><td><span class="pill p-up">${u.year} 年度</span></td><td>${E(u.date||fmtT(u.at))}</td><td>${u.n||""}</td><td>${u.imp?E(u.file||"")+' <span class="mut">（第一次匯入的上次紀錄）</span>':`<a href="#" data-act="reDl" data-y="${u.year}">⬇ ${E(u.file||"重新產生 XML")}</a>`}</td><td>${E(u.by||"")}</td></tr>`).join("")||`<tr><td colspan="5" class="mut">還沒有紀錄</td></tr>`}
+  <p class="mut" style="margin:0 0 6px">「給各輪存檔」：上傳 EPA 後，把最後上傳的檔案（XML、Excel、EPA 回執 PDF 等）放上來，名單內各輪在船舶平台的 US VGP年報就看得到、可以下載存檔。各輪也可以直接下載<b>本船</b>那年度的 XML／Excel。</p>
+  <div class="tw"><table class="ol"><thead><tr><th>年度</th><th>上傳日期</th><th>船數</th><th>檔案</th><th>給各輪存檔</th><th>標記人</th></tr></thead><tbody>
+  ${hist.concat(imp).map(u=>`<tr><td><span class="pill p-up">${u.year} 年度</span></td><td>${E(u.date||fmtT(u.at))}</td><td>${u.n||""}</td><td>${u.imp?E(u.file||"")+' <span class="mut">（第一次匯入的上次紀錄）</span>':`<a href="#" data-act="reDl" data-y="${u.year}">⬇ ${E(u.file||"重新產生 XML")}</a>`}</td>
+    <td>${u.imp?'<span class="mut">—</span>':`${fileList(u,CAN())}${CAN()?`<button class="btn sm" data-act="upFile" data-y="${u.year}">📎 上傳檔案給各輪</button>`:""}`}</td><td>${E(u.by||"")}</td></tr>`).join("")||`<tr><td colspan="6" class="mut">還沒有紀錄</td></tr>`}
   </tbody></table></div>`;}
+/* ================= 上傳 EPA 後給各輪存檔（2026-12-16） =================
+   檔案放 Storage defect-photos/vgp/<年>/<hash>.<副檔名>（路徑只用英數）；清單記在 vgp_cfg.uploads[].files
+   船上：名單內、且那年度有上傳的船，看得到這些檔案；也可以用那年度鎖定的資料直接產生本船 XML／Excel */
+const BUCKET="defect-photos",FILE_MAX=50*1048576;
+const BIGF=`<div class="bigf">⚠ <b>Excel 檔案比較大（約 15～20 MB）。</b>如果要下載，請在網路比較好的地方下載後存檔；網路不好的話<b>不用下載</b>，直接「📤 送出給公司」就可以。公司上傳 EPA 後，會把最後的檔案放到平台給本輪存檔。</div>`;
+const BIGF_RO=`<div class="bigf">⚠ <b>Excel 檔案比較大（約 15～20 MB）</b>，請在網路比較好的地方下載後存檔；網路不好的話可以先下載 XML（檔案很小），或等公司上傳 EPA 後到「📁 打開存檔」下載。</div>`;
+const fsz=n=>n>=1048576?(n/1048576).toFixed(1)+" MB":Math.max(1,Math.round(n/1024))+" KB";
+const fUrl=f=>f.url+(f.url&&!/^blob:/.test(f.url)?(f.url.includes("?")?"&":"?")+"download="+encodeURIComponent(f.name):"");
+function fileList(u,canRm){const fs=u.files||[];if(!fs.length)return canRm?'<span class="mut">還沒放檔案</span> ':"";
+  return `<ul class="flist">${fs.map(f=>`<li><a href="${E(fUrl(f))}" target="_blank" rel="noopener" download="${E(f.name)}">⬇ ${E(f.name)}</a><span class="mut">${fsz(f.size||0)}</span>${canRm?`<a href="#" class="mut" data-act="rmFile" data-y="${u.year}" data-p="${E(f.path)}" title="從清單移除">✕</a>`:""}</li>`).join("")}</ul>`;}
+async function sha256(buf){const h=await crypto.subtle.digest("SHA-256",buf);return [...new Uint8Array(h)].map(b=>b.toString(16).padStart(2,"0")).join("");}
+async function putFile(y,file){if(file.size>FILE_MAX)throw new Error(`${file.name} 超過 50 MB`);
+  const ext=((/\.([A-Za-z0-9]{1,8})$/.exec(file.name)||[])[1]||"bin").toLowerCase();
+  if(NOWRITE)return {name:file.name,size:file.size,path:`preview/${Date.now()}_${file.name}`,url:URL.createObjectURL(file),preview:1};
+  const hash=await sha256(await file.arrayBuffer());const path=`vgp/${y}/${hash}.${ext}`;
+  const r=await fetch(`${CLOUD.url}/storage/v1/object/${BUCKET}/${path}`,{method:"POST",headers:{"apikey":CLOUD.key,"Authorization":"Bearer "+CLOUD.key,"Content-Type":file.type||"application/octet-stream","x-upsert":"false"},body:file});
+  if(!r.ok){const t=await r.text().catch(()=>"");if(!(r.status===409||/exists|duplicate/i.test(t)))throw new Error(`${file.name}：HTTP ${r.status} ${t.slice(0,100)}`);}
+  return {name:file.name,size:file.size,path,url:`${CLOUD.url}/storage/v1/object/public/${BUCKET}/${path}`};}
+function upFiles(y){if(!CAN())return toast("只有海技組可以上傳",true);const inp=document.createElement("input");inp.type="file";inp.multiple=true;inp.accept=".xml,.xlsm,.xlsx,.xls,.pdf,.zip";
+  inp.onchange=()=>{const fs=[...inp.files];if(!fs.length)return;byName(async w=>{try{const out=[];for(let i=0;i<fs.length;i++){toast(`上傳中 ${i+1}/${fs.length}：${fs[i].name}…`);out.push(Object.assign(await putFile(y,fs[i]),{at:Date.now(),by:w}));}
+    await mutateCfg(c=>{const u=(c.uploads||[]).find(x=>+x.year===+y);if(!u)throw new Error("找不到這年度的上傳紀錄");u.files=(u.files||[]).filter(f=>!out.some(o=>o.path===f.path)).concat(out);},w,`${y} 年度給各輪存檔：上傳 ${out.map(f=>f.name).join("、")}`);
+    toast(NOWRITE?"預覽模式：檔案只在這台電腦這次開啟有效":`已上傳 ${out.length} 個檔案 ✔ 名單內各輪在平台就看得到`);loadList();}catch(e){toast("上傳失敗："+e.message,true);}});};inp.click();}
+async function rmFile(y,p){if(!CAN())return;const u=upOf(y),f=u&&(u.files||[]).find(x=>x.path===p);if(!f||!confirm(`從「給各輪存檔」移除 ${f.name}？\n（船上就看不到這個檔案）`))return;
+  byName(async w=>{try{await mutateCfg(c=>{const x=(c.uploads||[]).find(v=>+v.year===+y);if(x)x.files=(x.files||[]).filter(v=>v.path!==p);},w,`${y} 年度給各輪存檔：移除 ${f.name}`);toast("已移除");loadList();}catch(e){toast("移除失敗："+e.message,true);}});}
+/* 船上：本船有上傳過 EPA 的年度 */
+function archYears(){if(OFFICE||!NORM)return [];return ((CFG&&CFG.uploads)||[]).filter(u=>(u.ships||[]).includes(NORM)).sort((a,b)=>b.year-a.year);}
+async function openArch(){const ys=archYears();if(!ys.length)return toast("還沒有存檔",true);
+  openPop(`<h3>📁 本輪 US VGP年報 存檔</h3><p class="lead">公司上傳 EPA 後放上來的檔案，請下載存檔。</p><div class="bigf">⚠ <b>Excel 檔案比較大（約 15～20 MB）</b>，請在網路比較好的地方下載後存檔；網路不好的話，可以先下載 XML 或 PDF（檔案很小）。</div>
+  ${ys.map(u=>`<div class="arch"><h4>${u.year} 年度 <span class="mut" style="font-weight:400">（${E(u.date||"")} 上傳 EPA）</span></h4>
+    ${(u.files||[]).length?`<b style="font-size:13px">公司放上來的檔案</b>${fileList(u,false)}`:'<p class="mut" style="margin:0">公司還沒放檔案。</p>'}
+    <div class="fl"><button class="btn sm" data-act="archX" data-y="${u.year}" data-k="xml">⬇ 本船 XML</button><button class="btn sm" data-act="archX" data-y="${u.year}" data-k="xls">⬇ 本船 Excel（EPA 格式，約 15 MB）</button></div></div>`).join("")}
+  <div class="act"><button class="btn" onclick="closePop()">關閉</button></div>`);}
+async function archDl(y,k){let d=null;try{d=await getKeyP(kDoc(y,NORM));}catch(e){return toast("連不上雲端："+e.message,true);}
+  if(!d||!d.M)return toast(`找不到本船 ${y} 年度的資料`,true);const nm=norm(d.M.name);
+  if(k==="xml")return dl(buildXML([d.M]).xml,`vgp_annual_report_${y}_${nm}.xml`);
+  closePop();await exportXls([d.M],`AnnualReportDMRBatch_${y}_${nm}.xlsm`);}
 function tabSet(){const dis=CAN()?"":" disabled";const sh=cfgShips();
   const used=new Set();const rows=[];
   (FLEET||[]).forEach(f=>{const s=sh.find(x=>x.code===f.code)||sh.find(x=>!x.code&&norm(x.name)===norm(f.name));if(s)used.add(s);rows.push({f,s});});
