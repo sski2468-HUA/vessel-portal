@@ -79,13 +79,13 @@ nav.steps .grp{font-size:11.5px;color:var(--mut);padding:8px 9px 2px;font-weight
 .seg button:disabled{cursor:default}
 .seg.segL{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:6px;border:0;background:none;overflow:visible;width:100%}.seg.segL button{border:1.5px solid var(--line);border-radius:8px;text-align:left;padding:8px 11px;line-height:1.35;font-weight:600;min-height:40px}.seg.segL button:last-child{border-right:1.5px solid var(--line)}.seg.segL button.on{border-color:var(--navy)}.q.bad .seg.segL button{border-color:#e3867a}
 .q.wide{grid-template-columns:1fr;gap:6px}.q.wide .qi{max-width:none}
-.tw{overflow:auto;-webkit-overflow-scrolling:touch;margin:6px 0}
+.tw{overflow:auto;-webkit-overflow-scrolling:touch;margin:6px 0}.tw.more{box-shadow:inset -14px 0 12px -12px rgba(26,76,117,.35)}.twh{font-size:12px;color:var(--mut);margin:-2px 0 8px}
 table.g{border-collapse:separate;border-spacing:0;width:100%;font-size:13px}
 .g th{background:#f6f8fa;color:var(--mut);font-size:12px;font-weight:700;padding:6px 5px;text-align:left;border-bottom:1px solid var(--line);white-space:nowrap;position:sticky;top:0}
 .g td{padding:4px 4px;border-bottom:1px solid #eef1f4;vertical-align:middle}
 .g td input,.g td select{width:100%;min-width:70px;padding:5px 6px;border:1.5px solid var(--line);border-radius:7px;background:#fff}
 .g td input.bad,.g td select.bad{border-color:#e3867a;background:#fff8f7}
-.g td.nm{white-space:nowrap;font-weight:700;color:#41566b}
+.g td.nm{white-space:nowrap;font-weight:700;color:#41566b;position:sticky;left:0;background:#fff;z-index:1;box-shadow:1px 0 0 #eef1f4}.g th:first-child{left:0;z-index:2}
 .g tr.dim td{opacity:.55}
 .mths{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px;margin:6px 0;max-width:480px}
 .mths button{width:100%;padding:7px 0;border:1.5px solid var(--line);border-radius:8px;background:#fff;font-weight:700;color:#41566b;cursor:pointer}
@@ -133,9 +133,9 @@ table.ol{width:100%;border-collapse:collapse;font-size:13px;background:#fff}
   .sum{grid-template-columns:repeat(3,1fr)}
   .top{padding:6px 8px}.top h1{font-size:15px}
   .card{padding:10px}
-  .ol thead{display:none}.ol tr{display:block;border-bottom:1px solid var(--line);padding:6px 0}.ol td{display:block;border:0;padding:3px 6px}
+  .ol thead{display:none}.ol tr{display:block;border-bottom:1px solid var(--line);padding:6px 0}.ol td{display:block;border:0;padding:3px 6px}.ol td[data-l]::before{content:attr(data-l);display:block;color:var(--mut);font-size:11.5px;font-weight:700;margin-bottom:2px}.ol td input:not([type=checkbox]){width:100%;box-sizing:border-box}.ol td:first-child{font-size:14px}.steps4{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
-@media(max-width:520px){.sum{grid-template-columns:repeat(2,1fr)}.seg button{padding:7px 11px}.chk{grid-template-columns:repeat(2,minmax(0,1fr))}.chk label{font-size:12.5px;padding:6px 8px;gap:6px}.seg.segL{grid-template-columns:1fr}}
+@media(max-width:520px){.act.stk .btn{flex:1 1 100%;text-align:center}.sum{grid-template-columns:repeat(2,1fr)}.seg button{padding:7px 11px}.chk{grid-template-columns:repeat(2,minmax(0,1fr))}.chk label{font-size:12.5px;padding:6px 8px;gap:6px}.seg.segL{grid-template-columns:1fr}}
 </style>
 <script src="vgp-lookups.js?v=20261216"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
@@ -511,9 +511,13 @@ function F(p,zh,en,t,o){o=o||{};LABELS[p]=zh;let lng=false;const v=gv(p)==null?"
   else{const ty=t==="num"?"text":t;const im=t==="num"?` inputmode="decimal"`:"";inp=`<input data-p="${p}" type="${ty}"${im}${o.max?` maxlength="${o.max}"`:""}${o.re?' data-re="1"':""} value="${E(v)}" placeholder="${E(o.ph||"")}"${t==="time"?' step="1"':""}${dis}>`;}
   return `<div class="q${o.req===false?"":" rq"}${lng?" wide":""}" data-q="${p}"><div class="ql"><b>${zh}</b>${en?`<small>${E(en)}</small>`:""}${o.hint?`<div class="hint">${o.hint}</div>`:""}</div><div class="qi">${inp}${lastHint(p,t,o)}</div></div>`;}
 /* 表格裡的小格子 */
+const txW=s=>[...String(s||"")].reduce((a,ch)=>a+(/[⺀-￿]/.test(ch)?13:7),0); /* 13px 字的大約寬度（中文 13、英數 7） */
 function C(p,t,o){o=o||{};if(o.lab)LABELS[p]=o.lab;const v=gv(p)==null?"":gv(p);const dis=RO?" disabled":"";let ph=o.ph||"";if(!ph&&BASE&&!o.nolast){const b=gv(p,BASE);if(b!=null&&str(b)!==""&&str(v)==="")ph=t==="sel"?"":String(b);}
-  if(t==="sel")return `<select data-p="${p}"${o.re?' data-re="1"':""}${dis}><option value="">${o.blank||"—"}</option>${o.l.map(([c,lb])=>`<option value="${E(c)}"${String(v)===c?" selected":""}>${E(lb)}</option>`).join("")}</select>`;
-  const im=t==="num"?` inputmode="decimal"`:"";return `<input data-p="${p}" type="${t==="num"?"text":t}"${im}${o.max?` maxlength="${o.max}"`:""}${o.re?' data-re="1"':""} value="${E(v)}" placeholder="${E(ph)}"${o.w?` style="min-width:${o.w}px"`:""}${t==="time"?' step="1"':""}${dis}>`;}
+  /* 2026-12-16 表格格子寬度依內容：下拉選單看最長選項、日期固定寬，避免字被切掉 */
+  if(t==="sel"){const sw=Math.min(236,Math.max(90,Math.max(txW(o.blank||"—"),...o.l.map(x=>txW(x[1])))+34));
+    return `<select data-p="${p}"${o.re?' data-re="1"':""} style="min-width:${sw}px"${dis}><option value="">${o.blank||"—"}</option>${o.l.map(([c,lb])=>`<option value="${E(c)}"${String(v)===c?" selected":""}>${E(lb)}</option>`).join("")}</select>`;}
+  const mw=o.w||(t==="date"?138:t==="time"?118:t==="text"?108:0);
+  const im=t==="num"?` inputmode="decimal"`:"";return `<input data-p="${p}" type="${t==="num"?"text":t}"${im}${o.max?` maxlength="${o.max}"`:""}${o.re?' data-re="1"':""} value="${E(v)}" placeholder="${E(ph)}"${mw?` style="min-width:${mw}px"`:""}${t==="time"?' step="1"':""}${dis}>`;}
 const btn=(act,txt,cls,extra)=>RO?"":`<button type="button" class="btn sm ${cls||""}" data-act="${act}"${extra||""}>${txt}</button>`;
 function confBox(id){const on=!!(M._ok||{})[id];return `<div class="conf${on?" on":""}"><label style="display:flex;gap:8px;align-items:center;cursor:pointer;font-weight:700"><input type="checkbox" data-ok="${id}"${on?" checked":""}${RO?" disabled":""}> ✔ 本段已逐項確認${BASE?"（已和去年比對、修改成今年的情況）":""}</label><span class="mut" style="font-size:12px">每一段都要勾選確認後才能送出</span></div>`;}
 
@@ -755,8 +759,11 @@ function render(){if(VIEW==="list")return renderList();if(!M){$("app").innerHTML
   if(!BASE&&!OFFICE&&CUR==="vessel")bans.push(`<div class="ban w">找不到本船上次的 EPA 年報紀錄，請從頭填寫（有問題請聯絡公司）。</div>`);
   $("app").innerHTML=`<div class="lay"><nav class="steps">${nav}</nav><main><div class="card${RO?" ro":""}">${bans.join("")}<fieldset${RO?" disabled":""}>${R[CUR]()}</fieldset>${CUR!=="review"?confBox(CUR):""}
     <div class="nav2"><span>${prev?`<button class="btn" data-go="${prev.id}">‹ ${prev.t}</button>`:""}</span><span>${next?`<button class="btn org" data-go="${next.id}">${next.t} ›</button>`:""}</span></div></div></main></div>`;
+  markTw();
   if(RO){const fs=document.querySelector("main fieldset");if(fs)document.querySelectorAll("main fieldset .roOk").forEach(x=>fs.after(x));} /* 唯讀時匯出／存檔按鈕仍可按 */
   markErrs();const on=document.querySelector("nav.steps a.on");if(on&&innerWidth<=900){const n=on.parentElement;n.scrollLeft=on.offsetLeft-(n.clientWidth-on.offsetWidth)/2;}}
+function markTw(){document.querySelectorAll("main .tw").forEach(w=>{const more=w.scrollWidth>w.clientWidth+4;w.classList.toggle("more",more);const n=w.nextElementSibling;if(more&&!(n&&n.classList.contains("twh")))w.insertAdjacentHTML("afterend",`<div class="twh">↔ 表格比較寬，可以左右滑動看其他欄</div>`);if(!more&&n&&n.classList.contains("twh"))n.remove();});}
+addEventListener("resize",()=>{clearTimeout(markTw.t);markTw.t=setTimeout(markTw,200);});
 function markErrs(){const set=new Set(ERRS.map(e=>e.p));document.querySelectorAll("[data-q]").forEach(q=>q.classList.toggle("bad",set.has(q.dataset.q)));document.querySelectorAll("td [data-p]").forEach(x=>x.classList.toggle("bad",set.has(x.dataset.p)));
   const secs=visSecs(),ec={};ERRS.forEach(e=>{ec[e.sec]=(ec[e.sec]||0)+1;});document.querySelectorAll("nav.steps a").forEach(a=>{const id=a.dataset.go,b=a.querySelector(".b");if(!b)return;const n=id==="review"?ERRS.length:ec[id]||0,ok=(M._ok||{})[id];
     if(id==="review"){b.className=n?"b b-err":"";b.textContent=n||"";return;}b.className="b "+(n?"b-err":ok?"b-ok":"b-todo");b.textContent=n?n:ok?"✔":"待確認";});}
@@ -911,7 +918,9 @@ function renderList(){paintTop();$("tShip").textContent="公司：US VGP年報";
     ${!CFG&&OTAB!=="set"?`<div class="ban w">還沒有設定填報船舶名單，目前先用「上次紀錄」的 ${cfgShips().length} 艘。請到「③ 填報船舶設定」確認後儲存。</div>`:""}
     <div class="otabs">${tabs.map(([k,t])=>`<button data-ot="${k}" class="${OTAB===k?"on":""}">${t}${k==="prog"&&cnt.sub?` <span class="pill p-sub" title="已送出還沒開始確認">${cnt.sub}</span>`:""}</button>`).join("")}</div>`;
   h+=OTAB==="exp"?tabExp(up):OTAB==="set"?tabSet():tabProg(cnt);
-  $("app").innerHTML=h+`</div></div>`;}
+  $("app").innerHTML=h+`</div></div>`;labelOl();}
+/* 手機版清單表格變成卡片時，每格前面顯示欄位名稱 */
+function labelOl(){document.querySelectorAll("table.ol").forEach(t=>{const hs=[...t.querySelectorAll("thead th")].map(th=>th.textContent.trim());t.querySelectorAll("tbody tr").forEach(tr=>[...tr.children].forEach((td,i)=>{if(i>0&&hs[i]&&!td.hasAttribute("colspan"))td.dataset.l=hs[i];}));});}
 function tabProg(cnt){const ks=["none","draft","sub","chk","ret","ok"].concat(cnt.up?["up"]:[]);const rows=LIST.filter(x=>!FILT||stOf(x)===FILT);
   return `<div class="sum">${ks.map(k=>`<div class="sf${FILT===k?" on":""}" data-filt="${k}"><small>${ST[k][0]}</small><b>${cnt[k]||0}</b></div>`).join("")}</div>
   <p class="mut" style="margin:0 0 6px">點上面的方塊可以篩選${FILT?`（目前：${ST[FILT][0]}，<a href="#" data-filt="">看全部</a>）`:""}</p>
@@ -928,7 +937,7 @@ function tabExp(up){const ok=LIST.filter(x=>stOf(x)==="ok"),hist=((CFG&&CFG.uplo
   <div class="tw"><table class="ol"><thead><tr><th style="width:36px"></th><th>船名</th><th>狀態</th><th>錯誤</th></tr></thead><tbody>
   ${LIST.map(x=>{const st=stOf(x);const can=st==="ok"||st==="up";return `<tr${can?"":' class="dim"'}><td><input type="checkbox" data-sel="${E(x.norm)}" data-st="${st}"${can?" checked":" disabled"}></td><td><b>${E(x.name)}</b></td><td>${stPill(st)}</td><td>${x.doc?(x.doc.nerr||0):""}</td></tr>`;}).join("")}
   </tbody></table></div>
-  <div class="act" style="justify-content:flex-start;margin:12px 0">
+  <div class="act stk" style="justify-content:flex-start;margin:12px 0">
     <button class="btn org" data-act="exp">📤 匯出勾選船舶的 XML</button><button class="btn" data-act="expXls">📗 匯出勾選船舶的 Excel（EPA 格式）</button>
     ${up?"":`<button class="btn navy" data-act="markUp"${CAN()?"":" disabled"}>✅ 標記「已上傳 EPA」</button>`}
     <button class="btn" data-act="bak">💾 下載本年度備份（JSON）</button></div>
