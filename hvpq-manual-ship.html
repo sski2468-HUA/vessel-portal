@@ -39,7 +39,7 @@ li{margin:1px 0}
 </style></head><body><div class="pg">
 
 <h1>🧰 HVPQ 工具 操作說明（船上）</h1>
-<div class="sub">船舶檢查填報平台 → 上方選單「HVPQ 工具」（油輪才有）｜2026/12 版</div>
+<div class="sub">船舶檢查填報平台 → 上方選單「HVPQ 工具」（油輪才有）｜2026/12/16 版（🔍 HVPQ 檢查 單一畫面）</div>
 
 <!-- 2026-12-10 使用者：簡報「HVPQ 工具：解決什麼問題與操作流程」兩頁內容放進操作說明 -->
 <style>
@@ -70,7 +70,7 @@ li{margin:1px 0}
   .why2{grid-template-columns:1fr}.why2 .wa{transform:rotate(90deg);padding:2px 0}
   .lane2{display:flex;flex-direction:column;gap:6px}.lane2 .lb,.lane2 .bd,.lane2 svg{display:none}
   .lane2 .st{margin:0}.lane2 .lt{display:inline-block;font-size:10.5px;font-weight:700;color:#fff;border-radius:4px;padding:0 5px;margin-right:4px;background:var(--navy)}.lane2 .st.v .lt{background:#a9561a}
-  .lane2 .st[data-n="1"]{order:1}.lane2 .st[data-n="2"]{order:2}.lane2 .st[data-n="r"]{order:3}.lane2 .st[data-n="3"]{order:4}.lane2 .st[data-n="4"]{order:5}.lane2 .st[data-n="5"]{order:6}.lane2 .st[data-n="6"]{order:7}.lane2 .st[data-n="7"]{order:8}}
+  .lane2 .st[data-n="1"]{order:1}.lane2 .st[data-n="2"]{order:2}.lane2 .st[data-n="r"]{order:10}.lane2 .st[data-n="3"]{order:4}.lane2 .st[data-n="4"]{order:5}.lane2 .st[data-n="5"]{order:6}.lane2 .st[data-n="6"]{order:7}.lane2 .st[data-n="7"]{order:8}.lane2 .st[data-n="r2"]{order:9}}
 </style>
 <h2>◎ 為什麼要用 HVPQ 工具</h2>
 <div class="why2">
@@ -81,26 +81,27 @@ li{margin:1px 0}
 <li><b>經驗沒有傳下去</b><small>別船被開過的題目、交接注意事項，接任的人不知道</small></li></ol></div>
 <div class="wa">➜</div>
 <div class="wc gl"><span class="wh">工具達成的目的</span><ol>
-<li><b>同型船比對，自動找出要確認的題目</b><small>本船跟姊妹船答案並排，沒填、不一樣的格子標色；只列出要確認的題，船上岸上都看得到</small></li>
+<li><b>一個畫面看完要確認的題目</b><small>上一版、這一版、同型船並排；跟姊妹船不一樣、這一版改了、日期、被開過的題目自動標出來</small></li>
 <li><b>受檢前先改好</b><small>被開過的題目標出來、日期健檢，先處理最容易被開的</small></li>
-<li><b>線上修改、送出、確認一條龍</b><small>船上線上編輯送公司；新版 PDF 一上傳，自動核對改了哪些題、自動結案</small></li>
+<li><b>檔案一上傳，自動比對</b><small>船上寄回的 .ocimf 或線上送出，系統列出改了哪些題；新版 PDF 一上傳，自動核對有沒有都改進去</small></li>
 <li><b>全船隊共享經驗</b><small>被開過的缺失原文、公司說明、交接注意，船上、岸上看同一份</small></li></ol></div>
 </div>
 <div class="note" style="margin-top:6px">💡 一句話：船上知道要改哪幾題，岸上確認真的改進 OCIMF 正式版，減少 HVPQ 相關缺失。</div>
-<h2>◎ 岸端與船上操作流程（從比對到新版生效）</h2>
+<h2>◎ 岸端與船上操作流程（從比對到新版生效：七個步驟）</h2>
 <div class="lane2" id="lane2">
 <div class="lb s"><b>岸端</b>主系統<br>HVPQ 分析</div><div class="lb v"><b>船上</b>船舶平台<br>HVPQ 工具</div>
 <div class="bd s"></div><div class="bd v"></div><svg id="lane2Ln"></svg>
-<div class="st s" style="grid-row:1;grid-column:2" data-n="1"><i><span class="lt">岸端</span>STEP 1</i><b>上傳比對</b>上傳 OCIMF 正式版 PDF，系統逐題比對同型船<br><u>📂 各輪 HVPQ 檔案</u></div>
-<div class="st s" style="grid-row:1;grid-column:3" data-n="2"><i><span class="lt">岸端</span>STEP 2</i><b>確認事項</b>選船就知道幾題要確認；可通知船上（選用）<br><u>✅ 確認事項</u></div>
-<div class="st v rf" style="grid-row:2;grid-column:2/4" data-n="r"><i><span class="lt">船上</span>船上隨時可看</i><b>🔍 同型船比對</b>本船跟姊妹船答案並排，不一樣、沒填的格子標色；被開過的題目也標出來<br><u>🔍 比對 → 1 同型船比對</u></div>
-<div class="st v" style="grid-row:2;grid-column:4" data-n="3"><i><span class="lt">船上</span>STEP 3</i><b>逐題處理</b>要改就按「改」；本船沒錯按「沒錯」寫原因<br><u>📋 要確認的題目</u></div>
-<div class="st v" style="grid-row:2;grid-column:5" data-n="4"><i><span class="lt">船上</span>STEP 4</i><b>線上編輯</b>平台上直接改、送出公司，不用寄檔案<br><u>✏️ 線上 HVPQ 編輯</u></div>
-<div class="st s" style="grid-row:1;grid-column:6" data-n="5"><i><span class="lt">岸端</span>STEP 5</i><b>審核上傳</b>確認後上傳 OCIMF 網站；有問題退回寫原因<br><u>📥 船上修改回傳</u></div>
-<div class="st s" style="grid-row:1;grid-column:7" data-n="6"><i><span class="lt">岸端</span>STEP 6</i><b>新版生效</b>上傳新版 PDF，自動核對改了哪些題、自動結案<br><u>📂 各輪 HVPQ 檔案</u></div>
-<div class="st v" style="grid-row:2;grid-column:7" data-n="7"><i><span class="lt">船上</span>船上確認</i><b>看改了哪些題</b>「與上一版本比對」確認都改好了<br><u>🔍 比對</u></div>
+<div class="st s" style="grid-row:1;grid-column:2" data-n="1"><i><span class="lt">岸端</span>STEP 1</i><b>上傳正式版</b>OCIMF 正式版 PDF 上傳，逐題比對<br><u>📂 上傳新 PDF</u></div>
+<div class="st s rf" style="grid-row:1;grid-column:3/5" data-n="r"><i><span class="lt">岸端</span>岸端同一個畫面</i><b>🔍 HVPQ 檢查</b>選船就看到等船上回覆、要回 OCIMF 補改幾題；要提醒船上，可寫「💬 建議船上改成」<br><u>🔍 HVPQ 檢查</u></div>
+<div class="st v" style="grid-row:2;grid-column:3" data-n="2"><i><span class="lt">船上</span>STEP 2</i><b>一個畫面看</b>上一版、這一版、同型船並排；卡片告訴你幾題要看<br><u>🔍 HVPQ 檢查</u></div>
+<div class="st v" style="grid-row:2;grid-column:4" data-n="3"><i><span class="lt">船上</span>STEP 3</i><b>逐題確認</b>沒錯按「維持現況」寫原因；要改按「要修改」<br><u>✔ 維持現況／✏️ 要修改</u></div>
+<div class="st v" style="grid-row:2;grid-column:5" data-n="4"><i><span class="lt">船上</span>STEP 4</i><b>送回公司</b>E-mail 寄回 .ocimf，或平台線上修改直接送出<br><u>✉️／📤 送出公司</u></div>
+<div class="st s" style="grid-row:1;grid-column:5" data-n="5"><i><span class="lt">岸端</span>STEP 5</i><b>看改了哪些題</b>系統列出船上改了哪些題；有問題退回<br><u>📂 上傳 .ocimf</u></div>
+<div class="st s" style="grid-row:1;grid-column:6" data-n="6"><i><span class="lt">岸端</span>STEP 6</i><b>更新 OCIMF</b>公司上傳 OCIMF 網站，再下載新版 PDF<br><u>🌐 OCIMF 網站</u></div>
+<div class="st s" style="grid-row:1;grid-column:7" data-n="7"><i><span class="lt">岸端</span>STEP 7</i><b>自動核對</b>新版 PDF 上傳，自動核對船上改的都在新版裡<br><u>📂 上傳新 PDF</u></div>
+<div class="st v rf" style="grid-row:2;grid-column:6/8" data-n="r2"><i><span class="lt">船上</span>船上隨時看得到</i><b>每題的處理狀態</b>格子顯示已送出 → 已生效；新版還沒改到，顯示「公司補改中」<br><u>🔍 HVPQ 檢查</u></div>
 </div>
-<div class="note" style="margin-top:6px">📌 原則：HVPQ 一定要在 <b>OCIMF 編輯器</b>修改；正式版以 <b>OCIMF 網站 PDF</b> 為準，比對一律用正式版。</div>
+<div class="note" style="margin-top:6px">📌 原則：<b>OCIMF 網站</b>一律由公司上傳；正式版以 <b>OCIMF 網站 PDF</b> 為準，比對一律用正式版。</div>
 <script>
 (function(){const L=document.getElementById('lane2'),svg=document.getElementById('lane2Ln');if(!L||!svg)return;
   const P=[[1,2],[2,3],[3,4],[4,5],[5,6],[6,7]];
@@ -109,7 +110,7 @@ li{margin:1px 0}
     let h='<defs><marker id="l2A" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L10 5L0 10z" fill="#d97a2b"/></marker></defs>';
     P.forEach(([a,b])=>{const A=box(a),B=box(b);let d;
       if(Math.abs(A.t-B.t)<4){const y=(A.t+A.b)/2;d='M'+(A.r+1)+' '+y+'L'+(B.l-3)+' '+y;}
-      else if(Math.abs((A.l+A.r)/2-(B.l+B.r)/2)<4){const x=(A.l+A.r)/2;d='M'+x+' '+(A.b+1)+'L'+x+' '+(B.t-3);}
+      else if(Math.abs((A.l+A.r)/2-(B.l+B.r)/2)<4){const x=(A.l+A.r)/2;d=B.t>A.t?'M'+x+' '+(A.b+1)+'L'+x+' '+(B.t-3):'M'+x+' '+(A.t-1)+'L'+x+' '+(B.b+3);}
       else{const y1=(A.t+A.b)/2,y2=(B.t+B.b)/2,xm=(A.r+B.l)/2;d='M'+(A.r+1)+' '+y1+'L'+xm+' '+y1+'L'+xm+' '+y2+'L'+(B.l-3)+' '+y2;}
       h+='<path d="'+d+'" fill="none" stroke="#d97a2b" stroke-width="2.2" stroke-linejoin="round" marker-end="url(#l2A)"/>';});
     svg.innerHTML=h;}
@@ -119,50 +120,64 @@ li{margin:1px 0}
 <h2>★ 最重要的功能（船上／岸上各三個）</h2>
 <div class="kf">
 <div class="box sh"><h3>🚢 船上（船舶平台 → HVPQ 工具）</h3><ol>
-<li><b>要確認的題目</b>（最核心）：自動和同型船比，只列出<span class="r">沒填</span>、<span class="o">填得不一樣</span>的題目；按「✏ 改」直接到編輯器那一題，本船沒錯按「✓ 沒錯」寫原因。</li>
-<li><b>線上 HVPQ 編輯 → 📤 送出公司</b>：平台上改完直接送，不用寄 .ocimf；送出前列出改了哪些題。</li>
-<li><b>被開過＋交接注意</b>：每題看得到本船和船隊其他船（含船名）以前被開過的缺失；接任船長先看「交接注意」。</li></ol></div>
+<li><b>🔍 HVPQ 檢查</b>（最核心）：一打開就是這個畫面。上一版、這一版、同型船並排，卡片告訴你還有幾題要確認；點一題，沒錯按<b>「✔ 維持現況」</b>寫原因，要改按<b>「✏️ 要修改」</b>直接在下面改。</li>
+<li><b>送回公司</b>：線上改完按「📤 送出公司」，或用桌機版 OCIMF 編輯器改好、E-mail 寄回 .ocimf。</li>
+<li><b>被開過＋交接注意</b>：被開過的題目會標出來，點開看缺失原文；接任船長先看本船被開過的題目。</li></ol></div>
 <div class="box co"><h3>🏢 岸上（主系統 → HVPQ 分析）</h3><ol>
-<li><b>確認事項</b>（最核心）：選船就知道還有幾題要確認；船上平台「要確認的題目」同步看得到，要催船上時再按「📋 複製給船上」產生通知文字。比對用 OCIMF 正式版 PDF。</li>
-<li><b>與上一版比對</b>：新 PDF 上傳後自動列出改了哪些題，表格題列出刪／增了哪幾列，可驗證船上真的改了。</li>
-<li><b>船上修改回傳</b>：看改了哪些題 → 確認或退回 → 上傳 OCIMF；新 PDF 上傳後自動核對、結案。</li></ol></div>
+<li><b>🔍 HVPQ 檢查</b>（最核心）：選船就看到上一版、這一版、船上回覆、同型船；6 張卡片列出要回 OCIMF 補改、確認是不是公司改的、等船上回覆等題數。可寫「💬 建議船上改成」。</li>
+<li><b>船上送出 → 上傳 OCIMF</b>：畫面上方一條告訴你下一步：⬇ 下載 .ocimf → 上傳 OCIMF 網站 → 按「✔ 已上傳 OCIMF 網站」；E-mail 寄來的按「📂 上傳船上寄來的 .ocimf」。</li>
+<li><b>上傳新 PDF → 自動核對</b>：系統自動核對船上改的有沒有都進新版；沒改到的列在「要回 OCIMF 補改」。</li></ol></div>
 </div>
-<div class="note" style="margin-top:6px">💡 一句話：<b>船上</b>知道要改哪幾題、直接改直接送；<b>岸上</b>受檢前一眼看出哪艘船還有問題，改完確認真的進了正式版。<br>實例（CI）：① 岸上確認事項看到 12 題 → ② 船上逐題處理、線上編輯送出 → ③ 岸上「與上一版比對」確認新 PDF 真的改了。</div>
+<div class="note" style="margin-top:6px">💡 一句話：<b>船上</b>一個畫面看完要確認的題，直接改直接送；<b>岸上</b>受檢前一眼看出哪艘船還有問題，改完確認真的進了正式版。</div>
 <h2>一、用途與開啟</h2>
 <ul>
-<li>受檢前，確認本船 HVPQ 跟<b>同型船</b>比起來，有沒有<b>沒填（空白）</b>或<b>填得不一樣</b>的題目；也檢查證書、檢驗<b>日期</b>是否過期。</li>
-<li>需要修改 HVPQ 時，可以直接在平台上<b>線上編輯、送出公司</b>，不用另外寄檔案。</li>
+<li>受檢前，確認本船 HVPQ 跟<b>上一版</b>、跟<b>同型船</b>比起來，有沒有<b>沒填（空白）</b>、<b>填得不一樣</b>或<b>這一版改了</b>的題目；也檢查證書、檢驗<b>日期</b>是否過期。</li>
+<li>打開「HVPQ 工具」就是<b>🔍 HVPQ 檢查</b>，所有要看的題目都在這一個畫面，不用在分頁之間跳來跳去。</li>
 <li>建議按右上角<span class="k o">⛶ 全螢幕</span>使用，畫面比較大；要回來按<span class="k n">↩ 返回平台</span>或 Esc。</li>
 </ul>
 
-<h2>二、功能一覽</h2>
+<h2>二、🔍 HVPQ 檢查 怎麼用</h2>
+<ol>
+<li><b>看上方卡片</b>：還沒確認 X／Y 題、跟姊妹船不一樣、這一版改了、日期要更新、以前被開過。點卡片只列那一類；確認進度條會跟著更新。</li>
+<li><b>選要跟誰比</b>：<b>都比</b>（上一版＋同型船）／<b>跟上一版比</b>（這一版改了什麼）／<b>跟同型船比</b>（跟姊妹船哪裡不一樣）。可搜尋題號、題目；勾「只列需要看的題目」。</li>
+<li><b>左邊章節目錄</b>（中英對照，例如「4 導航與通訊 Navigation and communications」）點了跳到那一章；平板、手機改成上方下拉選單。</li>
+<li><b>點一題，在下面展開</b>：
+  <ul>
+  <li>本船是對的 → 按<span class="k">✔ 維持現況</span>，寫原因後存檔。</li>
+  <li>要改 → 按<span class="k n">✏️ 要修改</span>，HVPQ 的欄位直接出現（表格題也可以改），存進跟線上編輯器同一份草稿。</li>
+  <li>按<span class="k o">💾 存，下一題</span>會自動跳到下一題還沒確認的。</li>
+  <li>被開過的題目可以點開看缺失原文；「❓ 怎麼填」看填寫說明。</li>
+  </ul></li>
+<li><b>標籤說明</b>：<span class="o">💬 公司建議改成「…」</span>＝公司寫給本船的建議；<b>✏ 本船標註要改成「…」</b>＝本船之前自己記下的。</li>
+<li><b>最上方一條</b>：顯示確認進度，有<span class="k">📂 載入桌機版 .ocimf</span>和<span class="k o">📤 送出公司</span>。</li>
+<li><b>送出後</b>，格子會顯示狀態：<b>已送出 → 已生效</b>；新 PDF 還沒改到的，顯示「公司補改中」。</li>
+</ol>
+
+<h2>三、其他功能</h2>
 <table>
-<tr><th style="width:52px">分組</th><th style="width:118px">功能</th><th>怎麼用</th></tr>
-<tr><td class="g" rowspan="3">檢查前</td><td class="f">📋 要確認的題目</td><td>列出本船<span class="r">空白</span>、<span class="o">不一樣</span>的題目。要改 → 按<span class="k n">✏ 改</span>（直接帶到編輯器那一題）；本船是對的（例如設備不同）→ 按<span class="k">✓ 沒錯</span>並寫原因。點「怎麼填」看填寫說明。</td></tr>
-<tr><td class="f">🔍 比對</td><td><b>1 同型船比對</b>：本船和同型船答案排在一起比。<b>2 與上一版本比對</b>：只看本船，列出這版 PDF 跟上一版改了哪些題（表格題列出刪／增了哪幾列）。可選「只看不一樣／只看被開過」；<span class="k">⚙ 顯示設定</span>可切換「逐章／全部章節」（會記住您的選擇）。點本船格子可標註「要改成什麼」，<b>標註只是提醒，不會改到 HVPQ</b>。</td></tr>
-<tr><td class="f">📅 日期健檢</td><td><span class="r">🔴</span> 已過期、日期在未來、前後順序不對；<span class="o">🟠</span> 90 天內到期、HVPQ 完成日超過 6 個月、年檢超過 1 年。按「✏️ 去改」到編輯器修改。</td></tr>
-<tr><td class="g" rowspan="2">參考</td><td class="f">📝 交接注意</td><td>本船以前被檢查官開過的 HVPQ 題目＋目前答案，<b>接任船長請先看</b>。</td></tr>
+<tr><th style="width:118px">功能</th><th>怎麼用</th></tr>
 <tr><td class="f">📢 公司提醒</td><td>公司發給本船的 HVPQ 提醒，看完請按確認。</td></tr>
-<tr><td class="g" rowspan="3">其他</td><td class="f">✏️ 線上 HVPQ 編輯</td><td>載入公司正式版 → 修改 → <span class="k">💾 儲存</span>（存雲端草稿，換電腦也能接著改）→ <span class="k o">📤 送出公司</span>。送出前會列出改了哪些題。也可<span class="k">⬇ 下載 .ocimf</span>、<span class="k">📄 HVPQ PDF（僅供參考）</span>。</td></tr>
-<tr><td class="f">🗂 送出紀錄</td><td>看每次送出的狀態：等海技審核／已上傳 OCIMF 等新 PDF／已生效／退回（會寫原因，依建議修改後再送）。</td></tr>
+<tr><td class="f">✏️ 線上 HVPQ 編輯</td><td>載入公司正式版 → 修改 → <span class="k">💾 儲存</span>（存雲端草稿，換電腦也能接著改）→ <span class="k o">📤 送出公司</span>。送出前會列出改了哪些題。左邊目錄中英對照。也可<span class="k">⬇ 下載 .ocimf</span>、<span class="k">📄 HVPQ PDF（僅供參考）</span>。</td></tr>
+<tr><td class="f">🗂 送出紀錄</td><td>看每次送出的狀態：等海技處理／已上傳 OCIMF 等新 PDF／已生效／退回（會寫原因，依建議修改後再送）。</td></tr>
 <tr><td class="f">📌 督導建議</td><td>督導針對題目寫的建議事項；有新建議時首頁待辦會提醒。</td></tr>
 </table>
+<div class="note" style="margin-top:6px">🗃 舊的「要確認的題目」「比對」「日期健檢」「交接注意」分頁已併入「🔍 HVPQ 檢查」：日期要更新、以前被開過都是上方卡片。</div>
 
-<h2>三、修改 HVPQ 的兩種方式</h2>
+<h2>四、送回公司的兩種方式</h2>
 <div class="two">
-<div class="box rec"><h3>✏ 線上編輯器（建議）</h3>到「✏️ 線上 HVPQ 編輯」修改 → 按「📤 送出公司」，<b>直接送到公司</b>，不用寄檔案。</div>
-<div class="box"><h3>💻 桌機版 OCIMF 編輯器</h3>修改後匯出 .ocimf 檔，<b>用 E-mail 寄回公司</b>。（船上不能上傳 PDF）</div>
+<div class="box rec"><h3>✏ 平台線上修改（建議）</h3>在「🔍 HVPQ 檢查」按「✏️ 要修改」或到「✏️ 線上 HVPQ 編輯」修改 → 按「📤 送出公司」，<b>直接送到公司</b>，不用寄檔案。</div>
+<div class="box"><h3>💻 桌機版 OCIMF 編輯器</h3>修改後匯出 .ocimf 檔，<b>用 E-mail 寄回公司</b>，公司會上傳到系統。（船上不能上傳 PDF；OCIMF 網站由公司上傳）</div>
 </div>
 
-<h2>四、注意事項</h2>
+<h2>五、注意事項</h2>
 <ul>
-<li><b>🔒 OCIMF 已停用</b>：公司標記為 OCIMF 已停用的題目（OCIMF 網站顯示不需要、不能編輯），不會列在要確認的題目，比對畫面變灰色，線上編輯器也鎖住，<b>不用填寫</b>。</li>
-<li><b>比對依據＝公司上傳 OCIMF 的正式版 PDF。</b>您修改後，比對畫面的答案<b>不會馬上變</b>，只會在格子下方用橘色小字標「送出中 → 新值」；要等公司上傳 OCIMF、下載新 PDF 更新到平台後才換新版。</li>
+<li><b>🔒 OCIMF 已停用</b>：公司標記為 OCIMF 已停用的題目，不會列在要確認的題目，線上編輯器也鎖住，<b>不用填寫</b>。</li>
+<li><b>比對依據＝公司上傳 OCIMF 的正式版 PDF。</b>您修改送出後，「這一版」的答案<b>不會馬上變</b>，格子會顯示「已送出」；要等公司上傳 OCIMF、下載新 PDF 更新到平台後才變成新版、顯示「已生效」。</li>
 <li>用自己電腦的 .ocimf 檔時，若比公司正式版<b>舊</b>，系統會跳紅色提醒，請改用公司版本，以免蓋掉公司已更新的內容。</li>
 <li>公司退回、督導有新建議、有公司提醒時，<b>平台首頁「待辦事項」和跑馬燈</b>都會顯示。</li>
 <li>有疑問請用 LINE／WeChat 詢問督導。</li>
 </ul>
 
-<div class="note">💡 受檢前最少做三件事：①「要確認的題目」逐題處理完 ②「日期健檢」沒有紅色 ③ 接任船長看過「交接注意」。</div>
+<div class="note">💡 受檢前最少做三件事：①「🔍 HVPQ 檢查」還沒確認的題目全部處理完 ②「日期要更新」卡片是 0 ③ 接任船長看過「以前被開過」的題目。</div>
 
 </div></body></html>
