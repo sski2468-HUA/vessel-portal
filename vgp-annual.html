@@ -1,0 +1,1015 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>🧾 US VGP年報（EPA Annual Report）</title>
+<!--
+  2026-12-16 US VGP年報平台（取代 EPA AnnualReportDMRBatch.xls 的手填 Excel）
+  - 規則、選單代碼、XML 欄位順序全部照 EPA 原檔巨集（XMLExport / DMRExport, v1.0 DMR - 20201218）
+  - 船上模式：vgp-annual.html?ship=船代碼（船舶平台內嵌）→ 帶出上次紀錄，修改後送出
+  - 公司模式：vgp-annual.html?office=1 → 各船進度、退回／確認、合併匯出 XML 上傳 EPA eNOI
+  - 雲端 app_db：vgp_base_idx、vgp_base_<船>（上次 EPA 收件版，由公司匯入 XML 產生）
+                 vgp_ar_<年度>_<船>（今年草稿／送出版 {st,M,by,at,hist}）
+-->
+<style>
+:root{--navy:#1a4c75;--org:#d97a2b;--bg:#f1f4f7;--line:#d9e1e8;--mut:#6b7a88;--red:#b63a2b;--grn:#1f7a44}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);font-family:"Microsoft JhengHei","Noto Sans TC",sans-serif;color:#1d2b37;font-size:14px}
+html[data-fz="m"]{font-size:15.5px}html[data-fz="l"]{font-size:17px}
+button,input,select,textarea{font-family:inherit;font-size:inherit}
+.top{position:sticky;top:0;z-index:20;background:#fff;border-bottom:1px solid var(--line);padding:8px 14px;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.top h1{font-size:17px;color:var(--navy);margin:0;white-space:nowrap}
+.top .sp{flex:1}
+.pill{display:inline-flex;align-items:center;gap:4px;border-radius:99px;padding:3px 10px;font-size:12.5px;font-weight:700;white-space:nowrap}
+.p-up{background:#1a4c75;color:#fff}
+.otabs{display:flex;gap:4px;border-bottom:2px solid var(--line);margin:6px 0 12px;overflow-x:auto;overflow-y:hidden}.otabs button{border:0;background:none;padding:9px 14px;font:inherit;font-weight:700;color:var(--mut);cursor:pointer;border-bottom:3px solid transparent;margin-bottom:-2px;white-space:nowrap}.otabs button.on{color:var(--navy);border-color:var(--org)}
+.sum .sf{cursor:pointer}.sum .sf.on{outline:2px solid var(--org)}
+.steps4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:0 0 12px}.steps4 div{background:#f6f8fa;border:1px solid var(--line);border-radius:10px;padding:9px;font-size:13px;line-height:1.5}.steps4 b{color:var(--navy)}
+tr.dim td{color:#9aa7b2}
+.tg{position:relative;display:inline-block;width:40px;height:22px}.tg input{opacity:0;width:0;height:0}.tg span{position:absolute;inset:0;background:#cfd6de;border-radius:99px;cursor:pointer;transition:.15s}.tg span::after{content:"";position:absolute;left:3px;top:3px;width:16px;height:16px;border-radius:50%;background:#fff;transition:.15s}.tg input:checked+span{background:var(--grn)}.tg input:checked+span::after{left:21px}.tg input:disabled+span{opacity:.55;cursor:not-allowed}
+.p-draft{background:#eef2f6;color:#41566b}.p-sub{background:#fff4e6;color:#a4520f}.p-ret{background:#fdecea;color:var(--red)}.p-ok{background:#e6f4ec;color:var(--grn)}.p-none{background:#f6f8fa;color:#9aa7b2}
+.btn{border:1.5px solid var(--line);background:#fff;border-radius:9px;padding:7px 13px;font-weight:700;cursor:pointer;color:#1c3a5e;white-space:nowrap;font-size:13.5px}
+.btn:hover{border-color:var(--org)}
+.btn.org{background:var(--org);border-color:var(--org);color:#fff}
+.btn.navy{background:var(--navy);border-color:var(--navy);color:#fff}
+.btn.red{color:var(--red);border-color:#f3b9b1}
+.btn.sm{padding:4px 10px;font-size:12.5px}
+.btn:disabled{opacity:.5;cursor:default}
+.lay{display:grid;grid-template-columns:250px minmax(0,1fr);gap:14px;max-width:1280px;margin:0 auto;padding:12px 14px 60px}
+nav.steps{position:sticky;top:62px;align-self:start;background:#fff;border:1px solid var(--line);border-radius:12px;padding:6px;max-height:calc(100vh - 80px);overflow:auto}
+nav.steps a{display:flex;align-items:center;gap:6px;padding:7px 9px;border-radius:8px;color:#1d2b37;text-decoration:none;font-size:13.5px;cursor:pointer}
+nav.steps a:hover{background:#f6f8fa}
+nav.steps a.on{background:#eaf1f8;color:var(--navy);font-weight:700}
+nav.steps a .t{flex:1}
+nav.steps a .b{font-size:11.5px;border-radius:99px;padding:1px 7px;font-weight:700}
+.b-err{background:#fdecea;color:var(--red)}.b-ok{background:#e6f4ec;color:var(--grn)}.b-todo{background:#fff4e6;color:#a4520f}
+nav.steps .grp{font-size:11.5px;color:var(--mut);padding:8px 9px 2px;font-weight:700}
+.card{background:#fff;border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin-bottom:12px}
+.card h2{font-size:16px;color:var(--navy);margin:0 0 4px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.card h3{font-size:14.5px;color:var(--navy);margin:14px 0 6px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.sub{background:#f8fafc;border:1px solid #e6ecf1;border-radius:10px;padding:10px 12px;margin:10px 0}
+.sub>.hd{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:4px}
+.sub>.hd b{color:var(--navy)}
+.lead{color:var(--mut);font-size:13px;line-height:1.65;margin:2px 0 8px}
+.ban{border-radius:10px;padding:9px 12px;margin-bottom:12px;font-size:13px;line-height:1.65}
+.ban.i{background:#eaf1f8;border:1px solid #c6d8ea;color:#21486b}
+.ban.w{background:#fff6ea;border:1px solid #f1cf9f;color:#7a4a10}
+.ban.e{background:#fdecea;border:1px solid #f3b9b1;color:#8e2a1e}
+.ban.g{background:#e6f4ec;border:1px solid #b5dcc3;color:#1b5e37}
+.q{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:6px 14px;padding:9px 2px;border-top:1px solid #eef1f4;align-items:start}
+.q:first-of-type{border-top:0}
+.ql b{display:block;font-weight:700;font-size:13.5px;line-height:1.5}
+.q.rq .ql b::after{content:" *";color:var(--red)}
+.ql small{display:block;color:#8795a3;font-size:11.5px;line-height:1.45;margin-top:2px}
+.hint{color:#a4520f;font-size:12px;margin-top:3px}
+.qi input,.qi select,.qi textarea{width:100%;padding:7px 9px;border:1.5px solid var(--line);border-radius:8px;background:#fff;color:#1d2b37}
+.qi textarea{resize:vertical;min-height:54px}
+.qi input:focus,.qi select:focus,.qi textarea:focus,td input:focus,td select:focus{outline:0;border-color:var(--org)}
+.q.bad .qi input,.q.bad .qi select,.q.bad .qi textarea,.q.bad .seg{border-color:#e3867a;background:#fff8f7}
+.last{font-size:11.5px;color:#8a6d2b;margin-top:3px}
+.last b{font-weight:700}
+.seg{display:inline-flex;border:1.5px solid var(--line);border-radius:9px;overflow:hidden;flex-wrap:wrap;background:#fff}
+.seg button{border:0;background:#fff;padding:7px 14px;cursor:pointer;font-weight:700;color:#41566b;border-right:1px solid var(--line)}
+.seg button:last-child{border-right:0}
+.seg button.on{background:var(--navy);color:#fff}
+.seg button:disabled{cursor:default}
+.tw{overflow:auto;-webkit-overflow-scrolling:touch;margin:6px 0}
+table.g{border-collapse:separate;border-spacing:0;width:100%;font-size:13px}
+.g th{background:#f6f8fa;color:var(--mut);font-size:12px;font-weight:700;padding:6px 5px;text-align:left;border-bottom:1px solid var(--line);white-space:nowrap;position:sticky;top:0}
+.g td{padding:4px 4px;border-bottom:1px solid #eef1f4;vertical-align:middle}
+.g td input,.g td select{width:100%;min-width:70px;padding:5px 6px;border:1.5px solid var(--line);border-radius:7px;background:#fff}
+.g td input.bad,.g td select.bad{border-color:#e3867a;background:#fff8f7}
+.g td.nm{white-space:nowrap;font-weight:700;color:#41566b}
+.g tr.dim td{opacity:.55}
+.mths{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}
+.mths button{width:58px;padding:7px 0;border:1.5px solid var(--line);border-radius:8px;background:#fff;font-weight:700;color:#41566b;cursor:pointer}
+.mths button.on{background:var(--org);border-color:var(--org);color:#fff}
+.chk{display:flex;flex-wrap:wrap;gap:6px}
+.chk label{display:inline-flex;align-items:center;gap:5px;border:1.5px solid var(--line);border-radius:8px;padding:5px 9px;cursor:pointer;background:#fff;font-size:13px}
+.chk label.on{border-color:var(--navy);background:#eaf1f8;color:var(--navy);font-weight:700}
+.chk input{margin:0}
+.conf{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:12px;padding:10px 12px;border-radius:10px;background:#f6f8fa;border:1px dashed #c5d0da}
+.conf.on{background:#e6f4ec;border:1px solid #b5dcc3}
+.nav2{display:flex;justify-content:space-between;gap:8px;margin-top:12px;flex-wrap:wrap}
+.errs{margin:6px 0;padding:0;list-style:none}
+.errs li{padding:6px 8px;border-bottom:1px solid #f3e1da;font-size:13px;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.errs li a{color:var(--red);font-weight:700;cursor:pointer;text-decoration:underline}
+.errs li .s{color:var(--mut);font-size:12px}
+.diff td{font-size:12.5px;vertical-align:top}
+.diff .o{color:#9a6b20}.diff .n{color:var(--grn);font-weight:700}
+pre.xml{background:#0f2536;color:#cfe3f3;border-radius:10px;padding:10px;max-height:420px;overflow:auto;font-size:11.5px;white-space:pre}
+.mut{color:var(--mut)}
+.ro fieldset{border:0;margin:0;padding:0;min-width:0}
+fieldset{border:0;margin:0;padding:0;min-width:0}
+.sum{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin-bottom:12px}
+.sum div{background:#fff;border:1.5px solid var(--line);border-radius:12px;padding:9px 12px}
+.sum b{display:block;font-size:22px}
+.sum small{color:var(--mut)}
+table.ol{width:100%;border-collapse:collapse;font-size:13px;background:#fff}
+.ol th{background:#f6f8fa;color:var(--mut);font-size:12px;padding:7px 6px;text-align:left;border-bottom:1px solid var(--line);white-space:nowrap}
+.ol td{padding:7px 6px;border-bottom:1px solid #eef1f4;vertical-align:middle}
+.ol tr:hover td{background:#fbfcfd}
+.pop{position:fixed;inset:0;background:rgba(20,35,50,.45);display:none;align-items:flex-start;justify-content:center;padding:24px 10px;z-index:50;overflow:auto}
+.pop.on{display:flex}
+.box{background:#fff;border-radius:14px;max-width:760px;width:100%;padding:16px 18px}
+.box h3{margin:0 0 8px;color:var(--navy)}
+.box textarea,.box input{width:100%;padding:8px;border:1.5px solid var(--line);border-radius:8px}
+.act{display:flex;gap:8px;justify-content:flex-end;margin-top:14px;flex-wrap:wrap}
+#toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:var(--grn);color:#fff;padding:9px 16px;border-radius:9px;display:none;z-index:60;max-width:90vw;font-size:13.5px}
+#toast.err{background:var(--red)}
+.emb .top h1{display:none}
+@media(max-width:900px){
+  .lay{grid-template-columns:minmax(0,1fr);padding:8px 8px 60px;gap:8px}
+  nav.steps{min-width:0;max-width:100%;position:sticky;top:52px;z-index:15;display:flex;gap:4px;overflow-x:auto;max-height:none;padding:5px;border-radius:10px}
+  nav.steps .grp{display:none}
+  nav.steps a{flex:0 0 auto;white-space:nowrap;padding:6px 9px;font-size:13px}
+  .q{grid-template-columns:1fr;gap:5px}
+  .sum{grid-template-columns:repeat(3,1fr)}
+  .top{padding:6px 8px}.top h1{font-size:15px}
+  .card{padding:10px}
+  .ol thead{display:none}.ol tr{display:block;border-bottom:1px solid var(--line);padding:6px 0}.ol td{display:block;border:0;padding:3px 6px}
+}
+@media(max-width:520px){.sum{grid-template-columns:repeat(2,1fr)}.seg button{padding:7px 11px}.mths button{width:calc(25% - 5px)}}
+</style>
+<script src="vgp-lookups.js?v=20261216"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+<script src="vgp-xls.js?v=20261216"></script>
+</head>
+<body>
+<div class="top">
+  <h1>🧾 US VGP年報</h1>
+  <span id="tShip" class="pill p-none"></span>
+  <span id="tYear"></span>
+  <span id="tSt"></span>
+  <span class="sp"></span>
+  <span id="tSave" class="mut" style="font-size:12px"></span>
+  <span id="tBtns"></span>
+</div>
+<div id="app"></div>
+<div class="pop" id="pop"><div class="box" id="popBox"></div></div>
+<div id="toast"></div>
+<script>
+"use strict";
+/* ================= 基本設定 ================= */
+const CLOUD={url:"https://iqmbircjokdzdssouwkr.supabase.co",key:"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImlxbWJpcmNqb2tkemRzc291d2tyIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODEyNDAwODIsImV4cCI6MjA5NjgxNjA4Mn0.OZ2ez6ondz49kT90gwneYUXG7CbE8iiB6PnXE5fR6iY"};
+const QS=new URLSearchParams(location.search);
+if(window.top!==window)document.documentElement.classList.add("emb");
+try{const fz=localStorage.getItem("fz")||(window.top!==window&&window.top.document.documentElement.dataset.fz)||"";if(fz)document.documentElement.dataset.fz=fz;}catch(e){}
+const OFFICE=QS.get("office")==="1";
+let SHIP=(QS.get("ship")||"").trim();try{const T=window.top;if(!OFFICE&&T!==window&&T.D&&T.D.ship)SHIP=T.D.ship;}catch(e){}
+/* 本機測試不寫雲端（11/04 教訓）；?cloud=1 才寫 */
+const LOCALHOST=/^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname)||location.protocol==="file:";
+const NOWRITE=(LOCALHOST&&QS.get("cloud")!=="1")||QS.get("preview")==="1";
+const LK=VGP_LK;
+const MON=["1月","2月","3月","4月","5月","6月","7月","8月","9月","10月","11月","12月"];
+const MON_EN=["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+const YN=[["Y","是 Yes"],["N","否 No"]];
+const YNX=[["Y","是 Yes"],["N","否 No"],["X","不確定 Unknown"]];
+const TECH_ORDER=["ALKYLAMINES","BIOREMEDIATION","CAVITATION","CHLORINE ADDITION","CHLORINE DIOXIDE","COAGULATION","DEOXYGENATION","ELECTRIC PULSE","FILTRATION","HEAT","HYDROCYCLONE","MENADIONE","OZONE","PERACETIC ACID","PLASMA PULSE","SHEAR","ULTRASOUND","ULTRAVIOLET","OTHER"];
+/* 7d 生物參數（工作表順序）與各自的分析方法清單 */
+const BIO_P=[["TOTAL HETEROTROPHIC BACTERIA","Total Heterotrophic Bacteria 總異營菌",LK.BallastMethod3],["E. COLI","E. Coli 大腸桿菌",LK.BallastMethod1],["ENTEROCOCCI","Enterococci 腸球菌",LK.BallastMethod2]];
+/* 7e 殺菌劑參數（工作表順序）＋適用的處理技術 */
+const BC_P=[["ALKYLAMINES","Alkylamines",["ALKYLAMINES"]],["CHLORINE DIOXIDE","Chlorine dioxide",["CHLORINE DIOXIDE"]],["TRO AS CL2","Total residual oxidizers (as Cl2)",["CHLORINE ADDITION","OZONE"]],["CHLORITE","Chlorite",["CHLORINE ADDITION","CHLORINE DIOXIDE"]],["CHLORATE","Chlorate",["CHLORINE ADDITION","CHLORINE DIOXIDE"]],["TOTAL TRIHALOMETHANES","Total trihalomethanes",["CHLORINE ADDITION","CHLORINE DIOXIDE","OZONE"]],["HALOACETIC ACIDS","Haloacetic acids",["CHLORINE ADDITION","CHLORINE DIOXIDE","OZONE"]],["MENADIONE","Menadione",["MENADIONE"]],["BROMATE","Bromate",["OZONE"]],["BROMOFORM","Bromoform",["OZONE"]],["PH","pH",["PERACETIC ACID"]],["PERACETIC ACID","Peracetic acid",["PERACETIC ACID"]],["HYDROGEN PEROXIDE","Hydrogen peroxide",["PERACETIC ACID"]]];
+/* 8c 洗滌水分析參數（37 項，工作表順序） */
+const EGS_P=LK.EGSParameter.map(x=>x[0]);
+const egsMeth=c=>c==="PH"?LK.EGSMethod1:c==="NITRATE-NITRITE"?LK.EGSMethod2:/-(DIS|TOT)$/.test(c)?LK.EGSMethod3:LK.EGSMethod4;
+const egsUnit=c=>c==="PH"?LK.EGSUnit2:LK.EGSUnit1;
+/* 8d 連續監測 4 參數 */
+const CONT_P=[["PH","pH",[["SU","S.U."]]],["PAH","PAH",[["UG/L PAHPHE","ug/l PAHphe"]]],["TURBIDITY","Turbidity 濁度",LK.Turbidity],["TEMPERATURE","Temperature 溫度",LK.Temperature]];
+/* 10b 灰水參數（工作表順序） */
+const GRAY_P=[["PH","pH",LK.GraywaterUnit3],["FECAL COLIFORM","Fecal Coliform",LK.GraywaterUnit1],["E. COLI","E. Coli",LK.GraywaterUnit1],["BOD","BOD",LK.GraywaterUnit2],["SUSPENDED SOLIDS","Suspended Solids",LK.GraywaterUnit2],["TOTAL RESIDUAL CHLORINE","Total Residual Chlorine",LK.GraywaterUnit2],["TP","Total Phosphorus",LK.GraywaterUnit2],["AMMONIA","Ammonia",LK.GraywaterUnit2],["NITRATE-NITRITE","Nitrate/Nitrite",LK.GraywaterUnit2],["TKN","Total Kjeldahl Nitrogen",LK.GraywaterUnit2]];
+const kc=c=>String(c).replace(/\./g,"");
+const lab=(list,c)=>{const x=(list||[]).find(x=>x[0]===c);return x?x[1]:c;};
+
+/* ================= 小工具 ================= */
+const $=id=>document.getElementById(id);
+const E=s=>String(s==null?"":s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const clone=o=>JSON.parse(JSON.stringify(o==null?null:o));
+const norm=s=>String(s||"").toUpperCase().replace(/[^A-Z0-9]/g,"");
+const str=v=>v==null?"":String(v).trim();
+function gv(p,o){o=o===undefined?M:o;if(!o)return undefined;return p.split(".").reduce((a,k)=>a==null?undefined:a[k],o);}
+function sv(p,v){const ks=p.split(".");let o=M;for(let i=0;i<ks.length-1;i++){const k=ks[i];if(o[k]==null)o[k]=/^\d+$/.test(ks[i+1])?[]:{};o=o[k];}o[ks[ks.length-1]]=v;}
+function toast(t,err){const d=$("toast");d.textContent=t;d.className=err?"err":"";d.style.display="block";clearTimeout(toast.t);toast.t=setTimeout(()=>d.style.display="none",err?5200:2600);}
+const fmtT=t=>{if(!t)return"";const d=new Date(t);return `${d.getFullYear()}/${d.getMonth()+1}/${d.getDate()} ${String(d.getHours()).padStart(2,"0")}:${String(d.getMinutes()).padStart(2,"0")}`;};
+const defYear=()=>{const d=new Date();return d.getMonth()>=9?d.getFullYear():d.getFullYear()-1;}; /* 10 月以後開始準備當年度年報（隔年 2 月前上傳） */
+
+/* ================= 雲端 ================= */
+const H=x=>Object.assign({"apikey":CLOUD.key,"Authorization":"Bearer "+CLOUD.key,"Content-Type":"application/json"},x||{});
+async function api(p,o){const r=await fetch(`${CLOUD.url}/rest/v1/${p}`,Object.assign({headers:H()},o||{}));if(!r.ok){const t=await r.text().catch(()=>"");throw new Error("HTTP "+r.status+" "+t.slice(0,120));}const t=await r.text();return t?JSON.parse(t):null;}
+async function getKey(k){const r=await api(`app_db?select=payload&k=eq.${encodeURIComponent(k)}`);return r&&r[0]?r[0].payload:null;}
+async function getLike(pfx){return (await api(`app_db?select=k,payload&k=like.${encodeURIComponent(pfx)}*`))||[];}
+async function setKey(k,payload,by){
+  if(NOWRITE){localStorage.setItem("vgp_preview_"+k,JSON.stringify(payload));return;}
+  await api("app_db?on_conflict=k",{method:"POST",headers:H({"Prefer":"resolution=merge-duplicates,return=minimal"}),body:JSON.stringify([{k,payload,updated:Date.now(),by:by||""}])});}
+async function getKeyP(k){if(NOWRITE){const l=localStorage.getItem("vgp_preview_"+k);if(l)return JSON.parse(l);}return getKey(k);}
+const kBase=n=>"vgp_base_"+n, kDoc=(y,n)=>`vgp_ar_${y}_${n}`, kLocal=(y,n)=>`vgp_local_${y}_${n}`;
+
+/* ================= 資料模型 ================= */
+function blank(name){return {name:name||"",noi:"Y",track:"",pari:{},usw:"",reg:{},insp:{},bal:{tanks:[],sys:[]},egs:{},bilge:{},gray:{sys:[]},af:{},dis:{},ots:{list:[]},comp:{ncList:[]},dmrBal:[],dmrEgs:[],bilgeDmr:[],grayDmr:[],cert:{},_ok:{}};}
+function fixM(m){const b=blank(m&&m.name);m=Object.assign(b,m||{});["pari","reg","insp","egs","bilge","af","dis","cert","_ok"].forEach(k=>{if(!m[k]||typeof m[k]!=="object")m[k]={};});
+  m.bal=Object.assign({tanks:[],sys:[]},m.bal||{});m.gray=Object.assign({sys:[]},m.gray||{});m.ots=Object.assign({list:[]},m.ots||{});m.comp=Object.assign({ncList:[]},m.comp||{});
+  ["dmrBal","dmrEgs","bilgeDmr","grayDmr"].forEach(k=>{if(!Array.isArray(m[k]))m[k]=[];});return m;}
+/* 從上次紀錄建今年草稿：題目答案全部帶入；DMR 每年量測的數值清空（灰字顯示去年值），保留系統、單位、方法等不常變的設定 */
+function newFromBase(b){const m=fixM(clone(b));m._ok={};
+  m.dmrBal.forEach(u=>{u.months=Array(12).fill(false);(u.func||[]).forEach(f=>{f.m=Array.from({length:12},()=>({}));});
+    (u.samples||[]).forEach(s=>{["date","usw","lat","lon"].forEach(k=>s[k]="");Object.values(s.bio||{}).forEach(r=>{["bl","val","date"].forEach(k=>r[k]="");});Object.values(s.bc||{}).forEach(r=>{["bl","val","date"].forEach(k=>r[k]="");});});});
+  m.dmrEgs.forEach(u=>{u.months=Array(12).fill(false);(u.samples||[]).forEach(s=>{["usw","lat","lon","flow","ph","pah","turb"].forEach(k=>s[k]="");(s.res||[]).forEach(g=>{g.date="";Object.values(g.r||{}).forEach(r=>{["bl","val","date"].forEach(k=>r[k]="");});});});
+    if(u.cont&&u.cont.p)Object.values(u.cont.p).forEach(p=>{p.cal="";p.m=Array.from({length:12},()=>({}));});});
+  m.bilgeDmr.forEach(s=>{["date","time","usw","lat","lon","bl","val","adate","ocm","cal","calName"].forEach(k=>s[k]="");});
+  m.grayDmr.forEach(s=>{["date","usw","lat","lon"].forEach(k=>s[k]="");Object.values(s.r||{}).forEach(r=>{["ebl","eval","ibl","ival","date"].forEach(k=>r[k]="");});});
+  return m;}
+
+/* ================= XML 匯出（照 EPA 巨集 ExportToXML 順序與規則） ================= */
+function vbRound(x,d){const m=Math.pow(10,d);let y=x*m;const f=Math.floor(y);const diff=y-f;if(Math.abs(diff-0.5)<1e-9)y=(f%2===0)?f:f+1;else y=Math.round(y);return y/m;} /* VBA Round = 銀行家捨入 */
+const fmtNum=(n,d)=>{const r=vbRound(n,d);return String(+r.toFixed(d));};
+const xe=v=>String(v).replace(/&/g,"&amp;").replace(/>/g,"&gt;").replace(/</g,"&lt;").replace(/'/g,"&apos;").replace(/"/g,"&quot;");
+function buildReport(m,X,errs){
+  let SEC="vessel";
+  const er=(p,msg)=>errs.push({sec:SEC,p,msg});
+  const L=(lv,s)=>X.push("\t".repeat(lv)+s);
+  const S=(t,lv)=>L(lv,`<VGP:${t}>`),En=(t,lv)=>L(lv,`</VGP:${t}>`),V=(t,v,lv)=>L(lv,`<VGP:${t}>${xe(v)}</VGP:${t}>`);
+  const G=p=>str(gv(p,m));
+  const tx=(p,lb,o)=>{o=o||{};const raw=gv(p,m);const v=G(p);if(v===""){if(o.req!==false)er(p,`「${lb}」還沒填`);return v;}
+    if(o.max&&v.length>o.max)er(p,`「${lb}」太長（最多 ${o.max} 字）`);
+    if(/[^\x00-\x7E]/.test(v))er(p,`「${lb}」有中文或全形字元（EPA 只收英文、半形）：${v.replace(/[\x00-\x7E]/g,"").slice(0,10)}`);return String(raw);};
+  const cd=(p,list,lb)=>{const v=G(p);if(!list.some(x=>x[0]===v))er(p,v?`「${lb}」選項不正確（${v}）`:`「${lb}」還沒選`);return v;};
+  const nm=(p,lb,d,o)=>{o=o||{};const v=G(p).replace(/,/g,"");if(v===""){if(o.def!==undefined)return fmtNum(o.def,d);er(p,`「${lb}」還沒填`);return "";}
+    const n=Number(v);if(!isFinite(n)){er(p,`「${lb}」要填數字（${v}）`);return v;}
+    if(o.min!==undefined&&n<o.min)er(p,`「${lb}」不能小於 ${o.min}`);if(o.max!==undefined&&n>o.max)er(p,`「${lb}」不能大於 ${o.max}`);return fmtNum(n,d);};
+  const dt=(p,lb,o)=>{o=o||{};const v=G(p);if(v===""){if(o.req!==false)er(p,`「${lb}」還沒填`);return "";}if(!/^\d{4}-\d{2}-\d{2}$/.test(v))er(p,`「${lb}」日期格式不對`);return v;};
+  const has=p=>G(p)!=="";
+  /* ---- 船舶資料 ---- */
+  S("AnnualReport",1);S("VesselInformation",2);
+  V("VesselName",tx("name","船名",{max:500}),3);
+  const noi=cd("noi",LK.YesNo,"是否已提交 NOI");V("NOI2013VGPCoverageYN",noi,3);
+  if(noi==="Y"){const t=tx("track","VGP 追蹤號碼");if(t&&!/^VP[A-Z0-9]{7}$/.test(t))er("track","追蹤號碼要 VP 開頭、共 9 碼（例 VPBB6008P）");V("TrackingNumber",t,3);}
+  else if(noi==="N"){S("VesselPariInformation",3);const vt=cd("pari.type",LK.VesselType,"船舶類型");S("VesselType",4);V("VesselTypeCode",vt,5);if(vt==="O")V("OtherVesselType",tx("pari.otherType","其他船舶類型",{max:500}),5);En("VesselType",4);
+    S("Length",4);V("LengthValue",nm("pari.len","船長",0,{min:0,max:9999}),5);V("LengthUnitCode",cd("pari.lenU",LK.Length,"船長單位"),5);En("Length",4);
+    S("Tonnage",4);V("WeightValue",nm("pari.ton","噸位",0,{min:0,max:999999}),5);V("WeightUnitCode",cd("pari.tonU",LK.Weight,"噸位單位"),5);En("Tonnage",4);
+    V("BuildDate",dt("pari.build","建造日期"),4);En("VesselPariInformation",3);}
+  const usw=cd("usw",LK.YesNo,"本年度是否在美國水域航行");V("USWatersYN",usw,3);En("VesselInformation",2);
+  if(usw==="Y"){
+    SEC="region";S("VesselRegionInformation",2);let sum=0;
+    [["gulf","GulfCoastPercentage","Gulf Coast"],["pac","PacificCoastPercentage","Pacific Coast"],["atl","AtlanticCoastPercentage","Atlantic Coast"],["miss","MississippiOhioRiverPercentage","Mississippi-Ohio"],["gl","GreatLakesPercentage","Great Lakes"],["pr","PRAndUSVIPercentage","Puerto Rico / USVI"],["oth","OtherUSRegionPercentage","Other U.S. Region"]].forEach(([k,t,lb])=>{
+      const s=nm("reg."+k,lb+" %",0,{def:0,min:0,max:100});sum+=Number(s)||0;V(t,s,3);});
+    if(Number(nm("reg.oth","",0,{def:0}))>0)V("OtherUSRegion",tx("reg.othName","其他美國區域名稱",{max:150}),3);
+    if(sum<=0||sum>100)er("reg.gulf",`各區域 % 合計要大於 0、不超過 100（目前 ${sum}）`);
+    En("VesselRegionInformation",2);
+    SEC="insp";S("VesselInspectionInformation",2);
+    const inl=cd("insp.inland",LK.YesNo,"是否為遠洋船或 ≥300GT 內陸船");V("InlandVesselOrUnmannedBargeYN",inl,3);
+    if(inl==="Y"){const dd=cd("insp.dd",LK.YesNo,"本年度是否進塢檢查");V("DrydockInspectionYN",dd,3);if(dd==="Y")V("LastDrydockDate",dt("insp.ddLast","最近進塢檢查日期"),3);
+      V("NextDrydockDate",dt("insp.ddNext","下次預定進塢日期"),3);
+      const an=cd("insp.ann",LK.YesNo,"本年度是否年度檢查");V("AnnualInspectionYN",an,3);if(an==="Y")V("LastInspectionDate",dt("insp.annLast","最近年度檢查日期"),3);
+      const rt=cd("insp.routine",LK.YesNo,"例行檢查是否全部執行");V("AllRequiredRoutineYN",rt,3);if(rt==="N")V("MissedRoutineCountCode",cd("insp.missed",LK.Count,"漏做次數"),3);
+      V("LastBelowWaterInspectionDate",dt("insp.below","最近水下/進塢船體檢查日期"),3);}
+    const fq=cd("insp.freq",LK.InspectionFrequency,"例行檢查平均頻率");V("AverageRoutineFrequencyCode",fq,3);if(fq==="OTHER")V("OtherRoutineFrequency",tx("insp.freqOther","其他頻率",{max:150}),3);
+    En("VesselInspectionInformation",2);
+    SEC="ballast";S("BallastInformation",2);
+    V("USBallastDischargeYN",cd("bal.disch",LK.YesNo,"是否在美國水域排放壓艙水"),3);
+    const tanks=m.bal.tanks||[];V("BallastTankNo",String(tanks.length),3);if(tanks.length>99)er("bal.tanks","壓艙水艙最多 99 個");
+    if(tanks.length){S("BallastTanksInformation",3);tanks.forEach((t,i)=>{const p="bal.tanks."+i;S("BallastTank",4);V("TankIdentifier",tx(p+".id",`第 ${i+1} 艙 艙名`,{max:100}),5);
+      S("TankType",5);const tt=cd(p+".type",LK.TankType,`第 ${i+1} 艙 類型`);V("TankTypeCode",tt,6);if(tt==="OTHER")V("OtherTankType",tx(p+".otherType",`第 ${i+1} 艙 其他類型`,{max:300}),6);En("TankType",5);
+      S("TankCapacity",5);V("VolumeValue",nm(p+".vol",`第 ${i+1} 艙 容量`,0,{min:0,max:99999999}),6);V("VolumeUnitCode",cd(p+".unit",LK.Volume,`第 ${i+1} 艙 容量單位`),6);En("TankCapacity",5);En("BallastTank",4);});En("BallastTanksInformation",3);}
+    const bw=cd("bal.bwts",LK.YesNo,"是否有壓艙水處理系統");V("BallastTreatmentSystemYN",bw,3);
+    if(bw==="Y"){const sys=m.bal.sys||[];if(!sys.length)er("bal.sys","有壓艙水處理系統 → 至少要填一套系統資料");
+      if(sys.length){S("BallastAddendumInformation",3);const seen={};sys.forEach((s,i)=>{const p="bal.sys."+i,n=`系統${i+1}`;S("TreatmentSystem",4);
+        const d=tx(p+".desc",n+" 系統描述",{max:500});if(d&&seen[d])er(p+".desc",n+" 系統描述和其他系統重複，要不一樣");seen[d]=1;V("SystemDescription",d,5);
+        V("SystemSupplier",tx(p+".sup",n+" 製造商",{max:500}),5);V("SystemModel",tx(p+".model",n+" 型號",{max:500}),5);
+        V("InstallationDate",dt(p+".inst",n+" 安裝日期"),5);V("FirstOperationDate",dt(p+".first",n+" 首次使用日期"),5);
+        const tech=TECH_ORDER.filter(c=>(s.tech||[]).includes(c));if(!tech.length)er(p+".tech",n+" 至少勾一種處理技術");
+        S("BallastTechnologyInformation",5);tech.forEach(c=>{S("BallastTechnology",6);V("TechnologyTypeCode",c,7);if(c==="OTHER")V("OtherTechnologyType",tx(p+".techOther",n+" 其他處理技術",{max:150}),7);En("BallastTechnology",6);});En("BallastTechnologyInformation",5);
+        const ta=cd(p+".ta",LK.YesNo,n+" 是否型式認可");V("SystemTypeApprovedYN",ta,5);
+        if(ta==="Y"){const fl=s.flags||[];if(!fl.length)er(p+".flags",n+" 型式認可 → 至少要填一個認可的船旗國");
+          if(fl.length){S("BallastFlagAdminApprovalInformation",5);fl.forEach((f,j)=>{S("FlagState",6);const fc=cd(`${p}.flags.${j}.code`,LK.FlagState,n+" 認可船旗國");V("FlagStateCode",fc,7);if(fc==="OTHER")V("OtherFlagState",tx(`${p}.flags.${j}.other`,n+" 其他船旗國",{max:500}),7);En("FlagState",6);});En("BallastFlagAdminApprovalInformation",5);}
+          V("ApprovalDataAvailableYNX",cd(p+".taData",LK.YesNoUnknown,n+" 型式認可資料可提供"),5);}
+        V("USCoastGuardAMSYNX",cd(p+".ams",LK.YesNoUnknown,n+" 是否為 USCG AMS"),5);
+        V("YearCompletedYN",cd(p+".yearDone",LK.YesNo,n+" 本年度監測全部完成"),5);V("MonthlyMonitoringYN",cd(p+".monthly",LK.YesNo,n+" 每月功能監測完成"),5);
+        V("AnnualCalibrationYN",cd(p+".calib",LK.YesNo,n+" 至少每年校正"),5);V("BiologicalMonitoringYN",cd(p+".bio",LK.YesNo,n+" 生物監測完成"),5);
+        V("BiologicalSamplingEvents",nm(p+".bioN",n+" 生物監測採樣次數",0,{min:0,max:999}),5);
+        V("ResidualBiocideMonitoringYN",cd(p+".res",LK.YesNo,n+" 殘留殺菌劑監測完成"),5);
+        V("BiocideMonitoringInitialNumber",nm(p+".resInit",n+" 初次殘留監測次數",0,{min:0,max:999}),5);V("BiocideMonitoringMaintenanceNumber",nm(p+".resMaint",n+" 維持殘留監測次數",0,{min:0,max:999}),5);
+        En("TreatmentSystem",4);});En("BallastAddendumInformation",3);}}
+    V("BallastMonitoringYN",cd("bal.mon",LK.YesNo,"是否收集壓艙水分析監測數據"),3);
+    const eez=cd("bal.eez",LK.YesNo,"是否經聖勞倫斯航道進五大湖");V("OutsideEEZGreatLakesYN",eez,3);
+    if(eez==="Y"){const gd=cd("bal.glDisch",LK.YesNo,"是否在五大湖排放壓艙水");V("GreatLakesBallastDischargeYN",gd,3);if(gd==="Y")V("GreatLakesBallastExchangeYNX",cd("bal.glExch",LK.WaterExchange,"是否做壓艙水交換/沖洗"),3);}
+    En("BallastInformation",2);
+    SEC="egs";S("ExhaustGasInformation",2);const eg=cd("egs.has",LK.YesNo,"是否有廢氣洗滌器");V("ExhaustGasScrubberYN",eg,3);if(eg==="Y")V("ExhaustGasDischargeYN",cd("egs.disch",LK.YesNo,"是否在美國水域排放洗滌水"),3);
+    V("ExhaustGasMonitoringYN",cd("egs.mon",LK.YesNo,"是否收集洗滌水分析監測數據"),3);En("ExhaustGasInformation",2);
+    SEC="bilge";S("BilgewaterInformation",2);V("OilyWaterSeparatorYN",cd("bilge.ows",LK.YesNo,"是否有油水分離器"),3);
+    const g4=cd("bilge.gt400",LK.YesNo,"是否大於 400 GT");V("GreaterThan400GTYN",g4,3);
+    if(g4==="Y"){const bd=cd("bilge.disch",LK.YesNo,"是否在美國水域排放艙底水");V("BilgewaterDischargeYN",bd,3);
+      if(bd==="Y"){const ag=cd("bilge.appG",LK.YesNo,"是否在附錄 G 水域排放");V("AppendixGDischargeYN",ag,3);if(ag==="Y")V("AppendixGReasonCode",cd("bilge.appGReason",LK.SafetyReason,"附錄 G 排放原因"),3);
+        const os=cd("bilge.outside",LK.YesNo,"是否每月至少一次航行到領海外");V("OutsideTerritorialSeaYN",os,3);
+        if(os==="Y"){const w1=cd("bilge.w1nm",LK.YesNo,"是否在距岸 1 浬內排放");V("Within1NMDischargeYN",w1,3);
+          if(w1==="Y"){const rr=cd("bilge.w1nmReason",LK.InfeasibleReason,"1 浬內排放原因");V("BilgewaterReasonCode",rr,3);if(rr==="INFEASIBLE")V("InfeasibleReason",tx("bilge.infeasible","為什麼技術上不可行",{max:500}),3);else if(rr==="OTHER")V("OtherReason",tx("bilge.otherReason","其他原因說明",{max:500}),3);}}
+        const ls=cd("bilge.lowSpeed",LK.YesNo,"是否在船速低於 6 節時排放");V("LowSpeedDischargeYN",ls,3);if(ls==="Y")V("LowSpeedReasonCode",cd("bilge.lowSpeedReason",LK.SafetyReason,"低速排放原因"),3);}}
+    V("BilgewaterMonitoringYNX",cd("bilge.mon",LK.BilgewaterMonitoring,"是否收集艙底水分析監測數據"),3);En("BilgewaterInformation",2);
+    SEC="gray";S("GraywaterInformation",2);V("GraywaterDischargeCode",cd("gray.disch",LK.Graywater,"是否在美國水域排放灰水"),3);
+    const gts=cd("gray.ts",LK.YesNo,"是否有灰水處理系統");V("GraywaterTreatmentSystemYN",gts,3);
+    if(gts==="Y"){const gs=m.gray.sys||[];if(!gs.length)er("gray.sys","有灰水處理系統 → 至少要填一套");if(gs.length){S("GraywaterTreatmentSystems",3);gs.forEach((s,i)=>{S("TreatmentSystem",4);V("SystemManufacturer",tx(`gray.sys.${i}.mfr`,`灰水系統${i+1} 製造商`,{max:500}),5);V("SystemType",tx(`gray.sys.${i}.type`,`灰水系統${i+1} 型式/設計`,{max:500}),5);En("TreatmentSystem",4);});En("GraywaterTreatmentSystems",3);}}
+    V("GraywaterMonitoringYN",cd("gray.subj",LK.YesNo,"是否須做灰水分析監測"),3);V("GraywaterDataYN",cd("gray.mon",LK.YesNo,"是否收集灰水分析監測數據"),3);En("GraywaterInformation",2);
+    SEC="af";S("AntiFoulingInformation",2);const af=cd("af.has",LK.YesNo,"是否有防污塗層");V("AntiFoulingCoatingYN",af,3);
+    if(af==="Y"){V("AntiFoulingCoatingCode",cd("af.code",LK.AntiFouling,"防污塗層種類"),3);V("AntiFoulingProduct",tx("af.product","防污塗料產品",{max:500}),3);V("LastAppliedDate",dt("af.date","最近一次塗裝日期"),3);}
+    En("AntiFoulingInformation",2);
+    SEC="onshore";S("DischargeInformation",2);const os2=cd("dis.onshore",LK.YesNo,"是否留船送岸上處理");V("OnshoreDisposalYN",os2,3);
+    if(os2==="Y"){V("DischargesStored",tx("dis.types","留船的排放物種類",{max:500}),3);V("DisposalMethod",tx("dis.method","處理方式",{max:500}),3);}En("DischargeInformation",2);
+    SEC="eal";S("OilToSeaInformation",2);const ot=cd("ots.has",LK.YesNo,"是否有油-海界面");V("OilToSeaInterfaceYN",ot,3);
+    if(ot==="Y"){const ol=m.ots.list||[];if(!ol.length)er("ots.list","有油-海界面 → 至少要填一筆");if(ol.length){S("LubricantInformation",3);ol.forEach((o,i)=>{const p="ots.list."+i,n=`第 ${i+1} 筆`;S("Lubricant",4);
+      const c=cd(p+".code",LK.OilToSea,n+" 油-海界面");V("OilToSeaInterfaceCode",c,5);if(c==="OTHER")V("OtherInterface",tx(p+".other",n+" 其他界面",{max:500}),5);
+      const e=cd(p+".eal",LK.EAL,n+" 是否使用 EAL");V("EALUseYNX",e,5);
+      if(e==="Y"||e==="X")V("EALBrandUsed",tx(p+".brand",n+" EAL 品牌",{max:500}),5);if(e==="N"||e==="X")V("EALReasonNotUsed",tx(p+".reason",n+" 未使用 EAL 原因與計畫",{max:500}),5);
+      En("Lubricant",4);});En("LubricantInformation",3);}}
+    En("OilToSeaInformation",2);
+    SEC="comp";S("ComplianceInformation",2);const sf=cd("comp.safety",LK.YesNo,"是否申請安全豁免");V("SafetyExemptionYN",sf,3);
+    if(sf==="Y"){V("SafetyExemptionDischarges",tx("comp.safetyDis","豁免的排放種類",{max:500}),3);V("SafetyExemptionReason",tx("comp.safetyReason","豁免原因",{max:500}),3);}
+    const ct=cd("comp.cit",LK.YesNo,"是否收到傳票或警告");V("CitationYN",ct,3);if(ct==="Y")V("CitationExplaination",tx("comp.citExpl","傳票/警告說明",{max:500}),3);
+    const nc=cd("comp.nc",LK.YesNo,"本年度是否有不符合");V("NoncomplianceYN",nc,3);
+    if(nc==="Y"){const nl=m.comp.ncList||[];if(!nl.length)er("comp.ncList","有不符合 → 至少要填一筆");if(nl.length){S("NoncomplianceInformation",3);nl.forEach((x,i)=>{const p="comp.ncList."+i,n=`不符合${i+1}`;S("Noncompliance",4);
+      V("NoncomplianceDate",dt(p+".date",n+" 日期"),5);V("VGPRequirementAffected",tx(p+".req",n+" 影響的 VGP 條款",{max:100}),5);V("NoncomplianceDescription",tx(p+".desc",n+" 不符合說明",{max:500}),5);
+      V("NoncomplianceCause",tx(p+".cause",n+" 原因",{max:500}),5);V("CorrectiveAction",tx(p+".action",n+" 矯正措施",{max:500}),5);En("Noncompliance",4);});En("NoncomplianceInformation",3);}}
+    En("ComplianceInformation",2);
+    /* ---- DMR ---- */
+    if(G("bal.mon")==="Y"||(m.dmrBal||[]).length){SEC="dBal";buildBalDMR();}
+    if(G("egs.mon")==="Y"||(m.dmrEgs||[]).length){SEC="dEgs";buildEgsDMR();}
+    if(G("bilge.mon")==="Y"||(m.bilgeDmr||[]).length){SEC="dBilge";buildBilgeDMR();}
+    if(G("gray.mon")==="Y"||(m.grayDmr||[]).length){SEC="dGray";buildGrayDMR();}
+  }
+  SEC="cert";S("CertifierInformation",2);V("FirstName",tx("cert.first","認證人 名",{max:150}),3);V("LastName",tx("cert.last","認證人 姓",{max:150}),3);V("Title",tx("cert.title","認證人 職稱",{max:150}),3);
+  const em=tx("cert.email","認證人 Email",{max:100});if(em&&!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(em))er("cert.email","Email 格式不對");V("EMail",em,3);En("CertifierInformation",2);
+  En("AnnualReport",1);
+
+  function buildBalDMR(){const us=m.dmrBal||[];if(!us.length){er("dmrBal","有壓艙水監測數據 → 至少要建一個監測單元（7a）");return;}
+    const sysD=(m.bal.sys||[]).map(s=>str(s.desc)),seenU={},seenS={};S("BallastDMR",2);
+    us.forEach((u,ui)=>{const P="dmrBal."+ui,n=`單元${ui+1}`;S("BallastUnit",3);const d=tx(P+".desc",n+" 處理系統描述",{max:500});V("BallastUnitDescriptor",d,4);
+      if(d&&seenU[d])er(P+".desc",n+" 處理系統重複");seenU[d]=1;if(d&&G("bal.bwts")==="Y"&&!sysD.includes(d))er(P+".desc",n+" 要和「④壓艙水」裡的系統描述一模一樣");
+      V("MonthsUSWatersDischargeYN",(u.months||[]).slice(0,12).concat(Array(12).fill(false)).slice(0,12).map(x=>x?"Y":"N").join(""),4);
+      const fr=(u.func||[]).filter(f=>fHas(f));
+      if((u.func||[]).length&&fr.length){S("BallastFunctionalMonitoring",4);(u.func||[]).forEach((f,fi)=>{if(!fHas(f))return;const p=`${P}.func.${fi}`,fn=`${n} 功能監測${fi+1}`;S("FunctionalSample",5);
+        const tc=cd(p+".tech",LK.DMRTechnologyType,fn+" 技術");V("TechnologyTypeCode",tc,6);
+        const pl=LK.BallastFunc.filter(x=>x[0]===tc),pc=G(p+".param");if(!pl.some(x=>x[2]===pc))er(p+".param",fn+(pc?" 參數和技術不符":" 參數還沒選"));V("ParameterCode",pc,6);
+        if(has(p+".details"))V("MeasurementDetails",tx(p+".details",fn+" 說明",{max:500}),6);
+        V("UnitCode",tx(p+".unit",fn+" 單位",{max:30}),6);const mm=cd(p+".meth",LK.MeasurementMethod,fn+" 量測方法");V("MeasurementMethodCode",mm,6);if(mm==="OTHER")V("OtherMeasurementMethod",tx(p+".methOther",fn+" 其他量測方法",{max:100}),6);
+        V("SystemOperatingRange",tx(p+".range",fn+" 系統設計操作範圍",{max:500}),6);
+        S("ResultInformation",6);let any=false;(f.m||[]).forEach((r,mi)=>{if(mi>11||!r)return;const q=`${p}.m.${mi}`;if(!["n","min","avg","max"].some(k=>str(r[k])!==""))return;any=true;
+          S("Result",7);V("Month",String(mi+1),8);V("MeasurementNumber",tx(q+".n",`${fn} ${MON[mi]} 量測次數`,{max:20}),8);V("MinValue",nm(q+".min",`${fn} ${MON[mi]} Min`,3),8);V("AvgValue",nm(q+".avg",`${fn} ${MON[mi]} Avg`,3),8);V("MaxValue",nm(q+".max",`${fn} ${MON[mi]} Max`,3),8);En("Result",7);});
+        if(!any)er(p,fn+" 至少要填一個月的結果");En("ResultInformation",6);En("FunctionalSample",5);});En("BallastFunctionalMonitoring",4);}
+      const ss=u.samples||[];if(ss.length){S("BallastAnalyticalSamples",4);ss.forEach((s,si)=>{const p=`${P}.samples.${si}`,sn=`${n} 樣品${si+1}`;S("AnalyticalSample",5);
+        const no=tx(p+".no",sn+" 樣品編號",{max:150});if(no&&seenS[no])er(p+".no",sn+" 樣品編號重複");seenS[no]=1;V("SampleNumber",no,6);
+        V("SampleDate",dt(p+".date",sn+" 採樣日期"),6);V("USWatersYN",cd(p+".usw",LK.YesNo,sn+" 是否在美國水域採樣"),6);V("OverboardDischargePortLocation",tx(p+".port",sn+" 舷外排放口位置",{max:500}),6);
+        S("DischargeLocation",6);V("Latitude",nm(p+".lat",sn+" 緯度",6,{min:-90,max:90}),7);V("Longitude",nm(p+".lon",sn+" 經度",6,{min:-180,max:180}),7);En("DischargeLocation",6);
+        let b1=false,b2=false;
+        const bioRows=BIO_P.filter(([c])=>rHas((s.bio||{})[kc(c)],["bl","val","unit","meth","date"]));
+        if(bioRows.length){b1=true;S("BiologicalResultInformation",6);bioRows.forEach(([c,l,ml])=>{const q=`${p}.bio.${kc(c)}`,rn=`${sn} ${l}`;S("Result",7);V("ParameterCode",c,8);
+          if(has(q+".bl"))V("ResultBelowLimitCode",cd(q+".bl",LK.BelowLimit,rn+" 低於偵測/定量"),8);V("ResultValue",nm(q+".val",rn+" 結果",3),8);V("ResultUnitCode",cd(q+".unit",LK.BallastUnit1,rn+" 單位"),8);
+          if(has(q+".meth"))V("AnalyticalMethodCode",cd(q+".meth",ml,rn+" 分析方法"),8);if(has(q+".date"))V("AnalysisDate",dt(q+".date",rn+" 分析日期"),8);En("Result",7);});En("BiologicalResultInformation",6);}
+        const bcRows=BC_P.filter(([c])=>rHas((s.bc||{})[kc(c)],["bl","val","meth","date"])||(c!=="PH"&&str(((s.bc||{})[kc(c)]||{}).unit)!==""));
+        if(bcRows.length){b2=true;S("BiocideResultInformation",6);bcRows.forEach(([c,l])=>{const q=`${p}.bc.${kc(c)}`,rn=`${sn} ${l}`;S("Result",7);V("ParameterCode",c,8);
+          if(has(q+".bl"))V("ResultBelowLimitCode",cd(q+".bl",LK.BelowLimit,rn+" 低於偵測/定量"),8);V("ResultValue",nm(q+".val",rn+" 結果",3),8);
+          V("ResultUnitCode",c==="PH"?"SU":cd(q+".unit",LK.BallastUnit2,rn+" 單位"),8);if(has(q+".meth"))V("BiocideAnalyticalMethod",tx(q+".meth",rn+" 分析方法",{max:200}),8);if(has(q+".date"))V("AnalysisDate",dt(q+".date",rn+" 分析日期"),8);En("Result",7);});En("BiocideResultInformation",6);}
+        if(!b1&&!b2)er(p,sn+" 至少要填一項生物或殺菌劑結果");En("AnalyticalSample",5);});En("BallastAnalyticalSamples",4);}
+      En("BallastUnit",3);});En("BallastDMR",2);}
+  function buildEgsDMR(){const us=m.dmrEgs||[];if(!us.length){er("dmrEgs","有洗滌水監測數據 → 至少要建一個 EGS 單元（8a）");return;}
+    const seenU={};S("ExhaustGasScrubberDMR",2);
+    us.forEach((u,ui)=>{const P="dmrEgs."+ui,n=`EGS${ui+1}`;S("ExhaustGasScrubberUnit",3);const d=tx(P+".desc",n+" 單元描述",{max:500});if(d&&seenU[d])er(P+".desc",n+" 單元描述重複");seenU[d]=1;V("EGSUnitDescriptor",d,4);
+      V("MonthsUSWatersDischargeYN",(u.months||[]).concat(Array(12).fill(false)).slice(0,12).map(x=>x?"Y":"N").join(""),4);
+      const ss=u.samples||[];const seenE={};if(ss.length){S("EGSAnalyticalSamples",4);ss.forEach((s,si)=>{const p=`${P}.samples.${si}`,sn=`${n} 採樣${si+1}`;S("AnalyticalSample",5);
+        const no=tx(p+".no",sn+" 採樣事件編號",{max:150});if(no&&seenE[no])er(p+".no",sn+" 採樣事件編號重複");seenE[no]=1;V("SampleEventNumber",no,6);
+        V("SampleDownstreamTreatmentYN",cd(p+".down",LK.YesNo,sn+" 是否在處理後、稀釋前採樣"),6);V("FlowRateValue",nm(p+".flow",sn+" 流量",3,{min:0}),6);V("FlowRateUnitCode",cd(p+".flowU",LK.EGSFlow,sn+" 流量單位"),6);
+        V("USWatersYN",cd(p+".usw",LK.YesNo,sn+" 是否在美國水域採樣"),6);S("DischargeLocation",6);V("Latitude",nm(p+".lat",sn+" 緯度",6,{min:-90,max:90}),7);V("Longitude",nm(p+".lon",sn+" 經度",6,{min:-180,max:180}),7);En("DischargeLocation",6);
+        V("MaxContRatingValue",nm(p+".mcr",sn+" MCR 或 80%（MWh）",2,{min:0}),6);V("PhProbeValue",nm(p+".ph",sn+" 採樣時 pH 探頭讀數",2),6);V("ContinousPahMonitoringYN",cd(p+".pahMon",LK.YesNo,sn+" 是否連續監測 PAH"),6);
+        V("PahProbeValue",nm(p+".pah",sn+" 採樣時 PAH 探頭讀數",3),6);V("TurbidityProbeValue",nm(p+".turb",sn+" 採樣時濁度探頭讀數",2),6);V("TurbidityProbeUnitCode",cd(p+".turbU",LK.Turbidity,sn+" 濁度單位"),6);
+        const rs=s.res||[];if(!rs.length)er(p+".res",sn+" 至少要填一組分析結果（入口/洗滌後/排放）");const seenT={};
+        rs.forEach((g,gi)=>{const q=`${p}.res.${gi}`,gn=`${sn} ${lab(LK.SampleType,g.type)||"樣品"}`;const ty=cd(q+".type",LK.SampleType,gn+" 樣品種類");if(ty&&seenT[ty])er(q+".type",gn+" 同一次採樣的樣品種類重複");seenT[ty]=1;
+          S("ResultInformation",6);V("SampleTypeCode",ty,7);V("SampleDate",dt(q+".date",gn+" 採樣日期"),7);let any=false;
+          EGS_P.forEach(c=>{const r=(g.r||{})[kc(c)];if(!(rHas(r,["bl","val","meth","other","date"])||(c!=="PH"&&str((r||{}).unit)!=="")))return;any=true;const z=`${q}.r.${kc(c)}`,rn=`${gn} ${lab(LK.EGSParameter,c)}`;
+            S("Result",7);V("ParameterCode",c,8);if(has(z+".bl"))V("ResultBelowLimitCode",cd(z+".bl",LK.BelowLimit,rn+" 低於偵測/定量"),8);V("ResultValue",nm(z+".val",rn+" 結果",3),8);
+            V("ResultUnitCode",c==="PH"?"SU":cd(z+".unit",egsUnit(c),rn+" 單位"),8);
+            if(has(z+".meth")){const mt=cd(z+".meth",egsMeth(c),rn+" 分析方法");V("AnalyticalMethodCode",mt,8);if(mt==="OTHER")V("OtherAnalyticalMethod",tx(z+".other",rn+" 其他分析方法",{max:200}),8);}
+            if(has(z+".date"))V("AnalysisDate",dt(z+".date",rn+" 分析日期"),8);En("Result",7);});
+          if(!any)er(q,gn+" 至少要填一項結果");En("ResultInformation",6);});
+        En("AnalyticalSample",5);});En("EGSAnalyticalSamples",4);}
+      const ct=u.cont||{};const cp=ct.p||{};const rows=CONT_P.filter(([c])=>{const r=cp[c]||{};return str(r.cal)!==""||(r.m||[]).some(x=>x&&["min","avg","max"].some(k=>str(x[k])!==""));});
+      if(rows.length||str(ct.add)!==""){S("EGSContinousMonitoring",4);if(!rows.length)er(P+".cont",n+" 連續監測至少要填一個參數");
+        rows.forEach(([c,l,ul])=>{const p=`${P}.cont.p.${c}`,rn=`${n} 連續監測 ${l}`;S("ContinousSample",5);V("ParameterCode",c,6);
+          V("UnitCode",ul.length===1?ul[0][0]:cd(p+".unit",ul,rn+" 單位"),6);V("ProbeCalibrationDate",dt(p+".cal",rn+" 探頭校正日期"),6);S("ResultInformation",6);
+          ((cp[c]||{}).m||[]).forEach((x,mi)=>{if(mi>11||!x||!["min","avg","max"].some(k=>str(x[k])!==""))return;const q=`${p}.m.${mi}`;S("Result",7);V("Month",String(mi+1),8);
+            V("MinValue",nm(q+".min",`${rn} ${MON[mi]} Min`,3),8);V("AvgValue",nm(q+".avg",`${rn} ${MON[mi]} Avg`,3),8);V("MaxValue",nm(q+".max",`${rn} ${MON[mi]} Max`,3),8);En("Result",7);});
+          En("ResultInformation",6);En("ContinousSample",5);});
+        V("EGSAdditives",tx(P+".cont.add",n+" 洗滌水添加劑與劑量（沒有填 NIL）",{max:500}),5);En("EGSContinousMonitoring",4);}
+      En("ExhaustGasScrubberUnit",3);});En("ExhaustGasScrubberDMR",2);}
+  function buildBilgeDMR(){const ss=m.bilgeDmr||[];if(!ss.length){er("bilgeDmr","有艙底水監測數據 → 至少要填一筆樣品（9）");return;}S("BilgewaterDMR",2);
+    ss.forEach((s,i)=>{const p="bilgeDmr."+i,n=`艙底水樣品${i+1}`;S("BilgewaterSample",3);V("SampleNumber",tx(p+".no",n+" 樣品編號",{max:40}),4);V("BilgewaterUnitDescriptor",tx(p+".desc",n+" 處理設備描述",{max:150}),4);
+      V("SampleDate",dt(p+".date",n+" 採樣日期"),4);if(has(p+".time")){let t=G(p+".time");if(/^\d{1,2}:\d{2}$/.test(t))t+=":00";if(!/^\d{2}:\d{2}:\d{2}$/.test(t))er(p+".time",n+" 時間格式不對");V("SampleTime",t,4);}
+      V("USWatersYN",cd(p+".usw",LK.YesNo,n+" 是否在美國水域採樣"),4);V("OverboardDischargePortLocation",tx(p+".port",n+" 舷外排放口位置",{max:200}),4);
+      S("DischargeLocation",4);V("Latitude",nm(p+".lat",n+" 緯度",6,{min:-90,max:90}),5);V("Longitude",nm(p+".lon",n+" 經度",6,{min:-180,max:180}),5);En("DischargeLocation",4);
+      S("ResultInformation",4);V("ParameterCode","OIL AND GREASE",5);if(has(p+".bl"))V("ResultBelowLimitCode",cd(p+".bl",LK.BelowLimit,n+" 低於偵測/定量"),5);
+      V("ResultValue",nm(p+".val",n+" 油脂含量結果",3),5);V("ResultUnitCode",cd(p+".unit",LK.BilgewaterUnit,n+" 結果單位"),5);
+      if(has(p+".meth"))V("AnalyticalMethodCode",cd(p+".meth",LK.BilgewaterMethod,n+" 分析方法"),5);if(has(p+".adate"))V("AnalysisDate",dt(p+".adate",n+" 分析日期"),5);En("ResultInformation",4);
+      S("OCMInformation",4);V("OCMValue",nm(p+".ocm",n+" OCM 讀數",3),5);V("OCMUnitCode",cd(p+".ocmU",LK.BilgewaterUnit,n+" OCM 單位"),5);V("OCMMake",tx(p+".make",n+" OCM 廠牌",{max:150}),5);V("OCMModel",tx(p+".model",n+" OCM 型號",{max:150}),5);
+      V("OCMCalibrationDate",dt(p+".cal",n+" OCM 校正日期"),5);if(has(p+".calName"))V("OCMCalibratorName",tx(p+".calName",n+" 校正人員/公司",{max:150}),5);En("OCMInformation",4);
+      V("OWSAdditives",tx(p+".add",n+" 油水分離器添加劑（沒有填 NIL）",{max:500}),4);En("BilgewaterSample",3);});En("BilgewaterDMR",2);}
+  function buildGrayDMR(){const ss=m.grayDmr||[];if(!ss.length){er("grayDmr","有灰水監測數據 → 至少要填一筆樣品（10a）");return;}const seen={};S("GraywaterDMR",2);
+    ss.forEach((s,i)=>{const p="grayDmr."+i,n=`灰水樣品${i+1}`;S("GraywaterSample",3);V("GraywaterUnitDescriptor",tx(p+".desc",n+" 處理設備描述",{max:500}),4);
+      const no=tx(p+".no",n+" 樣品編號",{max:150});if(no&&seen[no])er(p+".no",n+" 樣品編號重複");seen[no]=1;V("SampleNumber",no,4);
+      V("SampleDate",dt(p+".date",n+" 採樣日期"),4);V("SampleTakenInUSWatersYN",cd(p+".usw",LK.YesNo,n+" 是否在美國水域採樣"),4);V("OverboardDischargePortLocation",tx(p+".port",n+" 舷外排放口位置",{max:500}),4);
+      S("DischargeLocation",4);V("Latitude",nm(p+".lat",n+" 緯度",6,{min:-90,max:90}),5);V("Longitude",nm(p+".lon",n+" 經度",6,{min:-180,max:180}),5);En("DischargeLocation",4);
+      S("ResultInformation",4);let any=false;GRAY_P.forEach(([c,l,ul])=>{const r=(s.r||{})[kc(c)];if(!(rHas(r,["ebl","eval","ibl","ival","meth","date"])||(c!=="PH"&&str((r||{}).unit)!=="")))return;any=true;const q=`${p}.r.${kc(c)}`,rn=`${n} ${l}`;
+        S("Result",5);V("ParameterCode",c,6);
+        if(has(q+".ebl")){V("ResultBelowLimitCode",cd(q+".ebl",LK.BelowLimit,rn+" 放流 低於偵測/定量"),6);V("ResultValue",nm(q+".eval",rn+" 放流結果",3),6);}else if(has(q+".eval"))V("ResultValue",nm(q+".eval",rn+" 放流結果",3),6);
+        if(has(q+".ibl")){V("InfluentResultBelowLimitCode",cd(q+".ibl",LK.BelowLimit,rn+" 進流 低於偵測/定量"),6);V("InfluentResultValue",nm(q+".ival",rn+" 進流結果",3),6);}else if(has(q+".ival"))V("InfluentResultValue",nm(q+".ival",rn+" 進流結果",3),6);
+        if(!has(q+".eval")&&!has(q+".ival"))er(q+".eval",rn+" 放流、進流結果至少填一個");
+        V("ResultUnitCode",c==="PH"?"SU":cd(q+".unit",ul,rn+" 單位"),6);if(has(q+".meth"))V("AnalyticalMethod",tx(q+".meth",rn+" 分析方法",{max:200}),6);if(has(q+".date"))V("AnalysisDate",dt(q+".date",rn+" 分析日期"),6);En("Result",5);});
+      if(!any)er(p,n+" 至少要填一項分析結果");En("ResultInformation",4);En("GraywaterSample",3);});En("GraywaterDMR",2);}
+  function fHas(f){return ["tech","param","details","unit","meth","methOther","range"].some(k=>str(f[k])!=="")||(f.m||[]).some(r=>r&&["n","min","avg","max"].some(k=>str(r[k])!==""));}
+  function rHas(r,ks){return !!r&&ks.some(k=>str(r[k])!=="");}
+}
+const XML_HEAD=[`<?xml version = '1.0' encoding = 'UTF-8'?>`,`<VGP:AnnualReports xmlns:VGP="http://www.epa.gov/schema/VGP_Annual_Report/1" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://www.epa.gov/schema/VGP_Annual_Report/1 http://www.epa.gov/schema/VGP_Annual_Report/index.xsd ">`];
+function buildXML(models){const X=XML_HEAD.slice(),errs=[];models.forEach(m=>{const e=[];buildReport(fixM(clone(m)),X,e);e.forEach(x=>x.ship=m.name);errs.push(...e);});X.push("</VGP:AnnualReports>");return {xml:X.join("\r\n")+"\r\n",errs};}
+function validate(m){const e=[];buildReport(fixM(clone(m)),[],e);return e;}
+
+/* ================= XML 匯入（EPA 收件版 → 資料模型） ================= */
+function parseXML(text){const doc=new DOMParser().parseFromString(text,"application/xml");if(doc.getElementsByTagName("parsererror").length)throw new Error("XML 格式錯誤，讀不出來");
+  const kids=(el,n)=>el?[...el.children].filter(c=>c.localName===n):[];const k1=(el,n)=>kids(el,n)[0]||null;const t=(el,n)=>{const c=k1(el,n);return c?c.textContent:"";};
+  const path=(el,...ns)=>ns.reduce((a,n)=>k1(a,n),el);
+  const out=[];kids(doc.documentElement,"AnnualReport").forEach(R=>{const m=blank();const VI=k1(R,"VesselInformation");
+    m.name=t(VI,"VesselName");m.noi=t(VI,"NOI2013VGPCoverageYN");m.track=t(VI,"TrackingNumber");m.usw=t(VI,"USWatersYN");
+    const PI=k1(VI,"VesselPariInformation");if(PI){m.pari={type:t(path(PI,"VesselType"),"VesselTypeCode"),otherType:t(path(PI,"VesselType"),"OtherVesselType"),len:t(path(PI,"Length"),"LengthValue"),lenU:t(path(PI,"Length"),"LengthUnitCode"),ton:t(path(PI,"Tonnage"),"WeightValue"),tonU:t(path(PI,"Tonnage"),"WeightUnitCode"),build:t(PI,"BuildDate")};}
+    const RG=k1(R,"VesselRegionInformation");if(RG)m.reg={gulf:t(RG,"GulfCoastPercentage"),pac:t(RG,"PacificCoastPercentage"),atl:t(RG,"AtlanticCoastPercentage"),miss:t(RG,"MississippiOhioRiverPercentage"),gl:t(RG,"GreatLakesPercentage"),pr:t(RG,"PRAndUSVIPercentage"),oth:t(RG,"OtherUSRegionPercentage"),othName:t(RG,"OtherUSRegion")};
+    const IN=k1(R,"VesselInspectionInformation");if(IN)m.insp={inland:t(IN,"InlandVesselOrUnmannedBargeYN"),dd:t(IN,"DrydockInspectionYN"),ddLast:t(IN,"LastDrydockDate"),ddNext:t(IN,"NextDrydockDate"),ann:t(IN,"AnnualInspectionYN"),annLast:t(IN,"LastInspectionDate"),routine:t(IN,"AllRequiredRoutineYN"),missed:t(IN,"MissedRoutineCountCode"),below:t(IN,"LastBelowWaterInspectionDate"),freq:t(IN,"AverageRoutineFrequencyCode"),freqOther:t(IN,"OtherRoutineFrequency")};
+    const BI=k1(R,"BallastInformation");if(BI){m.bal={disch:t(BI,"USBallastDischargeYN"),bwts:t(BI,"BallastTreatmentSystemYN"),mon:t(BI,"BallastMonitoringYN"),eez:t(BI,"OutsideEEZGreatLakesYN"),glDisch:t(BI,"GreatLakesBallastDischargeYN"),glExch:t(BI,"GreatLakesBallastExchangeYNX"),
+      tanks:kids(k1(BI,"BallastTanksInformation"),"BallastTank").map(T=>({id:t(T,"TankIdentifier"),type:t(k1(T,"TankType"),"TankTypeCode"),otherType:t(k1(T,"TankType"),"OtherTankType"),vol:t(k1(T,"TankCapacity"),"VolumeValue"),unit:t(k1(T,"TankCapacity"),"VolumeUnitCode")})),
+      sys:kids(k1(BI,"BallastAddendumInformation"),"TreatmentSystem").map(S=>{const tech=kids(k1(S,"BallastTechnologyInformation"),"BallastTechnology");return {desc:t(S,"SystemDescription"),sup:t(S,"SystemSupplier"),model:t(S,"SystemModel"),inst:t(S,"InstallationDate"),first:t(S,"FirstOperationDate"),
+        tech:tech.map(x=>t(x,"TechnologyTypeCode")),techOther:(tech.map(x=>t(x,"OtherTechnologyType")).find(Boolean)||""),ta:t(S,"SystemTypeApprovedYN"),flags:kids(k1(S,"BallastFlagAdminApprovalInformation"),"FlagState").map(F=>({code:t(F,"FlagStateCode"),other:t(F,"OtherFlagState")})),
+        taData:t(S,"ApprovalDataAvailableYNX"),ams:t(S,"USCoastGuardAMSYNX"),yearDone:t(S,"YearCompletedYN"),monthly:t(S,"MonthlyMonitoringYN"),calib:t(S,"AnnualCalibrationYN"),bio:t(S,"BiologicalMonitoringYN"),bioN:t(S,"BiologicalSamplingEvents"),res:t(S,"ResidualBiocideMonitoringYN"),resInit:t(S,"BiocideMonitoringInitialNumber"),resMaint:t(S,"BiocideMonitoringMaintenanceNumber")};})};}
+    const EG=k1(R,"ExhaustGasInformation");if(EG)m.egs={has:t(EG,"ExhaustGasScrubberYN"),disch:t(EG,"ExhaustGasDischargeYN"),mon:t(EG,"ExhaustGasMonitoringYN")};
+    const BW=k1(R,"BilgewaterInformation");if(BW)m.bilge={ows:t(BW,"OilyWaterSeparatorYN"),gt400:t(BW,"GreaterThan400GTYN"),disch:t(BW,"BilgewaterDischargeYN"),appG:t(BW,"AppendixGDischargeYN"),appGReason:t(BW,"AppendixGReasonCode"),outside:t(BW,"OutsideTerritorialSeaYN"),w1nm:t(BW,"Within1NMDischargeYN"),w1nmReason:t(BW,"BilgewaterReasonCode"),infeasible:t(BW,"InfeasibleReason"),otherReason:t(BW,"OtherReason"),lowSpeed:t(BW,"LowSpeedDischargeYN"),lowSpeedReason:t(BW,"LowSpeedReasonCode"),mon:t(BW,"BilgewaterMonitoringYNX")};
+    const GW=k1(R,"GraywaterInformation");if(GW)m.gray={disch:t(GW,"GraywaterDischargeCode"),ts:t(GW,"GraywaterTreatmentSystemYN"),subj:t(GW,"GraywaterMonitoringYN"),mon:t(GW,"GraywaterDataYN"),sys:kids(k1(GW,"GraywaterTreatmentSystems"),"TreatmentSystem").map(S=>({mfr:t(S,"SystemManufacturer"),type:t(S,"SystemType")}))};
+    const AF=k1(R,"AntiFoulingInformation");if(AF)m.af={has:t(AF,"AntiFoulingCoatingYN"),code:t(AF,"AntiFoulingCoatingCode"),product:t(AF,"AntiFoulingProduct"),date:t(AF,"LastAppliedDate")};
+    const DI=k1(R,"DischargeInformation");if(DI)m.dis={onshore:t(DI,"OnshoreDisposalYN"),types:t(DI,"DischargesStored"),method:t(DI,"DisposalMethod")};
+    const OT=k1(R,"OilToSeaInformation");if(OT)m.ots={has:t(OT,"OilToSeaInterfaceYN"),list:kids(k1(OT,"LubricantInformation"),"Lubricant").map(x=>({code:t(x,"OilToSeaInterfaceCode"),other:t(x,"OtherInterface"),eal:t(x,"EALUseYNX"),brand:t(x,"EALBrandUsed"),reason:t(x,"EALReasonNotUsed")}))};
+    const CO=k1(R,"ComplianceInformation");if(CO)m.comp={safety:t(CO,"SafetyExemptionYN"),safetyDis:t(CO,"SafetyExemptionDischarges"),safetyReason:t(CO,"SafetyExemptionReason"),cit:t(CO,"CitationYN"),citExpl:t(CO,"CitationExplaination"),nc:t(CO,"NoncomplianceYN"),
+      ncList:kids(k1(CO,"NoncomplianceInformation"),"Noncompliance").map(x=>({date:t(x,"NoncomplianceDate"),req:t(x,"VGPRequirementAffected"),desc:t(x,"NoncomplianceDescription"),cause:t(x,"NoncomplianceCause"),action:t(x,"CorrectiveAction")}))};
+    const months=s=>Array.from({length:12},(_,i)=>(s||"")[i]==="Y");
+    m.dmrBal=kids(k1(R,"BallastDMR"),"BallastUnit").map(U=>({desc:t(U,"BallastUnitDescriptor"),months:months(t(U,"MonthsUSWatersDischargeYN")),
+      func:kids(k1(U,"BallastFunctionalMonitoring"),"FunctionalSample").map(F=>{const mm=Array.from({length:12},()=>({}));kids(k1(F,"ResultInformation"),"Result").forEach(r=>{const i=+t(r,"Month")-1;if(i>=0&&i<12)mm[i]={n:t(r,"MeasurementNumber"),min:t(r,"MinValue"),avg:t(r,"AvgValue"),max:t(r,"MaxValue")};});
+        return {tech:t(F,"TechnologyTypeCode"),param:t(F,"ParameterCode"),details:t(F,"MeasurementDetails"),unit:t(F,"UnitCode"),meth:t(F,"MeasurementMethodCode"),methOther:t(F,"OtherMeasurementMethod"),range:t(F,"SystemOperatingRange"),m:mm};}),
+      samples:kids(k1(U,"BallastAnalyticalSamples"),"AnalyticalSample").map(A=>{const bio={},bc={};kids(k1(A,"BiologicalResultInformation"),"Result").forEach(r=>{bio[kc(t(r,"ParameterCode"))]={bl:t(r,"ResultBelowLimitCode"),val:t(r,"ResultValue"),unit:t(r,"ResultUnitCode"),meth:t(r,"AnalyticalMethodCode"),date:t(r,"AnalysisDate")};});
+        kids(k1(A,"BiocideResultInformation"),"Result").forEach(r=>{bc[kc(t(r,"ParameterCode"))]={bl:t(r,"ResultBelowLimitCode"),val:t(r,"ResultValue"),unit:t(r,"ResultUnitCode"),meth:t(r,"BiocideAnalyticalMethod"),date:t(r,"AnalysisDate")};});
+        const L=k1(A,"DischargeLocation");return {no:t(A,"SampleNumber"),date:t(A,"SampleDate"),usw:t(A,"USWatersYN"),port:t(A,"OverboardDischargePortLocation"),lat:t(L,"Latitude"),lon:t(L,"Longitude"),bio,bc};})}));
+    m.dmrEgs=kids(k1(R,"ExhaustGasScrubberDMR"),"ExhaustGasScrubberUnit").map(U=>{const C=k1(U,"EGSContinousMonitoring");const p={};kids(C,"ContinousSample").forEach(cs=>{const mm=Array.from({length:12},()=>({}));kids(k1(cs,"ResultInformation"),"Result").forEach(r=>{const i=+t(r,"Month")-1;if(i>=0&&i<12)mm[i]={min:t(r,"MinValue"),avg:t(r,"AvgValue"),max:t(r,"MaxValue")};});p[t(cs,"ParameterCode")]={unit:t(cs,"UnitCode"),cal:t(cs,"ProbeCalibrationDate"),m:mm};});
+      return {desc:t(U,"EGSUnitDescriptor"),months:months(t(U,"MonthsUSWatersDischargeYN")),cont:{add:t(C,"EGSAdditives"),p},
+        samples:kids(k1(U,"EGSAnalyticalSamples"),"AnalyticalSample").map(A=>{const L=k1(A,"DischargeLocation");return {no:t(A,"SampleEventNumber"),down:t(A,"SampleDownstreamTreatmentYN"),flow:t(A,"FlowRateValue"),flowU:t(A,"FlowRateUnitCode"),usw:t(A,"USWatersYN"),lat:t(L,"Latitude"),lon:t(L,"Longitude"),mcr:t(A,"MaxContRatingValue"),ph:t(A,"PhProbeValue"),pahMon:t(A,"ContinousPahMonitoringYN"),pah:t(A,"PahProbeValue"),turb:t(A,"TurbidityProbeValue"),turbU:t(A,"TurbidityProbeUnitCode"),
+          res:kids(A,"ResultInformation").map(G=>{const r={};kids(G,"Result").forEach(x=>{r[kc(t(x,"ParameterCode"))]={bl:t(x,"ResultBelowLimitCode"),val:t(x,"ResultValue"),unit:t(x,"ResultUnitCode"),meth:t(x,"AnalyticalMethodCode"),other:t(x,"OtherAnalyticalMethod"),date:t(x,"AnalysisDate")};});return {type:t(G,"SampleTypeCode"),date:t(G,"SampleDate"),r};})};})};});
+    m.bilgeDmr=kids(k1(R,"BilgewaterDMR"),"BilgewaterSample").map(B=>{const L=k1(B,"DischargeLocation"),RI=k1(B,"ResultInformation"),O=k1(B,"OCMInformation");return {no:t(B,"SampleNumber"),desc:t(B,"BilgewaterUnitDescriptor"),date:t(B,"SampleDate"),time:t(B,"SampleTime"),usw:t(B,"USWatersYN"),port:t(B,"OverboardDischargePortLocation"),lat:t(L,"Latitude"),lon:t(L,"Longitude"),
+      bl:t(RI,"ResultBelowLimitCode"),val:t(RI,"ResultValue"),unit:t(RI,"ResultUnitCode"),meth:t(RI,"AnalyticalMethodCode"),adate:t(RI,"AnalysisDate"),ocm:t(O,"OCMValue"),ocmU:t(O,"OCMUnitCode"),make:t(O,"OCMMake"),model:t(O,"OCMModel"),cal:t(O,"OCMCalibrationDate"),calName:t(O,"OCMCalibratorName"),add:t(B,"OWSAdditives")};});
+    m.grayDmr=kids(k1(R,"GraywaterDMR"),"GraywaterSample").map(G=>{const L=k1(G,"DischargeLocation");const r={};kids(k1(G,"ResultInformation"),"Result").forEach(x=>{r[kc(t(x,"ParameterCode"))]={ebl:t(x,"ResultBelowLimitCode"),eval:t(x,"ResultValue"),ibl:t(x,"InfluentResultBelowLimitCode"),ival:t(x,"InfluentResultValue"),unit:t(x,"ResultUnitCode"),meth:t(x,"AnalyticalMethod"),date:t(x,"AnalysisDate")};});
+      return {desc:t(G,"GraywaterUnitDescriptor"),no:t(G,"SampleNumber"),date:t(G,"SampleDate"),usw:t(G,"SampleTakenInUSWatersYN"),port:t(G,"OverboardDischargePortLocation"),lat:t(L,"Latitude"),lon:t(L,"Longitude"),r};});
+    const CI=k1(R,"CertifierInformation");m.cert={first:t(CI,"FirstName"),last:t(CI,"LastName"),title:t(CI,"Title"),email:t(CI,"EMail")};
+    out.push(fixM(m));});
+  return out;}
+
+/* ================= 狀態 ================= */
+let M=null,BASE=null,DOC=null,BIDX=null,YEAR=defYear(),NORM="",VNAME="",CUR="vessel",RO=false,DIRTY=false,ERRS=[],LABELS={},SHOWALL={},VIEW=OFFICE?"list":"edit";
+const ST={draft:["草稿","p-draft"],sub:["已送出，等公司確認","p-sub"],ret:["公司退回，請修改","p-ret"],ok:["公司已確認","p-ok"],none:["尚未開始","p-none"],up:["已上傳 EPA","p-up"]};
+const stPill=s=>{const x=ST[s||"none"]||ST.none;return `<span class="pill ${x[1]}">${x[0]}</span>`;};
+const who=()=>localStorage.getItem("vgp_who")||"";
+const SECS=[
+  {id:"vessel",t:"① 船舶基本資料",g:"年報題目（1 Questions）"},
+  {id:"region",t:"② 美國水域航行比例",w:1},
+  {id:"insp",t:"③ 船體檢查",w:1},
+  {id:"ballast",t:"④ 壓艙水",w:1},
+  {id:"egs",t:"⑤ 廢氣洗滌器 EGS",w:1},
+  {id:"bilge",t:"⑥ 艙底水／油水分離器",w:1},
+  {id:"gray",t:"⑦ 灰水",w:1},
+  {id:"af",t:"⑧ 防污塗層",w:1},
+  {id:"onshore",t:"⑨ 留船送岸上處理",w:1},
+  {id:"eal",t:"⑩ 油-海界面潤滑油 EAL",w:1},
+  {id:"comp",t:"⑪ 豁免／傳票／不符合",w:1},
+  {id:"dBal",t:"🧪 壓艙水監測 DMR",w:1,g:"監測數據 DMR",c:m=>m.bal.mon==="Y"||m.dmrBal.length>0},
+  {id:"dEgs",t:"🧪 洗滌水監測 DMR",w:1,c:m=>m.egs.mon==="Y"||m.dmrEgs.length>0},
+  {id:"dBilge",t:"🧪 艙底水監測 DMR",w:1,c:m=>m.bilge.mon==="Y"||m.bilgeDmr.length>0},
+  {id:"dGray",t:"🧪 灰水監測 DMR",w:1,c:m=>m.gray.mon==="Y"||m.grayDmr.length>0},
+  {id:"cert",t:"✍ 認證人",g:"送出"},
+  {id:"review",t:"✅ 檢查與送出"}];
+const secOn=s=>!s.w||(M.usw==="Y"&&(!s.c||s.c(M)));
+const visSecs=()=>SECS.filter(secOn);
+
+/* ================= 表單元件 ================= */
+function lastHint(p,t,o){if(!BASE||o.nolast)return "";const b=gv(p,BASE),v=gv(p);if(b==null||str(b)===""&&str(v)==="")return "";if(str(b)===str(v))return "";
+  let s=str(b);if(t==="sel"||t==="yn"||t==="seg")s=lab(o.l||YN,s);return `<div class="last">去年：<b>${E(s||"（空白）")}</b></div>`;}
+function F(p,zh,en,t,o){o=o||{};LABELS[p]=zh;const v=gv(p)==null?"":gv(p);let inp="";const dis=RO?" disabled":"";
+  if(t==="yn"||t==="seg"){const l=t==="yn"?YN:o.l;inp=`<div class="seg">${l.map(([c,lb])=>`<button type="button" data-seg="${p}" data-v="${E(c)}" class="${String(v)===c?"on":""}"${dis}>${E(lb)}</button>`).join("")}</div>`;}
+  else if(t==="sel"){inp=`<select data-p="${p}"${o.re?' data-re="1"':""}${dis}><option value="">— 請選擇 —</option>${o.l.map(([c,lb])=>`<option value="${E(c)}"${String(v)===c?" selected":""}>${E(lb)}${o.code&&c!==lb?" ("+E(c)+")":""}</option>`).join("")}</select>`;}
+  else if(t==="area")inp=`<textarea data-p="${p}" maxlength="${o.max||500}" rows="2"${dis} placeholder="${E(o.ph||"")}">${E(v)}</textarea>`;
+  else if(t==="calc")inp=`<div style="font-size:16px;font-weight:700;color:var(--navy);padding:5px 0">${E(o.val)}</div>`;
+  else{const ty=t==="num"?"text":t;const im=t==="num"?` inputmode="decimal"`:"";inp=`<input data-p="${p}" type="${ty}"${im}${o.max?` maxlength="${o.max}"`:""}${o.re?' data-re="1"':""} value="${E(v)}" placeholder="${E(o.ph||"")}"${t==="time"?' step="1"':""}${dis}>`;}
+  return `<div class="q${o.req===false?"":" rq"}" data-q="${p}"><div class="ql"><b>${zh}</b>${en?`<small>${E(en)}</small>`:""}${o.hint?`<div class="hint">${o.hint}</div>`:""}</div><div class="qi">${inp}${lastHint(p,t,o)}</div></div>`;}
+/* 表格裡的小格子 */
+function C(p,t,o){o=o||{};if(o.lab)LABELS[p]=o.lab;const v=gv(p)==null?"":gv(p);const dis=RO?" disabled":"";let ph=o.ph||"";if(!ph&&BASE&&!o.nolast){const b=gv(p,BASE);if(b!=null&&str(b)!==""&&str(v)==="")ph=t==="sel"?"":String(b);}
+  if(t==="sel")return `<select data-p="${p}"${o.re?' data-re="1"':""}${dis}><option value="">${o.blank||"—"}</option>${o.l.map(([c,lb])=>`<option value="${E(c)}"${String(v)===c?" selected":""}>${E(lb)}</option>`).join("")}</select>`;
+  const im=t==="num"?` inputmode="decimal"`:"";return `<input data-p="${p}" type="${t==="num"?"text":t}"${im}${o.max?` maxlength="${o.max}"`:""}${o.re?' data-re="1"':""} value="${E(v)}" placeholder="${E(ph)}"${o.w?` style="min-width:${o.w}px"`:""}${t==="time"?' step="1"':""}${dis}>`;}
+const btn=(act,txt,cls,extra)=>RO?"":`<button type="button" class="btn sm ${cls||""}" data-act="${act}"${extra||""}>${txt}</button>`;
+function confBox(id){const on=!!(M._ok||{})[id];return `<div class="conf${on?" on":""}"><label style="display:flex;gap:8px;align-items:center;cursor:pointer;font-weight:700"><input type="checkbox" data-ok="${id}"${on?" checked":""}${RO?" disabled":""}> ✔ 本段已逐項確認${BASE?"（已和去年比對、修改成今年的情況）":""}</label><span class="mut" style="font-size:12px">每一段都要勾選確認後才能送出</span></div>`;}
+
+/* ================= 各段畫面 ================= */
+const R={};
+R.vessel=()=>`<h2>① 船舶基本資料 <small class="mut">Vessel Information</small></h2>
+  ${F("name","船名（要和 EPA 登記的一模一樣）","Vessel Name","text",{max:500,hint:OFFICE?"":"船名由公司維護，船上不用改"})}
+  ${F("noi","2013 VGP 是否已提交 NOI（或 PARI 年報）？","For the 2013 VGP, was either an NOI or (for vessels only required to prepare a PARI form) an annual report submitted for this vessel?","yn")}
+  ${M.noi==="Y"?F("track","2013 VGP 追蹤號碼","2013 VGP Tracking Number（VP 開頭 9 碼，例 VPBB6008P）","text",{max:9,ph:"VP_______"}):""}
+  ${M.noi==="N"?`${F("pari.type","船舶類型","Vessel Type","sel",{l:LK.VesselType,re:1})}${M.pari.type==="O"?F("pari.otherType","其他船舶類型","Other Vessel Type","text",{max:500}):""}
+    ${F("pari.len","船長","Vessel Dimensions Length","num",{max:4})}${F("pari.lenU","船長單位","Length Units","sel",{l:LK.Length})}
+    ${F("pari.ton","噸位","Vessel Dimensions Tonnage","num",{max:6})}${F("pari.tonU","噸位單位","Tonnage Units","sel",{l:LK.Weight})}${F("pari.build","建造日期","Date of Vessel Construction","date")}`:""}
+  ${F("usw","本年度（"+YEAR+"）是否曾在本許可適用的美國水域航行？","Did your vessel operate in waters subject to this permit during the selected calendar year?","yn",{hint:"選「否」→ 其他題目都不用填，直接到「認證人」→ 送出"})}
+  ${M.usw==="N"?`<div class="ban g">本年度沒有進美國水域：年報只需要船名、追蹤號碼、認證人資料。</div>`:""}`;
+R.region=()=>{const ks=[["gulf","墨西哥灣 Gulf Coast"],["pac","太平洋岸 Pacific Coast"],["atl","大西洋岸 Atlantic Coast"],["miss","密西西比-俄亥俄河系 Mississippi-Ohio River System"],["gl","五大湖 Great Lakes"],["pr","波多黎各及美屬維京群島 Puerto Rico and the US Virgin Islands"],["oth","其他美國區域 Other U.S. Region"]];
+  const sum=ks.reduce((a,[k])=>a+(Number(str(M.reg[k]))||0),0);
+  return `<h2>② 美國水域航行比例 <small class="mut">Question 1</small></h2><p class="lead">本年度在各美國區域的大約時間比例（%，整數 0～100；沒去過填 0 或空白）。合計要大於 0、不超過 100。</p>
+  ${ks.map(([k,l])=>F("reg."+k,l,"","num",{max:3,req:false,re:1,ph:"0"})).join("")}
+  ${Number(str(M.reg.oth))>0?F("reg.othName","其他美國區域是哪裡？",'Identify "Other" US Region',"text",{max:150}):""}
+  <div class="ban ${sum>0&&sum<=100?"g":"w"}">合計：<b>${sum}%</b> ${sum>0&&sum<=100?"✔":"（要大於 0、不超過 100）"}</div>`;};
+R.insp=()=>`<h2>③ 船體檢查 <small class="mut">Question 2a / 2b</small></h2>
+  ${F("insp.inland","本船是否為 (1) 曾在美國內陸水域以外航行的船，或 (2) ≥300 GT 的內陸船（非無人無動力駁船）？","Is this either (1) a vessel that operated outside of US inland waters or (2) an inland vessel greater than or equal to 300 GT (but not an unmanned, unpowered barge)?","yn",{hint:"遠洋船選「是」"})}
+  ${M.insp.inland==="Y"?`${F("insp.dd","本年度是否有進塢檢查？","Did you conduct drydock inspections during this calendar year?","yn")}
+    ${M.insp.dd==="Y"?F("insp.ddLast","最近一次進塢檢查日期","Most Recent drydock inspection date","date"):""}
+    ${F("insp.ddNext","下次預定進塢日期","Next Scheduled Drydock date","date")}
+    ${F("insp.ann","本年度是否有做年度檢查？","Did you conduct an annual inspection during this calendar year?","yn")}
+    ${M.insp.ann==="Y"?F("insp.annLast","最近一次年度檢查日期","Most recent annual inspection date","date"):""}
+    ${F("insp.routine","本年度所有規定的例行檢查是否都有做？","Were all required routine inspections performed during this calendar year?","yn")}
+    ${M.insp.routine==="N"?F("insp.missed","漏做了幾次例行檢查？","If no, how many routine inspections were missed?","seg",{l:LK.Count}):""}
+    ${F("insp.below","最近一次水下（或進塢）船體檢查日期","Last below water (or drydock) hull inspection date","date")}`:""}
+  ${F("insp.freq","例行檢查平均頻率","Average routine inspection frequency","sel",{l:LK.InspectionFrequency,re:1})}
+  ${M.insp.freq==="OTHER"?F("insp.freqOther","其他頻率說明","Other routine inspection frequency","text",{max:150}):""}`;
+R.ballast=()=>{const b=M.bal,tk=b.tanks||[];return `<h2>④ 壓艙水 <small class="mut">Question 3a · Tab 2 / 3a / 3b / 3c</small></h2>
+  ${F("bal.disch","本年度是否在美國水域排放壓艙水？","Did this vessel discharge ballast water into US waters during this calendar year?","yn")}
+  <h3>壓艙水艙清單 <span class="pill p-draft">共 ${tk.length} 艙</span> ${btn("tankAdd","＋ 新增一艙")} ${btn("tankPaste","📋 從 Excel 貼上")}</h3>
+  <p class="lead">艙數會自動等於這張表的筆數（EPA 會比對）。容量填整數。</p>
+  <div class="tw"><table class="g"><thead><tr><th>#</th><th>艙名 Tank Identifier</th><th>類型 Tank Type</th><th>其他類型</th><th>容量 Capacity</th><th>單位</th><th></th></tr></thead><tbody>
+  ${tk.map((t,i)=>`<tr><td class="nm">${i+1}</td><td>${C(`bal.tanks.${i}.id`,"text",{max:100,w:130,lab:`第${i+1}艙 艙名`})}</td><td>${C(`bal.tanks.${i}.type`,"sel",{l:LK.TankType,re:1})}</td><td>${t.type==="OTHER"?C(`bal.tanks.${i}.otherType`,"text",{max:300}):'<span class="mut">—</span>'}</td><td>${C(`bal.tanks.${i}.vol`,"num",{w:80,lab:`第${i+1}艙 容量`})}</td><td>${C(`bal.tanks.${i}.unit`,"sel",{l:LK.Volume})}</td><td>${btn("del","✕","red",` data-arr="bal.tanks" data-i="${i}"`)}</td></tr>`).join("")||`<tr><td colspan="7" class="mut">還沒有艙櫃資料</td></tr>`}
+  </tbody></table></div>
+  ${F("bal.bwts","本船是否有壓艙水處理系統（BWTS）？","Does this vessel have a ballast water treatment system?","yn")}
+  ${b.bwts==="Y"?(b.sys||[]).map((s,i)=>sysCard(s,i)).join("")+`<div>${btn("sysAdd","＋ 新增一套壓艙水處理系統")}</div>`:""}
+  ${F("bal.mon","本年度是否有收集壓艙水排放的分析監測數據？","Did you collect analytical monitoring data for ballast water discharges from this vessel during this calendar year?","yn",{hint:"選「是」→ 要填「🧪 壓艙水監測 DMR」"})}
+  ${F("bal.eez","本年度是否曾在 EEZ 外、離岸 200 浬以上航行，並經聖勞倫斯航道進入五大湖？","Did this vessel operate outside the EEZ and more than 200 nm from any shore and enter the Great Lakes via the St. Lawrence Seaway System during this calendar year?","yn")}
+  ${b.eez==="Y"?F("bal.glDisch","本年度是否在五大湖排放壓艙水？","Did this vessel discharge ballast water into the Great Lakes during this calendar year?","yn"):""}
+  ${b.eez==="Y"&&b.glDisch==="Y"?F("bal.glExch","所有五大湖的排放是否都有做壓艙水交換／沖洗？","Did this vessel conduct ballast water exchange and/or flushing for all discharges to the Great Lakes?","seg",{l:LK.WaterExchange.map(x=>[x[0],x[1].trim()])}):""}`;};
+function sysCard(s,i){const p="bal.sys."+i;const tech=s.tech||[];return `<div class="sub"><div class="hd"><b>壓艙水處理系統 ${i+1}</b><span class="mut">Tab 3a / 3b / 3c</span><span style="flex:1"></span>${btn("del","刪除這套","red",` data-arr="bal.sys" data-i="${i}"`)}</div>
+  ${F(p+".desc","系統描述（DMR 會用這個名稱對應，請固定不要改）","Ballast Treatment System Description","text",{max:500,re:1})}
+  ${F(p+".sup","製造商","System Supplier","text",{max:500})}${F(p+".model","型號","System Model","text",{max:500})}
+  ${F(p+".inst","安裝日期","Installation Date","date")}${F(p+".first","首次使用日期","First Date of Operation","date")}
+  <div class="q rq" data-q="${p}.tech"><div class="ql"><b>處理技術（可複選）</b><small>Identify each technology type that applies (Tab 3b)</small></div><div class="qi"><div class="chk">${TECH_ORDER.map(c=>`<label class="${tech.includes(c)?"on":""}"><input type="checkbox" data-tech="${p}" value="${E(c)}"${tech.includes(c)?" checked":""}${RO?" disabled":""}>${E(lab(LK.TechnologyType,c))}</label>`).join("")}</div>${lastHintArr(p+".tech")}</div></div>
+  ${tech.includes("OTHER")?F(p+".techOther","其他處理技術","Identify Other Treatment Technology Type","text",{max:150}):""}
+  ${F(p+".ta","是否為型式認可系統？","Type Approved?","yn")}
+  ${s.ta==="Y"?`<div class="q rq" data-q="${p}.flags"><div class="ql"><b>型式認可的船旗國主管機關</b><small>Flag Administration Approval (Tab 3c)</small></div><div class="qi">${(s.flags||[]).map((f,j)=>`<div style="display:flex;gap:6px;margin-bottom:5px">${C(`${p}.flags.${j}.code`,"sel",{l:LK.FlagState,re:1})}${f.code==="OTHER"?C(`${p}.flags.${j}.other`,"text",{max:500,ph:"Other Flag"}):""}${btn("del","✕","red",` data-arr="${p}.flags" data-i="${j}"`)}</div>`).join("")}${btn("flagAdd","＋ 新增船旗國","",` data-p2="${p}"`)}</div></div>
+    ${F(p+".taData","型式認可資料是否都可提供給 USEPA/USCG？","All Type Approval Data Available to USEPA/USCG?","seg",{l:YNX})}`:""}
+  ${F(p+".ams","此系統是否被 USCG 認定為替代管理系統（AMS）？","System determined by USCG to be an Alternate Management System?","seg",{l:YNX})}
+  ${F(p+".yearDone","本年度所有 BWTS 監測是否都完成？","All applicable BWTS monitoring completed during calendar year?","yn")}
+  ${F(p+".monthly","每月功能監測是否完成？","Monthly Functionality Monitoring Completed?","yn")}
+  ${F(p+".calib","是否至少每年校正一次？","Calibration Completed at Least Annually?","yn")}
+  ${F(p+".bio","生物監測是否都完成？","All Biological Monitoring Completed?","yn")}
+  ${F(p+".bioN","生物監測採樣次數","Number of Biological Monitoring Sampling Events","num",{max:3})}
+  ${F(p+".res","殘留殺菌劑／衍生物監測是否完成？","Residual Biocide/Derivative Monitoring Completed?","yn")}
+  ${F(p+".resInit","殘留殺菌劑 初次監測次數","Number of Initial Res. Bio/Deriv Mon. Events","num",{max:3})}
+  ${F(p+".resMaint","殘留殺菌劑 維持監測次數","Number of Maint. Res. Bio/Deriv Mon. Events","num",{max:3})}</div>`;}
+function lastHintArr(p){if(!BASE)return "";const b=gv(p,BASE)||[],v=gv(p)||[];if(JSON.stringify([...b].sort())===JSON.stringify([...v].sort()))return "";return `<div class="last">去年：<b>${E(b.map(c=>lab(LK.TechnologyType,c)).join("、")||"（無）")}</b></div>`;}
+R.egs=()=>`<h2>⑤ 廢氣洗滌器 EGS <small class="mut">Question 3b</small></h2>
+  ${F("egs.has","本船是否有廢氣洗滌器？","Does this vessel have an exhaust gas scrubber?","yn")}
+  ${M.egs.has==="Y"?F("egs.disch","本年度是否在美國水域排放洗滌水？","Did this vessel discharge exhaust gas scrubber washwater into US waters during this calendar year?","yn"):""}
+  ${F("egs.mon","本年度是否有收集洗滌水的分析監測數據？","Did you collect analytical monitoring data for exhaust gas scrubber washwater discharges from this vessel during this calendar year?","yn",{hint:"選「是」→ 要填「🧪 洗滌水監測 DMR」"})}`;
+R.bilge=()=>{const b=M.bilge;return `<h2>⑥ 艙底水／油水分離器 <small class="mut">Question 3c</small></h2>
+  ${F("bilge.ows","本船是否有油水分離器（OWS）？","Does this vessel have an oily water separator (OWS)?","yn")}
+  ${F("bilge.gt400","本船是否大於 400 GT？","Is your vessel greater than 400 GT?","yn")}
+  ${b.gt400==="Y"?F("bilge.disch","本年度是否在美國水域（3 浬內）排放艙底水？","Did this vessel discharge bilgewater into US waters (within 3 nm) during this calendar year?","yn"):""}
+  ${b.gt400==="Y"&&b.disch==="Y"?`${F("bilge.appG","是否在 VGP 附錄 G 所列水域排放艙底水？","Did this vessel discharge bilgewater into any US waters identified in Appendix G of the 2013 VGP during this calendar year?","yn")}
+    ${b.appG==="Y"?F("bilge.appGReason","為什麼在附錄 G 水域排放？","Why did this vessel discharge bilgewater into US waters identified in Appendix G?","seg",{l:LK.SafetyReason}):""}
+    ${F("bilge.outside","本年度是否定期（至少每月一次）航行到領海外？","Did this vessel regularly sail outside the territorial sea (at least once a month) during this calendar year?","yn")}
+    ${b.outside==="Y"?F("bilge.w1nm","是否在距岸 1 浬內排放處理過的艙底水？","Did this vessel discharge treated bilgewater within 1 nm of shore during this calendar year?","yn"):""}
+    ${b.outside==="Y"&&b.w1nm==="Y"?F("bilge.w1nmReason","為什麼在距岸 1 浬內排放？","Why did this vessel discharge bilgewater within 1 nm of shore?","seg",{l:LK.InfeasibleReason}):""}
+    ${b.outside==="Y"&&b.w1nm==="Y"&&b.w1nmReason==="INFEASIBLE"?F("bilge.infeasible","為什麼技術上不可行？","Why technologically infeasible?","area",{max:500}):""}
+    ${b.outside==="Y"&&b.w1nm==="Y"&&b.w1nmReason==="OTHER"?F("bilge.otherReason","其他原因說明",'Describe "other" reason why discharged bilgewater within 1 nm of shore.',"area",{max:500}):""}
+    ${F("bilge.lowSpeed","是否在船速低於 6 節時排放處理過的艙底水？","Did this vessel discharge treated bilgewater into US waters when the vessel was sailing at speeds less than 6 knots during this calendar year?","yn")}
+    ${b.lowSpeed==="Y"?F("bilge.lowSpeedReason","為什麼在低於 6 節時排放？","Why did this vessel discharge bilgewater when the vessel was sailing at speeds less than 6 knots?","seg",{l:LK.SafetyReason}):""}`:""}
+  ${F("bilge.mon","本年度是否有收集艙底水的分析監測數據？","Did you collect analytical monitoring data for bilgewater discharges from this vessel during this calendar year?","seg",{l:LK.BilgewaterMonitoring.map(x=>[x[0],x[0]==="X"?"符合豁免 Qualified for waiver":x[0]==="Y"?"是 Yes":"否 No"]),hint:"選「是」→ 要填「🧪 艙底水監測 DMR」"})}`;};
+R.gray=()=>{const g=M.gray;return `<h2>⑦ 灰水 <small class="mut">Question 3d · Tab 4</small></h2>
+  ${F("gray.disch","本年度是否在美國水域排放（處理或未處理的）灰水？","Did this vessel discharge treated or untreated graywater into US waters during this calendar year?","sel",{l:LK.Graywater.map(x=>[x[0],({TREATED:"是，只有處理過的 ",UNTREATED:"是，只有未處理的 ",BOTH:"是，處理和未處理都有 ",NONE:"否 "})[x[0]]+"("+x[1]+")"])})}
+  ${F("gray.ts","本船是否有並使用灰水（或灰水混合污水）處理系統？","Does this vessel have and use a treatment system for graywater or graywater mixed with sewage?","yn")}
+  ${g.ts==="Y"?`<div class="tw"><table class="g"><thead><tr><th>#</th><th>製造商 Manufacturer</th><th>型式／設計 Type/Design</th><th></th></tr></thead><tbody>${(g.sys||[]).map((s,i)=>`<tr><td class="nm">${i+1}</td><td>${C(`gray.sys.${i}.mfr`,"text",{max:500})}</td><td>${C(`gray.sys.${i}.type`,"text",{max:500})}</td><td>${btn("del","✕","red",` data-arr="gray.sys" data-i="${i}"`)}</td></tr>`).join("")}</tbody></table></div>${btn("add","＋ 新增灰水處理系統",""," data-arr=\"gray.sys\"")}`:""}
+  ${F("gray.subj","本年度是否須依 VGP 2.2.15、5.1 或 5.2 做灰水分析監測？","Is this vessel subject to graywater analytical monitoring requirements in Parts 2.2.15, 5.1, or 5.2 for this calendar year?","yn")}
+  ${F("gray.mon","本年度是否有收集灰水的分析監測數據？","Did you collect analytical monitoring data for graywater discharges from this vessel during the calendar year?","yn",{hint:"選「是」→ 要填「🧪 灰水監測 DMR」"})}`;};
+R.af=()=>`<h2>⑧ 防污塗層 <small class="mut">Question 3e</small></h2>
+  ${F("af.has","本船是否有防污塗層？","Does this vessel have an anti-foulant coating?","yn")}
+  ${M.af.has==="Y"?`${F("af.code","防污塗層種類","Type of anti-fouling hull coating on this vessel","seg",{l:LK.AntiFouling})}${F("af.product","使用的防污塗料產品","What anti-fouling coating products are used?","text",{max:500})}${F("af.date","最近一次塗裝日期","Date anti-fouling hull coating last applied?","date")}`:""}`;
+R.onshore=()=>`<h2>⑨ 留船送岸上處理 <small class="mut">Question 4</small></h2>
+  ${F("dis.onshore","本年度是否有把日常作業的排放物留在船上、送岸上處理？","Did this vessel store any discharges incidental to the normal operation on board for onshore disposal during this calendar year?","yn")}
+  ${M.dis.onshore==="Y"?`${F("dis.types","留船的排放物種類","Types of discharges stored?","area",{max:500})}${F("dis.method","處理方式","Disposal method for stored discharges?","area",{max:500})}`:""}`;
+R.eal=()=>{const o=M.ots;return `<h2>⑩ 油-海界面潤滑油 EAL <small class="mut">Question 5 · Tab 5</small></h2>
+  ${F("ots.has","本船是否有 VGP 2.2.9 所列的油-海界面？","Does this vessel have any oil to sea interfaces as identified in Part 2.2.9 of the 2013 VGP?","yn")}
+  ${o.has==="Y"?`${(o.list||[]).map((x,i)=>{const p="ots.list."+i;return `<div class="sub"><div class="hd"><b>油-海界面 ${i+1}</b><span style="flex:1"></span>${btn("del","刪除","red",` data-arr="ots.list" data-i="${i}"`)}</div>
+    ${F(p+".code","油-海界面","Oil to sea interface","sel",{l:LK.OilToSea,re:1})}${x.code==="OTHER"?F(p+".other","其他界面",'Identify "other" oil to sea interface','text',{max:500}):""}
+    ${F(p+".eal","本年度此界面是否使用環保潤滑油（EAL）？","Did this vessel use EALs for this oil to sea interface this calendar year?","seg",{l:LK.EAL.map(x=>[x[0],x[0]==="Y"?"是 Yes":x[0]==="N"?"否 No":"部分 Yes for some"])})}
+    ${x.eal==="Y"||x.eal==="X"?F(p+".brand","使用的 EAL 品牌","Identify the brands of EALs used","text",{max:500}):""}
+    ${x.eal==="N"||x.eal==="X"?F(p+".reason","為什麼沒用 EAL、以及改用的計畫（含時程）","Describe why not using EALs and plans to do so","area",{max:500}):""}</div>`;}).join("")}${btn("add","＋ 新增油-海界面",""," data-arr=\"ots.list\"")}`:""}`;};
+R.comp=()=>{const c=M.comp;return `<h2>⑪ 安全豁免／傳票／不符合 <small class="mut">Question 6 / 7 / 8 · Tab 6</small></h2>
+  ${F("comp.safety","本年度是否因安全理由申請豁免，而無法符合 VGP 排放限值？","Did this vessel have to claim a safety exemption for any discharge and was therefore unable to meet VGP effluent limits during this calendar year?","yn")}
+  ${c.safety==="Y"?`${F("comp.safetyDis","豁免的排放種類","Types of discharges for which safety exemption claimed","area",{max:500})}${F("comp.safetyReason","豁免原因","Reason claimed for safety exemption","area",{max:500})}`:""}
+  ${F("comp.cit","是否收到 EPA 或美國海岸防衛隊（USCG）的環保違規傳票或警告？","Did you receive any citations or warnings from EPA or the Coast Guard for any environmental violations for this vessel?","yn")}
+  ${c.cit==="Y"?F("comp.citExpl","傳票／警告說明","Explain citations or warnings.","area",{max:500}):""}
+  ${F("comp.nc","本年度是否有不符合 VGP 規定的情形？","Any instances of noncompliance this year?","yn")}
+  ${c.nc==="Y"?`${(c.ncList||[]).map((x,i)=>{const p="comp.ncList."+i;return `<div class="sub"><div class="hd"><b>不符合 ${i+1}</b><span style="flex:1"></span>${btn("del","刪除","red",` data-arr="comp.ncList" data-i="${i}"`)}</div>
+    ${F(p+".date","日期","Date","date")}${F(p+".req","影響的 VGP 條款","VGP Requirement Affected","text",{max:100})}${F(p+".desc","不符合情形說明","Description of Noncompliance","area",{max:500})}${F(p+".cause","原因","Cause of Noncompliance","area",{max:500})}${F(p+".action","已執行的矯正措施","Description of Corrective Action Performed","area",{max:500})}</div>`;}).join("")}${btn("add","＋ 新增一筆不符合",""," data-arr=\"comp.ncList\"")}`:""}`;};
+R.cert=()=>`<h2>✍ 認證人 <small class="mut">Certifier Information</small></h2><p class="lead">在 EPA eNOI 系統簽署送出年報的人（公司統一維護）。</p>
+  ${F("cert.first","名 First Name","Certifier First Name","text",{max:150})}${F("cert.last","姓 Last Name","Certifier Last Name","text",{max:150})}
+  ${F("cert.title","職稱","Certifier Title","text",{max:150})}${F("cert.email","Email","Certifier email address","text",{max:100})}`;
+/* ---- DMR：壓艙水 ---- */
+const mthBar=(p,arr)=>`<div class="mths">${MON.map((m,i)=>`<button type="button" data-mth="${p}" data-i="${i}" class="${(arr||[])[i]?"on":""}"${RO?" disabled":""}>${m}</button>`).join("")}</div>`;
+R.dBal=()=>{const us=M.dmrBal,sysD=(M.bal.sys||[]).map(s=>str(s.desc)).filter(Boolean);return `<h2>🧪 壓艙水監測 DMR <small class="mut">Tab 7a～7e</small></h2>
+  <p class="lead">每一套壓艙水處理系統一個「監測單元」：先點今年在美國水域排放的月份，再填每月功能監測（7b）和採樣分析結果（7c～7e）。${BASE?"<b>灰字是去年的數值</b>，只給參考，今年的數據要重新填。":""}</p>
+  ${us.map((u,ui)=>balUnit(u,ui,sysD)).join("")}<div>${btn("balUnitAdd","＋ 新增監測單元（一套 BWTS）")}</div>`;};
+function balUnit(u,ui,sysD){const P="dmrBal."+ui;const show=SHOWALL[P];const mlist=MON.map((_,i)=>i).filter(i=>show||(u.months||[])[i]||(u.func||[]).some(f=>(f.m||[])[i]&&["n","min","avg","max"].some(k=>str(f.m[i][k])!=="")));
+  const tech=((M.bal.sys||[]).find(s=>str(s.desc)===str(u.desc))||{}).tech||[];
+  return `<div class="sub"><div class="hd"><b>監測單元 ${ui+1}</b><span style="flex:1"></span>${btn("del","刪除單元","red",` data-arr="dmrBal" data-i="${ui}"`)}</div>
+  ${F(P+".desc","處理系統（要和 ④ 的系統描述一模一樣）","Ballast Water Treatment System Descriptor","sel",{l:[...new Set(sysD.concat(str(u.desc)?[str(u.desc)]:[]))].map(d=>[d,d]),re:1,nolast:1})}
+  <div class="q rq"><div class="ql"><b>今年在美國水域排放壓艙水的月份（7a）</b><small>Identify the months that the vessel discharged ballast water in US waters</small></div><div class="qi">${mthBar(P+".months",u.months)}</div></div>
+  <h3>每月功能監測（7b） ${btn("funcAdd","＋ 新增監測參數","",` data-p2="${P}"`)} ${btn("allMon",show?"只看排放月份":"顯示 12 個月","",` data-p2="${P}"`)}</h3>
+  ${(u.func||[]).map((f,fi)=>{const p=`${P}.func.${fi}`;const pl=LK.BallastFunc.filter(x=>x[0]===f.tech).map(x=>[x[2],x[1]]);return `<div class="sub" style="background:#fff"><div class="hd"><b>功能監測參數 ${fi+1}</b><span style="flex:1"></span>${btn("fillN","次數全填 CONTINUOUS","",` data-p2="${p}"`)} ${btn("del","刪除","red",` data-arr="${P}.func" data-i="${fi}"`)}</div>
+    ${F(p+".tech","處理技術","Technology Type","sel",{l:LK.DMRTechnologyType,re:1,hint:tech.length?"本系統勾的技術："+tech.map(c=>lab(LK.TechnologyType,c)).join("、"):""})}
+    ${F(p+".param","用來量測系統功能的參數（依技術列出）","Parameter Used to Measure System Functionality","sel",{l:pl})}
+    ${F(p+".details","參數量測說明（選填）","Details/Explanation of Parameter Measurement","area",{max:500,req:false})}
+    ${F(p+".unit","單位","Units（例 mg/L）","text",{max:30})}
+    ${F(p+".meth","量測方法","Measurement Method","sel",{l:LK.MeasurementMethod,re:1})}${f.meth==="OTHER"?F(p+".methOther","其他量測方法","Other Measurement Method","text",{max:100}):""}
+    ${F(p+".range","系統設計操作範圍","System Design Operating Range","area",{max:500})}
+    <div class="tw"><table class="g"><thead><tr><th>月份</th><th>本月量測次數 <small>(例 CONTINUOUS)</small></th><th>Min</th><th>Avg</th><th>Max</th></tr></thead><tbody>
+    ${mlist.map(i=>`<tr class="${(u.months||[])[i]?"":"dim"}"><td class="nm">${MON[i]} ${MON_EN[i]}</td><td>${C(`${p}.m.${i}.n`,"text",{max:20,w:110})}</td><td>${C(`${p}.m.${i}.min`,"num",{w:70})}</td><td>${C(`${p}.m.${i}.avg`,"num",{w:70})}</td><td>${C(`${p}.m.${i}.max`,"num",{w:70})}</td></tr>`).join("")||`<tr><td colspan="5" class="mut">先在上面點選排放月份，或按「顯示 12 個月」</td></tr>`}
+    </tbody></table></div></div>`;}).join("")}
+  <h3>採樣分析（7c 樣品資料、7d 生物、7e 殺菌劑） ${btn("balSmpAdd","＋ 新增樣品","",` data-p2="${P}"`)}</h3>
+  ${(u.samples||[]).map((s,si)=>{const p=`${P}.samples.${si}`;const allBc=SHOWALL[p];const bcl=BC_P.filter(([c,,tl])=>allBc||tl.some(t=>tech.includes(t))||Object.keys(s.bc||{}).includes(kc(c))&&["bl","val","meth","date"].some(k=>str(s.bc[kc(c)][k])!==""));
+    return `<div class="sub" style="background:#fff"><div class="hd"><b>樣品 ${si+1}</b><span style="flex:1"></span>${btn("del","刪除樣品","red",` data-arr="${P}.samples" data-i="${si}"`)}</div>
+    ${F(p+".no","樣品編號","Sample Number","text",{max:150,nolast:1})}${F(p+".date","採樣日期","Sample Date","date",{nolast:1})}
+    ${F(p+".usw","是否在美國水域採樣？","Sample taken when vessel in US Waters?","yn",{nolast:1})}${F(p+".port","舷外排放口位置","Overboard disch port location","text",{max:500,nolast:1})}
+    ${F(p+".lat","排放位置 緯度（十進位，南緯為負）","Discharge Location - Latitude（例 29.7563）","num",{nolast:1})}${F(p+".lon","排放位置 經度（十進位，西經為負）","Discharge Location - Longitude（例 -95.0136）","num",{nolast:1})}
+    <div class="mut" style="margin:8px 0 2px;font-weight:700">7d 生物監測結果</div>
+    <div class="tw"><table class="g"><thead><tr><th>參數</th><th>低於偵測／定量？</th><th>結果（或偵測/定量限）</th><th>單位</th><th>分析方法</th><th>分析日期</th></tr></thead><tbody>
+    ${BIO_P.map(([c,l,ml])=>{const q=`${p}.bio.${kc(c)}`;return `<tr><td class="nm">${E(l)}</td><td>${C(q+".bl","sel",{l:LK.BelowLimit,blank:"否（實測值）"})}</td><td>${C(q+".val","num",{w:80})}</td><td>${C(q+".unit","sel",{l:LK.BallastUnit1})}</td><td>${C(q+".meth","sel",{l:ml})}</td><td>${C(q+".date","date")}</td></tr>`;}).join("")}</tbody></table></div>
+    <div class="mut" style="margin:8px 0 2px;font-weight:700">7e 殺菌劑／衍生物監測結果 ${btn("allBc",allBc?"只顯示本系統相關參數":"顯示全部 13 項","",` data-p2="${p}"`)}</div>
+    <div class="tw"><table class="g"><thead><tr><th>參數</th><th>低於偵測／定量？</th><th>結果</th><th>單位</th><th>分析方法</th><th>分析日期</th></tr></thead><tbody>
+    ${bcl.map(([c,l])=>{const q=`${p}.bc.${kc(c)}`;return `<tr><td class="nm">${E(l)}</td><td>${C(q+".bl","sel",{l:LK.BelowLimit,blank:"否（實測值）"})}</td><td>${C(q+".val","num",{w:80})}</td><td>${c==="PH"?"S.U.":C(q+".unit","sel",{l:LK.BallastUnit2})}</td><td>${C(q+".meth","text",{max:200,w:130})}</td><td>${C(q+".date","date")}</td></tr>`;}).join("")||`<tr><td colspan="6" class="mut">本系統沒有勾會產生殺菌劑的技術；需要時按「顯示全部 13 項」</td></tr>`}</tbody></table></div>
+    ${btn("fillDate","分析日期全部＝採樣日期","",` data-p2="${p}"`)} ${btn("fillBdl","沒填的「低於偵測」全部設 BDL","",` data-p2="${p}"`)}</div>`;}).join("")}</div>`;}
+/* ---- DMR：洗滌水 ---- */
+R.dEgs=()=>`<h2>🧪 洗滌水監測 DMR <small class="mut">Tab 8a～8d</small></h2><p class="lead">每台洗滌器一個單元：排放月份（8a）、採樣事件與探頭讀數（8b）、入口／洗滌後／排放水分析（8c）、每月連續監測（8d）。${BASE?"<b>灰字是去年的數值</b>，今年的數據要重新填。":""}</p>
+  ${M.dmrEgs.map((u,ui)=>egsUnitH(u,ui)).join("")}<div>${btn("egsUnitAdd","＋ 新增 EGS 單元")}</div>`;
+function egsUnitH(u,ui){const P="dmrEgs."+ui;const cp=(u.cont||{}).p||{};return `<div class="sub"><div class="hd"><b>EGS 單元 ${ui+1}</b><span style="flex:1"></span>${btn("del","刪除單元","red",` data-arr="dmrEgs" data-i="${ui}"`)}</div>
+  ${F(P+".desc","EGS 單元描述（例 EGCS）","EGS Unit Descriptor","text",{max:500})}
+  <div class="q rq"><div class="ql"><b>今年在美國水域排放洗滌水的月份（8a）</b><small>Identify the months that the vessel discharged EGS water in US waters</small></div><div class="qi">${mthBar(P+".months",u.months)}<div class="mut" style="font-size:12px">都沒有就全部不要點（12 個月都是 N）</div></div></div>
+  <h3>採樣事件（8b／8c） ${btn("egsSmpAdd","＋ 新增採樣事件","",` data-p2="${P}"`)}</h3>
+  ${(u.samples||[]).map((s,si)=>{const p=`${P}.samples.${si}`;return `<div class="sub" style="background:#fff"><div class="hd"><b>採樣事件 ${si+1}</b><span style="flex:1"></span>${btn("del","刪除","red",` data-arr="${P}.samples" data-i="${si}"`)}</div>
+    ${F(p+".no","採樣事件編號","Sample Event Number","text",{max:150,nolast:1})}
+    ${F(p+".down","是否在處理後、稀釋前採放流樣？","Discharge sampling performed downstream of treatment but upstream of any dilution prior to discharge?","yn",{nolast:1})}
+    ${F(p+".flow","流量","Flow Rate","num",{nolast:1})}${F(p+".flowU","流量單位","Flow Rate Units","sel",{l:LK.EGSFlow,nolast:1})}
+    ${F(p+".usw","是否在美國水域採樣？","Treated EGS discharge washwater samples taken when vessel in US waters?","yn",{nolast:1})}
+    ${F(p+".lat","排放位置 緯度","Discharge Location - Latitude","num",{nolast:1})}${F(p+".lon","排放位置 經度","Discharge Location - Longitude","num",{nolast:1})}
+    ${F(p+".mcr","最大連續額定或 80%（MWh）","Max Cont. Rating or 80% (in MWh)","num",{nolast:1})}${F(p+".ph","採樣時 pH 探頭讀數（S.U.）","pH probe reading at time discharge water sampled","num",{nolast:1})}
+    ${F(p+".pahMon","採樣時是否連續監測 PAH？","Did you monitor PAHs continuously at the time of sample collection?","yn",{nolast:1})}${F(p+".pah","採樣時 PAH 探頭讀數（ug/l PAHphe）","PAH probe reading at time discharge water sampled","num",{nolast:1})}
+    ${F(p+".turb","採樣時濁度探頭讀數","Turbidity Probe reading at time discharge water sampled","num",{nolast:1})}${F(p+".turbU","濁度單位","Turbidity probe units","seg",{l:LK.Turbidity,nolast:1})}
+    <div class="mut" style="margin:10px 0 4px;font-weight:700">8c 分析結果（每種樣品一組）：${LK.SampleType.map(([c,l])=>btn("egsResAdd","＋ "+({IW:"入口 Inlet",PSW:"洗滌後 Post Scrubber",DW:"排放 Discharge"})[c],"",` data-p2="${p}" data-ty="${c}"`)).join(" ")}</div>
+    ${(s.res||[]).map((g,gi)=>egsRes(g,`${p}.res.${gi}`,`${p}.res`,gi)).join("")}</div>`;}).join("")}
+  <h3>每月連續監測（8d）</h3>
+  ${F(P+".cont.add","洗滌水處理添加劑及劑量（沒有填 NIL）","List any exhaust gas scrubber treatment system additive(s) and dosage(s)","text",{max:500})}
+  ${CONT_P.map(([c,l,ul])=>{const p=`${P}.cont.p.${c}`;return `<div class="sub" style="background:#fff"><div class="hd"><b>${E(l)}</b></div>
+    ${ul.length>1?F(p+".unit","單位","Units","seg",{l:ul}):`<div class="q"><div class="ql"><b>單位</b></div><div class="qi"><b>${E(ul[0][1])}</b></div></div>`}
+    ${F(p+".cal","探頭校正日期","Probe Calibration Date","date",{nolast:1})}
+    <div class="tw"><table class="g"><thead><tr><th>月份</th><th>Min</th><th>Avg</th><th>Max</th></tr></thead><tbody>${MON.map((m,i)=>`<tr><td class="nm">${m} ${MON_EN[i]}</td><td>${C(`${p}.m.${i}.min`,"num",{w:70})}</td><td>${C(`${p}.m.${i}.avg`,"num",{w:70})}</td><td>${C(`${p}.m.${i}.max`,"num",{w:70})}</td></tr>`).join("")}</tbody></table></div></div>`;}).join("")}</div>`;}
+function egsRes(g,q,arr,gi){return `<div class="sub"><div class="hd"><b>${E(({IW:"入口 Inlet",PSW:"洗滌後 Post Scrubber",DW:"排放 Discharge"})[g.type]||"樣品")}</b>${F(q+".date","採樣日期","Sample Date","date",{nolast:1})}<span style="flex:1"></span>${btn("fillEgsDate","分析日期全部套用…","",` data-p2="${q}"`)} ${btn("fillBdl2","空白的低於偵測設 BDL","",` data-p2="${q}"`)} ${btn("del","刪除這組","red",` data-arr="${arr}" data-i="${gi}"`)}</div>
+  <div class="tw"><table class="g"><thead><tr><th>參數</th><th>低於偵測／定量？</th><th>結果</th><th>單位</th><th>分析方法</th><th>其他方法</th><th>分析日期</th></tr></thead><tbody>
+  ${EGS_P.map(c=>{const z=`${q}.r.${kc(c)}`,r=(g.r||{})[kc(c)]||{};return `<tr><td class="nm">${E(lab(LK.EGSParameter,c))}</td><td>${C(z+".bl","sel",{l:LK.BelowLimit,blank:"否（實測值）"})}</td><td>${C(z+".val","num",{w:70})}</td><td>${c==="PH"?"S.U.":C(z+".unit","sel",{l:egsUnit(c)})}</td><td>${C(z+".meth","sel",{l:egsMeth(c),re:1})}</td><td>${r.meth==="OTHER"?C(z+".other","text",{max:200,w:110}):""}</td><td>${C(z+".date","date")}</td></tr>`;}).join("")}</tbody></table></div></div>`;}
+/* ---- DMR：艙底水 ---- */
+R.dBilge=()=>`<h2>🧪 艙底水監測 DMR <small class="mut">Tab 9</small></h2><p class="lead">每一次艙底水採樣一筆。${BASE?"<b>灰字是去年的數值</b>，今年要重新填。":""}</p>
+  ${M.bilgeDmr.map((s,i)=>{const p="bilgeDmr."+i;return `<div class="sub"><div class="hd"><b>艙底水樣品 ${i+1}</b><span style="flex:1"></span>${btn("del","刪除","red",` data-arr="bilgeDmr" data-i="${i}"`)}</div>
+    ${F(p+".no","樣品編號","Sample Number","text",{max:40})}${F(p+".desc","艙底水處理設備描述（例 OWS）","Bilgewater Unit Descriptor","text",{max:150})}
+    ${F(p+".date","採樣日期","Sample Date","date",{nolast:1})}${F(p+".time","採樣時間（選填）","Sample Time","time",{req:false,nolast:1})}
+    ${F(p+".usw","是否在美國水域採樣？","Sample taken when vessel in US Waters?","yn",{nolast:1})}${F(p+".port","舷外排放口位置","Overboard Discharge Port Location","text",{max:200})}
+    ${F(p+".lat","排放位置 緯度","Vessel Disch. Location - Latitude","num",{nolast:1})}${F(p+".lon","排放位置 經度","Vessel Disch. Location - Longitude","num",{nolast:1})}
+    ${F(p+".bl","油脂結果是否低於偵測／定量？（選填）","Identify if sample below detection or below quantitation?","sel",{l:LK.BelowLimit,req:false,nolast:1})}
+    ${F(p+".val","油脂（O&G）含量結果","O&G Sample Result","num",{nolast:1})}${F(p+".unit","結果單位","Units","sel",{l:LK.BilgewaterUnit})}
+    ${F(p+".meth","分析方法（選填）","Analytical Method","sel",{l:LK.BilgewaterMethod,req:false})}${F(p+".adate","分析日期（選填）","Analysis Date","date",{req:false,nolast:1})}
+    ${F(p+".ocm","OCM（油份監測器）讀數","OCM Value","num",{nolast:1})}${F(p+".ocmU","OCM 單位","OCM Units","sel",{l:LK.BilgewaterUnit})}
+    ${F(p+".make","OCM 廠牌","OCM Make","text",{max:150})}${F(p+".model","OCM 型號","OCM Model","text",{max:150})}
+    ${F(p+".cal","OCM 校正日期","OCM Calibration Date","date",{nolast:1})}${F(p+".calName","校正人員／公司（選填）","Calibrator Name","text",{max:150,req:false,nolast:1})}
+    ${F(p+".add","油水分離器添加劑（沒有填 NIL）","Oil/Water Separator Additives","text",{max:500})}</div>`;}).join("")}
+  <div>${btn("add","＋ 新增艙底水樣品",""," data-arr=\"bilgeDmr\"")}</div>`;
+/* ---- DMR：灰水 ---- */
+R.dGray=()=>`<h2>🧪 灰水監測 DMR <small class="mut">Tab 10a / 10b</small></h2>
+  ${M.grayDmr.map((s,i)=>{const p="grayDmr."+i;return `<div class="sub"><div class="hd"><b>灰水樣品 ${i+1}</b><span style="flex:1"></span>${btn("del","刪除","red",` data-arr="grayDmr" data-i="${i}"`)}</div>
+    ${F(p+".no","樣品編號","Sample Number","text",{max:150})}${F(p+".desc","灰水處理設備描述","Graywater Unit Descriptor","text",{max:500})}
+    ${F(p+".date","採樣日期","Sample Date","date",{nolast:1})}${F(p+".usw","是否在美國水域採樣？","Sample taken when vessel in US Waters?","yn",{nolast:1})}
+    ${F(p+".port","舷外排放口位置","Overboard Discharge Port Location","text",{max:500})}${F(p+".lat","排放位置 緯度","Latitude","num",{nolast:1})}${F(p+".lon","排放位置 經度","Longitude","num",{nolast:1})}
+    <div class="tw"><table class="g"><thead><tr><th>參數</th><th>放流 低於偵測？</th><th>放流結果</th><th>進流 低於偵測？</th><th>進流結果</th><th>單位</th><th>分析方法</th><th>分析日期</th></tr></thead><tbody>
+    ${GRAY_P.map(([c,l,ul])=>{const q=`${p}.r.${kc(c)}`;return `<tr><td class="nm">${E(l)}</td><td>${C(q+".ebl","sel",{l:LK.BelowLimit,blank:"否"})}</td><td>${C(q+".eval","num",{w:70})}</td><td>${C(q+".ibl","sel",{l:LK.BelowLimit,blank:"否"})}</td><td>${C(q+".ival","num",{w:70})}</td><td>${c==="PH"?"S.U.":C(q+".unit","sel",{l:ul})}</td><td>${C(q+".meth","text",{max:200,w:110})}</td><td>${C(q+".date","date")}</td></tr>`;}).join("")}</tbody></table></div></div>`;}).join("")}
+  <div>${btn("add","＋ 新增灰水樣品",""," data-arr=\"grayDmr\"")}</div>`;
+/* ---- 檢查與送出 ---- */
+R.review=()=>{const errs=ERRS;const secs=visSecs().filter(s=>s.id!=="review");const unconf=secs.filter(s=>!(M._ok||{})[s.id]);
+  const st=DOC&&DOC.st;const last=(DOC&&DOC.hist||[]).slice(-1)[0];
+  return `<h2>✅ 檢查與送出</h2>
+  ${st==="ret"&&last&&last.note?`<div class="ban e"><b>公司退回說明：</b>${E(last.note)}（${E(last.by||"")} ${fmtT(last.at)}）</div>`:""}
+  ${errs.length?`<div class="ban e"><b>還有 ${errs.length} 個地方要處理</b>（照 EPA 規則檢查，全部處理完才能送出）</div><ul class="errs">${errs.slice(0,200).map(e=>`<li><a data-go="${e.sec}" data-gp="${E(e.p)}">${E((SECS.find(s=>s.id===e.sec)||{}).t||e.sec)}</a> ${E(e.msg)}</li>`).join("")}</ul>`:`<div class="ban g">✔ EPA 規則檢查全部通過，可以產生 XML。</div>`}
+  ${unconf.length?`<div class="ban w">還沒按「本段已確認」：${unconf.map(s=>`<a style="cursor:pointer;text-decoration:underline" data-go="${s.id}">${E(s.t)}</a>`).join("、")}</div>`:""}
+  ${BASE?`<h3>和去年（上次 EPA 收件）不一樣的地方</h3>${diffTable()}`:""}
+  <div class="act" style="justify-content:flex-start">
+  ${!OFFICE&&!RO?`<button class="btn org" data-act="submit"${errs.length||unconf.length?" disabled":""}>📤 送出給公司</button>`:""}
+  ${!OFFICE&&st==="sub"?`<button class="btn" data-act="recall">↩ 撤回修改</button>`:""}
+  ${OFFICE&&CAN()&&!RO?`<button class="btn navy" data-act="approve"${errs.length?" disabled":""}>✔ 確認（可匯出）</button><button class="btn red" data-act="return">↩ 退回船上</button>${st==="ok"?`<button class="btn" data-act="reopen">🔓 解除確認</button>`:""}`:""}
+  ${OFFICE?`<button class="btn" data-act="xmlOne">👁 預覽本船 XML</button>`:""}<button class="btn" data-act="xlsDl">⬇ 匯出 Excel（EPA 格式）</button><button class="btn" data-act="xmlDl">⬇ 匯出 XML</button>${OFFICE?"":`<span class="mut">船上存檔備份用</span>`}</div>
+  <div id="xmlBox"></div>
+  ${(DOC&&DOC.hist||[]).length?`<h3>紀錄</h3><ul class="errs">${DOC.hist.slice().reverse().map(h=>`<li><span class="pill ${(ST[h.st]||ST.none)[1]}">${(ST[h.st]||ST.none)[0]}</span> ${E(h.by||"")} <span class="s">${fmtT(h.at)}</span> ${h.note?E(h.note):""}</li>`).join("")}</ul>`:""}`;};
+function collectLabels(){const keep={CUR,RO};SECS.forEach(s=>{if(s.id!=="review"&&R[s.id]){try{R[s.id]();}catch(e){}}});Object.assign(window,{});}
+function flat(o,pfx,out){out=out||{};if(o==null)return out;if(typeof o!=="object"){out[pfx]=str(o);return out;}if(Array.isArray(o)&&o.every(x=>typeof x!=="object")){out[pfx]=o.map(String).sort().join("、");return out;}Object.keys(o).forEach(k=>{if(k==="_ok")return;flat(o[k],pfx?pfx+"."+k:k,out);});return out;}
+function diffTable(){collectLabels();const a=flat(BASE),b=flat(M);const ks=[...new Set(Object.keys(a).concat(Object.keys(b)))].filter(k=>!/^(dmr|bilgeDmr|grayDmr)/.test(k)&&(a[k]||"")!==(b[k]||""));
+  if(!ks.length)return `<p class="mut">題目答案和去年一模一樣（DMR 數據另計）。</p>`;
+  const nice=k=>LABELS[k]||k.replace(/\.(\d+)\./g,(m,i)=>` 第${+i+1}筆 `);
+  return `<div class="tw"><table class="g diff"><thead><tr><th>項目</th><th>去年</th><th>今年</th></tr></thead><tbody>${ks.slice(0,150).map(k=>`<tr><td>${E(nice(k))}</td><td class="o">${E(a[k]||"（空白）")}</td><td class="n">${E(b[k]||"（空白）")}</td></tr>`).join("")}</tbody></table></div>${ks.length>150?`<p class="mut">…還有 ${ks.length-150} 項</p>`:""}`;}
+
+/* ================= 畫面組合 ================= */
+function paintTop(){$("tShip").textContent=VNAME||"（未選船）";$("tShip").className="pill p-draft";
+  $("tYear").innerHTML=VIEW==="edit"?`<span class="pill p-none">${YEAR} 年度（${YEAR+1} 年上傳）</span>`:"";
+  $("tSt").innerHTML=VIEW==="edit"?stPill(DOC&&DOC.st):"";
+  $("tBtns").innerHTML=VIEW==="edit"?`${OFFICE?`<button class="btn sm" data-act="toList">‹ 回各船清單</button> `:""}${RO?"":`<button class="btn sm navy" data-act="save">💾 存到雲端</button>`}`:"";
+  if(NOWRITE)$("tSave").innerHTML=`<span class="pill p-ret">預覽模式：不寫雲端</span>`;}
+function render(){if(VIEW==="list")return renderList();if(!M){$("app").innerHTML=`<div class="lay" style="display:block"><div class="card">讀取中…</div></div>`;return;}
+  if(!visSecs().some(s=>s.id===CUR))CUR="vessel";
+  LABELS={};ERRS=validate(M);paintTop();
+  const secs=visSecs();const ec={};ERRS.forEach(e=>{ec[e.sec]=(ec[e.sec]||0)+1;});
+  let g="";const nav=secs.map(s=>{let h="";if(s.g&&s.g!==g){g=s.g;h=`<div class="grp">${s.g}</div>`;}const n=ec[s.id]||0,ok=(M._ok||{})[s.id];
+    return h+`<a data-go="${s.id}" class="${s.id===CUR?"on":""}"><span class="t">${s.t}</span>${s.id==="review"?(ERRS.length?`<span class="b b-err">${ERRS.length}</span>`:""):n?`<span class="b b-err">${n}</span>`:ok?`<span class="b b-ok">✔</span>`:`<span class="b b-todo">待確認</span>`}</a>`;}).join("");
+  const i=secs.findIndex(s=>s.id===CUR),prev=secs[i-1],next=secs[i+1];
+  const bans=[];
+  if(RO&&!OFFICE)bans.push(`<div class="ban i">${DOC&&DOC.st==="ok"?"公司已確認本年度年報，如需修改請聯絡公司。":"已送出給公司，公司確認前可以按「✅ 檢查與送出」裡的「撤回修改」。"}</div>`);
+  if(BASE&&CUR!=="review"&&!RO)bans.push(`<div class="ban i">已帶入 <b>${E(BIDX&&BIDX.year||"上次")} 年度 EPA 收件版</b>的資料；欄位下方「<span style="color:#8a6d2b">去年：</span>」是和上次不一樣的地方。請逐項確認改成今年（${YEAR}）的情況，每段最後勾「本段已確認」。</div>`);
+  if(!BASE&&!OFFICE&&CUR==="vessel")bans.push(`<div class="ban w">找不到本船上次的 EPA 年報紀錄，請從頭填寫（有問題請聯絡公司）。</div>`);
+  $("app").innerHTML=`<div class="lay"><nav class="steps">${nav}</nav><main><div class="card${RO?" ro":""}">${bans.join("")}<fieldset${RO?" disabled":""}>${R[CUR]()}</fieldset>${CUR!=="review"?confBox(CUR):""}
+    <div class="nav2"><span>${prev?`<button class="btn" data-go="${prev.id}">‹ ${prev.t}</button>`:""}</span><span>${next?`<button class="btn org" data-go="${next.id}">${next.t} ›</button>`:""}</span></div></div></main></div>`;
+  markErrs();const on=document.querySelector("nav.steps a.on");if(on&&innerWidth<=900){const n=on.parentElement;n.scrollLeft=on.offsetLeft-(n.clientWidth-on.offsetWidth)/2;}}
+function markErrs(){const set=new Set(ERRS.map(e=>e.p));document.querySelectorAll("[data-q]").forEach(q=>q.classList.toggle("bad",set.has(q.dataset.q)));document.querySelectorAll("td [data-p]").forEach(x=>x.classList.toggle("bad",set.has(x.dataset.p)));
+  const secs=visSecs(),ec={};ERRS.forEach(e=>{ec[e.sec]=(ec[e.sec]||0)+1;});document.querySelectorAll("nav.steps a").forEach(a=>{const id=a.dataset.go,b=a.querySelector(".b");if(!b)return;const n=id==="review"?ERRS.length:ec[id]||0,ok=(M._ok||{})[id];
+    if(id==="review"){b.className=n?"b b-err":"";b.textContent=n||"";return;}b.className="b "+(n?"b-err":ok?"b-ok":"b-todo");b.textContent=n?n:ok?"✔":"待確認";});}
+
+/* ================= 事件 ================= */
+let saveT=null;
+function touched(){DIRTY=true;$("tSave").textContent="有修改還沒存到雲端";clearTimeout(saveT);saveT=setTimeout(saveLocal,600);}
+function saveLocal(){if(!M||!NORM)return;try{localStorage.setItem(kLocal(YEAR,NORM),JSON.stringify({M,at:Date.now(),docAt:DOC&&DOC.at||0}));}catch(e){}}
+document.addEventListener("input",e=>{const t=e.target;if(t.dataset&&t.dataset.p&&M&&!RO){sv(t.dataset.p,t.value);touched();}});
+document.addEventListener("change",e=>{const t=e.target;if(!M)return;
+  if(t.dataset.p&&!RO){sv(t.dataset.p,t.value);touched();if(t.dataset.re)render();else{ERRS=validate(M);markErrs();}return;}
+  if(t.dataset.ok){M._ok=M._ok||{};M._ok[t.dataset.ok]=t.checked;touched();if(t.checked){const e2=ERRS.filter(x=>x.sec===t.dataset.ok);if(e2.length)toast(`這段還有 ${e2.length} 個地方要處理（紅框）`,true);}render();return;}
+  if(t.dataset.tech&&!RO){const p=t.dataset.tech;const a=gv(p+".tech")||[];const v=t.value;const n=t.checked?[...new Set(a.concat(v))]:a.filter(x=>x!==v);sv(p+".tech",n);touched();render();return;}
+  if(t.id==="ovYear"){YEAR=+t.value;loadList();}});
+document.addEventListener("click",async e=>{const b=e.target.closest("[data-seg],[data-go],[data-act],[data-mth],[data-open]");if(!b)return;
+  if(b.dataset.seg!==undefined&&!RO){const p=b.dataset.seg,v=b.dataset.v;sv(p,str(gv(p))===v?"":v);touched();render();return;}
+  if(b.dataset.mth&&!RO){const p=b.dataset.mth,i=+b.dataset.i;const a=(gv(p)||Array(12).fill(false)).slice();a[i]=!a[i];sv(p,a);touched();render();return;}
+  if(b.dataset.go){CUR=b.dataset.go;render();scrollTo(0,0);const gp=b.dataset.gp;if(gp){setTimeout(()=>{const el=document.querySelector(`[data-q="${CSS.escape(gp)}"]`)||document.querySelector(`[data-p="${CSS.escape(gp)}"]`);if(el){el.scrollIntoView({block:"center"});const f=el.querySelector?el.querySelector("input,select,textarea")||el:el;try{f.focus();}catch(x){}}},30);}return;}
+  if(b.dataset.open){openShip(b.dataset.open);return;}
+  const a=b.dataset.act;if(a)await act(a,b);});
+async function act(a,b){const arr=b.dataset.arr,i=+b.dataset.i,p2=b.dataset.p2;
+  const push=(p,o)=>{const x=gv(p)||[];x.push(o);sv(p,x);touched();render();};
+  switch(a){
+    case "add":push(arr,{});break;
+    case "del":if(!confirm("確定刪除這一筆？"))return;{const x=gv(arr)||[];x.splice(i,1);sv(arr,x);touched();render();}break;
+    case "tankAdd":push("bal.tanks",{unit:"METERS3"});break;
+    case "tankPaste":pasteTanks();break;
+    case "sysAdd":push("bal.sys",{tech:[],flags:[]});break;
+    case "flagAdd":push(p2+".flags",{});break;
+    case "balUnitAdd":{const d=(M.bal.sys||[]).map(s=>str(s.desc)).find(d=>d&&!M.dmrBal.some(u=>u.desc===d))||"";push("dmrBal",{desc:d,months:Array(12).fill(false),func:[],samples:[]});}break;
+    case "funcAdd":push(p2+".func",{m:Array.from({length:12},()=>({}))});break;
+    case "allMon":SHOWALL[p2]=!SHOWALL[p2];render();break;
+    case "allBc":SHOWALL[p2]=!SHOWALL[p2];render();break;
+    case "fillN":{const f=gv(p2);const u=gv(p2.replace(/\.func\.\d+$/,""));f.m=f.m||[];for(let k=0;k<12;k++){f.m[k]=f.m[k]||{};if((u.months||[])[k]&&!str(f.m[k].n))f.m[k].n="CONTINUOUS";}touched();render();}break;
+    case "balSmpAdd":{const u=gv(p2);const n=(u.samples||[]).length+1;push(p2+".samples",{no:String(n),bio:{},bc:{}});}break;
+    case "fillDate":{const s=gv(p2);if(!s.date)return toast("先填採樣日期",true);[...Object.values(s.bio||{}),...Object.values(s.bc||{})].forEach(r=>{if(str(r.val)!==""&&!r.date)r.date=s.date;});touched();render();}break;
+    case "fillBdl":{const s=gv(p2);[...Object.values(s.bio||{}),...Object.values(s.bc||{})].forEach(r=>{if(str(r.val)!==""&&!r.bl)r.bl="BDL";});touched();render();}break;
+    case "egsUnitAdd":push("dmrEgs",{desc:"EGCS",months:Array(12).fill(false),samples:[],cont:{add:"NIL",p:{}}});break;
+    case "egsSmpAdd":{const u=gv(p2);push(p2+".samples",{no:String((u.samples||[]).length+1),res:[]});}break;
+    case "egsResAdd":{const s=gv(p2);if((s.res||[]).some(g=>g.type===b.dataset.ty))return toast("這種樣品已經有了",true);push(p2+".res",{type:b.dataset.ty,r:{}});}break;
+    case "fillEgsDate":{const d=prompt("分析日期（YYYY-MM-DD），會套用到這組有填結果、但還沒填分析日期的項目");if(!d)return;if(!/^\d{4}-\d{2}-\d{2}$/.test(d))return toast("日期格式要 YYYY-MM-DD",true);Object.values(gv(p2+".r")||{}).forEach(r=>{if(str(r.val)!==""&&!r.date)r.date=d;});touched();render();}break;
+    case "fillBdl2":Object.values(gv(p2+".r")||{}).forEach(r=>{if(str(r.val)!==""&&!r.bl)r.bl="BDL";});touched();render();break;
+    case "save":await saveCloud();break;
+    case "submit":await submitDoc();break;
+    case "recall":await setSt("draft","船上撤回修改");break;
+    case "approve":await setSt("ok","公司確認");break;
+    case "return":{const n=prompt("退回說明（船上會看到）");if(n===null)return;await setSt("ret",n||"請修改");}break;
+    case "reopen":await setSt("draft","解除確認");break;
+    case "xmlOne":{const r=buildXML([M]);$("xmlBox").innerHTML=`<pre class="xml">${E(r.xml)}</pre>`;}break;
+    case "xlsDl":await exportXls([M],`AnnualReportDMRBatch_${norm(M.name)}_${stamp()}.xlsm`);break;
+    case "xmlDl":{const r=buildXML([M]);if(r.errs.length&&!confirm(`還有 ${r.errs.length} 個地方沒填好，匯出的 XML 會不完整（只能當備份，不能上傳 EPA）。\n仍要匯出？`))return;dl(r.xml,`vgp_annual_report_${norm(M.name)}_${stamp()}.xml`);}break;
+    case "toList":if(DIRTY&&!confirm("有修改還沒存到雲端，確定離開？（修改會保留在這台電腦）"))return;VIEW="list";M=null;loadList();break;
+    case "imp":impXML();break;
+    case "exp":exportSel();break;
+    case "bak":backupAll();break;
+    case "cfgSave":await saveCfgTable();break;
+    case "markUp":await markUploaded();break;
+    case "expXls":await exportSelXls();break;
+    case "reDl":await reDownload(+b.dataset.y);break;
+    case "selAll":document.querySelectorAll("[data-sel]").forEach(x=>x.checked=b.dataset.v==="1"?true:b.dataset.v==="ok"?x.dataset.st==="ok":false);break;
+  }}
+function pasteTanks(){openPop(`<h3>📋 從 Excel 貼上壓艙水艙清單</h3><p class="lead">在 Excel 選取「艙名、類型、容量」三欄（或「艙名、容量」兩欄）→ 複製 → 貼到下面。類型可填英文全名（例 Combined double bottom/wing tank）或代碼（CMB）。會<b>取代</b>目前的清單。</p><textarea id="pt" rows="10" style="width:100%"></textarea><div class="act"><button class="btn" onclick="closePop()">取消</button><button class="btn org" id="ptGo">取代清單</button></div>`);
+  $("ptGo").onclick=()=>{const rows=$("pt").value.split(/\r?\n/).map(l=>l.split("\t").map(s=>s.trim())).filter(r=>r[0]);if(!rows.length)return;
+    const tt=s=>{const x=LK.TankType.find(t=>t[0].toUpperCase()===s.toUpperCase()||t[1].toUpperCase()===s.toUpperCase());return x?x[0]:"";};
+    M.bal.tanks=rows.map(r=>r.length>=3?{id:r[0],type:tt(r[1]),vol:r[2].replace(/,/g,""),unit:/gal/i.test(r[3]||"")?"GALLONS":"METERS3"}:{id:r[0],type:"",vol:(r[1]||"").replace(/,/g,""),unit:"METERS3"});closePop();touched();render();toast(`已貼上 ${rows.length} 艙`);};}
+function openPop(h){$("popBox").innerHTML=h;$("pop").classList.add("on");}
+function closePop(){$("pop").classList.remove("on");}
+const stamp=()=>{const d=new Date();return String(d.getMonth()+1).padStart(2,"0")+String(d.getDate()).padStart(2,"0")+d.getFullYear();};
+function dl(text,name,type){const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([text],{type:type||"application/xml;charset=utf-8"}));a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},500);}
+
+/* ================= 存檔／送出 ================= */
+function askWho(cb){const w=who();openPop(`<h3>填寫人</h3><p class="lead">${OFFICE?"公司人員姓名":"請填職稱＋姓名（例：大副 王小明）"}</p><input id="whoI" value="${E(w)}"><div class="act"><button class="btn" onclick="closePop()">取消</button><button class="btn org" id="whoGo">確定</button></div>`);
+  setTimeout(()=>$("whoI").focus(),30);$("whoGo").onclick=()=>{const v=$("whoI").value.trim();if(!v)return toast("請填姓名",true);localStorage.setItem("vgp_who",v);closePop();cb(v);};}
+async function writeDoc(st,note,by){if(locked(YEAR))throw new Error(`${YEAR} 年度已上傳 EPA、已鎖定`);if(OFFICE&&!CAN())throw new Error("只有海技組可以修改");const k=kDoc(YEAR,NORM);
+  let cur=null;try{cur=await getKeyP(k);}catch(e){throw new Error("連不上雲端："+e.message);}
+  if(cur&&DOC&&cur.at&&DOC.at&&cur.at>DOC.at&&cur.by!==by){if(!confirm(`雲端有比較新的版本（${cur.by||""} ${fmtT(cur.at)} 存的）。\n按「確定」用你這邊的內容覆蓋；按「取消」先不存。`))throw new Error("已取消");}
+  if(cur&&!DOC&&cur.at){if(!confirm(`雲端已經有 ${cur.by||""} ${fmtT(cur.at)} 存的版本，要用你這邊的內容覆蓋嗎？`))throw new Error("已取消");}
+  const hist=((cur&&cur.hist)||(DOC&&DOC.hist)||[]).slice(-60);if(st!==((cur&&cur.st)||"draft")||note)hist.push({st,by,at:Date.now(),note:note||""});
+  const d={year:YEAR,norm:NORM,name:M.name,code:SHIP||(cur&&cur.code)||"",st,M:clone(M),by,at:Date.now(),hist,nerr:validate(M).length};
+  await setKey(k,d,by);DOC=d;DIRTY=false;localStorage.removeItem(kLocal(YEAR,NORM));$("tSave").textContent=`已存到雲端 ${fmtT(d.at)}`;}
+async function saveCloud(){askWho(async w=>{try{await writeDoc((DOC&&DOC.st&&DOC.st!=="none")?DOC.st:"draft","",w);toast(NOWRITE?"預覽模式：只存在這台電腦":"已存到雲端");render();}catch(e){if(e.message!=="已取消")toast("存檔失敗："+e.message+"（修改還在這台電腦，可以稍後再存）",true);}});}
+async function submitDoc(){if(validate(M).length)return toast("還有錯誤要處理",true);askWho(async w=>{try{await writeDoc("sub","",w);RO=true;toast("已送出給公司 ✔");render();}catch(e){if(e.message!=="已取消")toast("送出失敗："+e.message,true);}});}
+async function setSt(st,note){askWho(async w=>{try{await writeDoc(st,note,w);RO=OFFICE?!CAN():(st==="sub"||st==="ok");toast("已更新："+ST[st][0]);render();}catch(e){if(e.message!=="已取消")toast("失敗："+e.message,true);}});}
+
+/* ================= 載入一艘船 ================= */
+async function loadBaseIdx(){try{BIDX=await getKeyP("vgp_base_idx");}catch(e){BIDX=null;}return BIDX;}
+async function openShip(n,code){VIEW="edit";NORM=n;M=null;DOC=null;BASE=null;CUR="vessel";render();
+  let doc=null,base=null,offline=false;
+  try{[doc,base]=await Promise.all([getKeyP(kDoc(YEAR,NORM)),getKeyP(kBase(NORM))]);}catch(e){offline=true;}
+  DOC=doc;BASE=base&&base.M?fixM(base.M):null;
+  const ent=(BIDX&&BIDX.ships||[]).find(s=>s.norm===NORM);VNAME=(doc&&doc.name)||(base&&base.name)||(ent&&ent.name)||VNAME||NORM;
+  let m=doc&&doc.M?fixM(clone(doc.M)):BASE?newFromBase(BASE):blank(VNAME);
+  if(!m.name||(!OFFICE&&VNAME))m.name=VNAME||m.name; /* 船名以公司名單為準 */
+  if(!m.cert.first&&BIDX&&BIDX.cert)m.cert=Object.assign({},BIDX.cert);
+  /* 這台電腦有沒存到雲端的修改 */
+  try{const l=JSON.parse(localStorage.getItem(kLocal(YEAR,NORM))||"null");if(l&&l.M&&(!doc||l.at>(doc.at||0))&&JSON.stringify(l.M)!==JSON.stringify(doc&&doc.M)){
+    if(offline||confirm(`這台電腦有 ${fmtT(l.at)} 還沒存到雲端的修改，要載入嗎？\n（按取消＝用雲端版本）`)){m=fixM(l.M);DIRTY=true;}}}catch(e){}
+  M=m;RO=(!!doc&&doc.st==="up")||locked(YEAR)||(OFFICE&&!CAN())||(!OFFICE&&!!doc&&(doc.st==="sub"||doc.st==="ok"));
+  if(offline)toast("連不上雲端，先用這台電腦的資料；有網路時再按「存到雲端」",true);
+  if(DIRTY)$("tSave").textContent="有修改還沒存到雲端";else if(doc)$("tSave").textContent=`雲端版本：${doc.by||""} ${fmtT(doc.at)}`;else $("tSave").textContent="";
+  render();}
+async function shipFromCode(code){try{const r=await api(`sync_ships?select=payload&id=eq.${encodeURIComponent(code)}`);return r&&r[0]&&r[0].payload||null;}catch(e){return null;}}
+
+/* ================= 公司（主系統 → 海技審核 → US VGP年報） =================
+   2026-12-16 設定：app_db vgp_cfg = {cur:目前填報年度, ships:[{code,name(EPA 船名),on,why,at,by}], uploads:[{year,date,at,by,file,n,ships:[norm]}], log:[]}
+   ・名單內 on 的船，船舶平台整年顯示選單；只有海技組（主系統 Owner／管理員）能改
+   ・按「標記已上傳 EPA」→ 這年度鎖定（st:"up"），各船這年的版本變成「上次紀錄」(vgp_base_)，cur 換下一年度 */
+let LIST=[],CFG=null,FLEET=null,OTAB=QS.get("tab")||"prog",FILT="";
+function GV(w,n){try{if(!w||w===window)return null;if(w[n])return w[n];return w.eval(`typeof ${n}!=="undefined"?${n}:null`);}catch(e){return null;}}
+const ME=(()=>{for(const w of [window.parent,window.opener,window.top]){const R=GV(w,"Role");if(R&&R.cur){let admin=false;try{admin=R.isAdmin?R.isAdmin():/owner|admin/.test(R.cur.tier||"");}catch(e){}return {name:R.cur.name||"",admin};}}
+  return {name:"",admin:NOWRITE&&QS.get("admin")==="1"};})(); /* 本機測試可加 ?admin=1 */
+const CAN=()=>OFFICE&&ME.admin;
+const byName=cb=>ME.name?cb(ME.name):askWho(cb);
+async function loadCfg(){try{CFG=await getKeyP("vgp_cfg");}catch(e){CFG=null;}return CFG;}
+function curYear(){return (CFG&&CFG.cur)||(BIDX&&BIDX.year?(+BIDX.year)+1:defYear());}
+function upOf(y){return ((CFG&&CFG.uploads)||[]).find(u=>+u.year===+y)||null;}
+const locked=y=>!!upOf(y);
+/* 讀最新 → 只改要改的 → 寫回（避免兩個人同時改蓋掉對方） */
+async function mutateCfg(fn,by,what){let c=null;try{c=await getKeyP("vgp_cfg");}catch(e){throw new Error("連不上雲端："+e.message);}
+  c=c||defaultCfg();fn(c);c.at=Date.now();c.by=by;c.log=(c.log||[]).slice(-300);if(what)c.log.push({at:c.at,by,what});await setKey("vgp_cfg",c,by);CFG=c;return c;}
+function defaultCfg(){const ships=((BIDX&&BIDX.ships)||[]).map(s=>{const f=(FLEET||[]).find(x=>norm(x.name)===s.norm);return {code:f?f.code:"",name:s.name,on:true,why:`${BIDX.year} 年度已報 EPA`};});
+  return {cur:curYear(),ships,uploads:[],log:[]};}
+async function loadFleet(){if(FLEET)return FLEET;try{const r=await api("sync_ships?select=id,payload");FLEET=(r||[]).map(x=>({code:x.id,name:(x.payload&&x.payload.name)||x.id,zh:(x.payload&&(x.payload.zh||x.payload.cname))||""})).filter(x=>x.code);}catch(e){FLEET=[];}
+  FLEET.sort((a,b)=>String(a.name).localeCompare(String(b.name),"en",{numeric:true}));return FLEET;}
+const cfgShips=()=>((CFG||defaultCfg()).ships||[]);
+async function loadList(){VIEW="list";$("app").innerHTML=`<div class="lay" style="display:block"><div class="card">讀取中…</div></div>`;paintTop();
+  await Promise.all([loadBaseIdx(),loadCfg(),loadFleet()]);if(!YEAR_SET){YEAR=curYear();}
+  let docs=[];try{docs=NOWRITE?Object.keys(localStorage).filter(k=>k.startsWith(`vgp_preview_vgp_ar_${YEAR}_`)).map(k=>({k:k.replace("vgp_preview_",""),payload:JSON.parse(localStorage.getItem(k))})):await getLike(`vgp_ar_${YEAR}_`);}catch(e){toast("讀不到雲端："+e.message,true);}
+  const map={};const up=upOf(YEAR);
+  cfgShips().forEach(s=>{if(!s.on&&!(up&&(up.ships||[]).includes(norm(s.name))))return;const n=norm(s.name);if(n)map[n]={norm:n,name:s.name,code:s.code,on:s.on};});
+  docs.forEach(d=>{const p=d.payload||{};const n=p.norm||d.k.split("_").pop();map[n]=Object.assign(map[n]||{norm:n,name:p.name,code:p.code,on:false},{doc:p});});
+  LIST=Object.values(map).sort((a,b)=>String(a.name).localeCompare(String(b.name),"en",{numeric:true}));renderList();}
+let YEAR_SET=false;
+const stOf=x=>(x.doc&&x.doc.st)||"none";
+function daysLeft(){const d=new Date(YEAR+1,1,28,23,59);return Math.ceil((d-new Date())/864e5);}
+function renderList(){paintTop();$("tShip").textContent="公司：US VGP年報";
+  const cur=curYear(),ys=[...new Set([cur,...((CFG&&CFG.uploads)||[]).map(u=>+u.year)])].sort((a,b)=>b-a);
+  const up=upOf(YEAR),cnt={};LIST.forEach(x=>{const s=stOf(x);cnt[s]=(cnt[s]||0)+1;});const left=daysLeft();
+  const notSent=(cnt.none||0)+(cnt.draft||0)+(cnt.ret||0);
+  const tabs=[["prog","① 填報進度"],["exp","② 匯出上傳 EPA"],["set","③ 填報船舶設定"]];
+  let h=`<div class="lay" style="display:block"><div class="card"><div class="act" style="justify-content:space-between;margin:0 0 6px"><h2 style="margin:0">🧾 US VGP年報（EPA Annual Report）</h2>
+    <label class="mut">年度 <select id="ovYear" class="btn sm">${ys.map(y=>`<option value="${y}"${y===YEAR?" selected":""}>${y} 年度（${y+1} 年上傳）${locked(y)?"・已上傳":y===cur?"・填報中":""}</option>`).join("")}</select></label></div>
+    <p class="lead">船上在船舶平台填寫，海技組在這裡確認、匯出 XML 上傳 EPA eNOI（${YEAR} 年度要在 <b>${YEAR+1}/02/28</b> 前上傳）。</p>
+    ${!CAN()?`<div class="ban i">只有海技組（Owner／管理員）可以修改；目前是唯讀。</div>`:""}
+    ${up?`<div class="ban i">✅ ${YEAR} 年度已在 ${E(up.date||fmtT(up.at))} 上傳 EPA（${up.n} 艘，${E(up.by||"")} 標記）。這年度已鎖定，只能查看。</div>`
+      :`<div class="ban ${left<=30?"w":"i"}">⏰ 距離 EPA 期限還有 <b>${Math.max(0,left)} 天</b>：名單內 ${LIST.length} 艘，已確認 ${cnt.ok||0} 艘、待確認 <b>${cnt.sub||0}</b> 艘、還沒送出 ${notSent} 艘。</div>`}
+    ${!CFG&&OTAB!=="set"?`<div class="ban w">還沒有設定填報船舶名單，目前先用「上次紀錄」的 ${cfgShips().length} 艘。請到「③ 填報船舶設定」確認後儲存。</div>`:""}
+    <div class="otabs">${tabs.map(([k,t])=>`<button data-ot="${k}" class="${OTAB===k?"on":""}">${t}${k==="prog"&&cnt.sub?` <span class="pill p-sub">${cnt.sub}</span>`:""}</button>`).join("")}</div>`;
+  h+=OTAB==="exp"?tabExp(up):OTAB==="set"?tabSet():tabProg(cnt);
+  $("app").innerHTML=h+`</div></div>`;}
+function tabProg(cnt){const ks=["none","draft","sub","ret","ok"].concat(cnt.up?["up"]:[]);const rows=LIST.filter(x=>!FILT||stOf(x)===FILT);
+  return `<div class="sum">${ks.map(k=>`<div class="sf${FILT===k?" on":""}" data-filt="${k}"><small>${ST[k][0]}</small><b>${cnt[k]||0}</b></div>`).join("")}</div>
+  <p class="mut" style="margin:0 0 6px">點上面的方塊可以篩選${FILT?`（目前：${ST[FILT][0]}，<a href="#" data-filt="">看全部</a>）`:""}</p>
+  <div class="tw"><table class="ol"><thead><tr><th>船名</th><th>今年美國水域</th><th>狀態</th><th>錯誤</th><th>最後更新</th><th></th></tr></thead><tbody>
+  ${rows.map(x=>{const d=x.doc,st=stOf(x),m=d&&d.M;
+    return `<tr><td><b>${E(x.name)}</b>${x.code?` <span class="mut">${E(x.code)}</span>`:""}${!x.on&&!locked(YEAR)?' <span class="pill p-none">已移出名單</span>':""}</td><td>${m?(m.usw==="Y"?"是":m.usw==="N"?"否":"—"):'<span class="mut">—</span>'}</td><td>${stPill(st)}</td>
+    <td>${d?(d.nerr?`<span class="pill p-ret">${d.nerr}</span>`:`<span class="pill p-ok">0</span>`):""}</td><td class="mut">${d?E(d.by||"")+" "+fmtT(d.at):""}</td>
+    <td><button class="btn sm${st==="sub"?" org":""}" data-open="${E(x.norm)}">${st==="sub"&&CAN()?"審核":"開啟"}</button></td></tr>`;}).join("")||`<tr><td colspan="6" class="mut">沒有船舶</td></tr>`}
+  </tbody></table></div>`;}
+function tabExp(up){const ok=LIST.filter(x=>stOf(x)==="ok"),hist=((CFG&&CFG.uploads)||[]).slice().sort((a,b)=>b.year-a.year);
+  const imp=BIDX&&!hist.some(u=>+u.year===+BIDX.year)?[{year:BIDX.year,date:"（匯入）",n:(BIDX.ships||[]).length,file:BIDX.file,by:BIDX.by,imp:1}]:[];
+  return `<div class="steps4"><div><b>1. 勾選</b><br>已確認的船才能勾</div><div><b>2. 匯出 XML</b><br>產生一份合併的 XML 檔</div><div><b>3. 上傳 EPA</b><br>到 eNOI 批次上傳，由認證人簽署送出</div><div><b>4. 標記已上傳</b><br>這年度鎖定，資料自動變成明年的「上次紀錄」，換下一年度填報</div></div>
+  ${up?"":`<div class="act" style="justify-content:flex-start;margin:0 0 8px"><button class="btn sm" data-act="selAll" data-v="ok">全勾已確認</button><button class="btn sm" data-act="selAll" data-v="0">全不勾</button><span class="mut">已確認 ${ok.length} 艘／名單 ${LIST.length} 艘；還沒確認的船不能匯出</span></div>`}
+  <div class="tw"><table class="ol"><thead><tr><th style="width:36px"></th><th>船名</th><th>狀態</th><th>錯誤</th></tr></thead><tbody>
+  ${LIST.map(x=>{const st=stOf(x);const can=st==="ok"||st==="up";return `<tr${can?"":' class="dim"'}><td><input type="checkbox" data-sel="${E(x.norm)}" data-st="${st}"${can?" checked":" disabled"}></td><td><b>${E(x.name)}</b></td><td>${stPill(st)}</td><td>${x.doc?(x.doc.nerr||0):""}</td></tr>`;}).join("")}
+  </tbody></table></div>
+  <div class="act" style="justify-content:flex-start;margin:12px 0">
+    <button class="btn org" data-act="exp">📤 匯出勾選船舶的 XML</button><button class="btn" data-act="expXls">📗 匯出勾選船舶的 Excel（EPA 格式）</button>
+    ${up?"":`<button class="btn navy" data-act="markUp"${CAN()?"":" disabled"}>✅ 標記「已上傳 EPA」</button>`}
+    <button class="btn" data-act="bak">💾 下載本年度備份（JSON）</button></div>
+  <h3 style="color:var(--navy);margin:18px 0 6px">歷年上傳紀錄</h3>
+  <div class="tw"><table class="ol"><thead><tr><th>年度</th><th>上傳日期</th><th>船數</th><th>檔案</th><th>標記人</th></tr></thead><tbody>
+  ${hist.concat(imp).map(u=>`<tr><td><span class="pill p-up">${u.year} 年度</span></td><td>${E(u.date||fmtT(u.at))}</td><td>${u.n||""}</td><td>${u.imp?E(u.file||"")+' <span class="mut">（第一次匯入的上次紀錄）</span>':`<a href="#" data-act="reDl" data-y="${u.year}">⬇ ${E(u.file||"重新產生 XML")}</a>`}</td><td>${E(u.by||"")}</td></tr>`).join("")||`<tr><td colspan="5" class="mut">還沒有紀錄</td></tr>`}
+  </tbody></table></div>`;}
+function tabSet(){const dis=CAN()?"":" disabled";const sh=cfgShips();
+  const used=new Set();const rows=[];
+  (FLEET||[]).forEach(f=>{const s=sh.find(x=>x.code===f.code)||sh.find(x=>!x.code&&norm(x.name)===norm(f.name));if(s)used.add(s);rows.push({f,s});});
+  sh.filter(s=>!used.has(s)).forEach(s=>rows.push({f:null,s}));
+  const yrsOf=n=>{const a=((CFG&&CFG.uploads)||[]).filter(u=>(u.ships||[]).includes(n)).map(u=>u.year);if(BIDX&&(BIDX.ships||[]).some(x=>x.norm===n)&&!a.includes(+BIDX.year))a.push(+BIDX.year);return a.sort().join("、");};
+  return `<div class="act" style="justify-content:space-between;margin:0 0 8px"><span>打開「要填報」的船，船舶平台<b>整年</b>都會顯示「🧾 US VGP年報」；關掉就隱藏，資料都保留。</span><span class="pill p-none">🔒 只有海技組能修改</span></div>
+  ${!CFG&&CAN()?`<div class="ban w">名單還沒存過：下面是依「上次紀錄」自動帶的 ${sh.length} 艘，確認後按「💾 儲存名單」。</div>`:""}
+  <div class="act" style="justify-content:flex-start;margin:0 0 8px"><input id="setQ" placeholder="🔍 找船名／代號" style="max-width:220px"><button class="btn navy sm" data-act="cfgSave"${dis}>💾 儲存名單</button><span class="mut" id="setMsg"></span></div>
+  <div class="tw"><table class="ol" id="setT"><thead><tr><th>船舶</th><th>要填報</th><th>EPA 登記船名（要和 eNOI 一模一樣）</th><th>說明（例：預計 2027 首航美國）</th><th>已報年度</th></tr></thead><tbody>
+  ${rows.map(({f,s},i)=>{const on=!!(s&&s.on);const n=s?norm(s.name):"";return `<tr data-r="${i}" data-code="${E(f?f.code:(s&&s.code)||"")}" data-find="${E(((f?f.code+" "+f.name+" "+f.zh:"")+" "+(s?s.name:"")).toUpperCase())}"${on?"":' class="dim"'}>
+    <td><b>${E(f?f.name:(s&&s.name)||"")}</b> <span class="mut">${E(f?f.code:"（平台找不到這艘船）")}${f&&f.zh?" "+E(f.zh):""}</span></td>
+    <td><label class="tg"><input type="checkbox" data-c="on"${on?" checked":""}${dis}><span></span></label></td>
+    <td><input data-c="name" value="${E(s?s.name:"")}" placeholder="${on?"":"打開後填"}"${dis}></td>
+    <td><input data-c="why" value="${E(s&&s.why||"")}"${dis}></td><td class="mut">${n?yrsOf(n)||"—":"—"}</td></tr>`;}).join("")}
+  </tbody></table></div>
+  <details style="margin-top:14px"><summary class="mut" style="cursor:pointer">進階：匯入 EPA XML 當作「上次紀錄」（第一次使用，或要用外部的 XML 重設）</summary>
+   <div class="act" style="justify-content:flex-start;margin-top:8px"><button class="btn" data-act="imp"${dis}>📥 匯入上次 XML</button><span class="mut">${BIDX?`目前的上次紀錄：${E(BIDX.year)} 年度（${E(BIDX.file||"")}）`:"還沒有上次紀錄"}</span></div></details>`;}
+function cfgFromTable(){const out=[];document.querySelectorAll("#setT tbody tr").forEach(tr=>{const on=tr.querySelector('[data-c="on"]').checked,name=tr.querySelector('[data-c="name"]').value.trim(),why=tr.querySelector('[data-c="why"]').value.trim(),code=tr.dataset.code;
+  if(on||name||why)out.push({code,name,on,why});});return out;}
+async function saveCfgTable(){if(!CAN())return toast("只有海技組可以修改",true);const sh=cfgFromTable();
+  const bad=sh.filter(s=>s.on&&!s.name);if(bad.length)return toast("打開「要填報」的船要填 EPA 登記船名",true);
+  const asc=sh.filter(s=>s.on&&/[^\x20-\x7E]/.test(s.name));if(asc.length)return toast("EPA 船名只能英文、半形："+asc.map(s=>s.name).join("、"),true);
+  const dup=sh.filter(s=>s.on).map(s=>norm(s.name)).filter((n,i,a)=>a.indexOf(n)!==i);if(dup.length)return toast("EPA 船名重複："+dup.join("、"),true);
+  byName(async w=>{try{const old=cfgShips();await mutateCfg(c=>{c.ships=sh.map(s=>{const o=old.find(x=>x.code===s.code&&s.code||norm(x.name)===norm(s.name));const same=o&&o.on===s.on&&o.name===s.name&&(o.why||"")===s.why;return Object.assign(s,same?{at:o.at,by:o.by}:{at:Date.now(),by:w});});if(!c.cur)c.cur=curYear();},w,"更新填報船舶名單");
+    toast(NOWRITE?"預覽模式：名單只存在這台電腦":"名單已儲存 ✔（船舶平台重新整理就會看到）");loadList();}catch(e){toast("儲存失敗："+e.message,true);}});}
+async function markUploaded(){if(!CAN())return toast("只有海技組可以標記",true);
+  const ns=[...document.querySelectorAll("[data-sel]:checked")].map(x=>x.dataset.sel);const xs=ns.map(n=>LIST.find(y=>y.norm===n)).filter(x=>x&&x.doc&&x.doc.M&&x.doc.st==="ok");
+  if(!xs.length)return toast("請勾選已確認、已上傳 EPA 的船",true);
+  const notIn=LIST.filter(x=>!ns.includes(x.norm)).map(x=>x.name);
+  const d=prompt(`標記 ${YEAR} 年度已上傳 EPA：${xs.length} 艘\n${xs.map(x=>x.name).join("、")}${notIn.length?`\n\n⚠ 沒勾的 ${notIn.length} 艘（${notIn.join("、")}）這年度就不再收，會保留原本的上次紀錄。`:""}\n\n標記後：\n・${YEAR} 年度鎖定，只能查看\n・這些船的 ${YEAR} 年度資料變成「上次紀錄」\n・船上平台換成 ${YEAR+1} 年度\n\n請填 EPA 上傳日期（YYYY-MM-DD）：`,new Date().toISOString().slice(0,10));
+  if(d===null)return;if(!/^\d{4}-\d{2}-\d{2}$/.test(d))return toast("日期格式要 YYYY-MM-DD",true);
+  const r=buildXML(xs.map(x=>x.doc.M));if(r.errs.length)return toast(`還有 ${r.errs.length} 個錯誤，請先處理`,true);
+  byName(async w=>{try{const file=`vgp_annual_report_${d.slice(5,7)}${d.slice(8,10)}${d.slice(0,4)}.xml`;
+    for(const x of xs){await setKey(kBase(x.norm),{year:YEAR,name:x.doc.M.name,M:x.doc.M,file,at:Date.now(),by:w},w);
+      const doc=Object.assign({},x.doc,{st:"up",at:Date.now(),by:w,hist:(x.doc.hist||[]).concat([{st:"up",by:w,at:Date.now(),note:`EPA 上傳 ${d}`}])});await setKey(kDoc(YEAR,x.norm),doc,w);}
+    const cert=xs[0].doc.M.cert;const oldIdx=BIDX||{ships:[]};const ships=(oldIdx.ships||[]).filter(s=>!xs.some(x=>x.norm===s.norm)).concat(xs.map(x=>({name:x.doc.M.name,norm:x.norm,usw:x.doc.M.usw})));
+    await setKey("vgp_base_idx",{year:YEAR,file,at:Date.now(),by:w,cert,ships},w);
+    await mutateCfg(c=>{c.uploads=(c.uploads||[]).filter(u=>+u.year!==YEAR).concat([{year:YEAR,date:d,at:Date.now(),by:w,file,n:xs.length,ships:xs.map(x=>x.norm)}]);c.cur=Math.max(c.cur||0,YEAR+1);},w,`標記 ${YEAR} 年度已上傳 EPA（${xs.length} 艘）`);
+    toast(`${YEAR} 年度已標記上傳 ✔，現在換 ${YEAR+1} 年度填報`);YEAR=YEAR+1;YEAR_SET=true;OTAB="prog";loadList();}catch(e){toast("標記失敗："+e.message,true);}});}
+async function reDownload(y){let docs=[];try{docs=NOWRITE?Object.keys(localStorage).filter(k=>k.startsWith(`vgp_preview_vgp_ar_${y}_`)).map(k=>({payload:JSON.parse(localStorage.getItem(k))})):await getLike(`vgp_ar_${y}_`);}catch(e){return toast("讀不到雲端："+e.message,true);}
+  const u=upOf(y);const ms=docs.map(d=>d.payload).filter(p=>p&&p.st==="up"&&p.M&&(!u||!u.ships||u.ships.includes(p.norm))).map(p=>p.M).sort((a,b)=>String(a.name).localeCompare(String(b.name),"en",{numeric:true}));
+  if(!ms.length)return toast("找不到這年度上傳的資料",true);dl(buildXML(ms).xml,(u&&u.file)||`vgp_annual_report_${y}.xml`);}
+function impXML(){if(!CAN())return toast("只有海技組可以匯入",true);const inp=document.createElement("input");inp.type="file";inp.accept=".xml";inp.onchange=async()=>{const f=inp.files[0];if(!f)return;let ms;try{ms=parseXML(await f.text());}catch(e){return toast(e.message,true);}
+  if(!ms.length)return toast("檔案裡沒有年報資料",true);
+  const yr=prompt(`讀到 ${ms.length} 艘船：\n${ms.map(m=>m.name).join("、")}\n\n這份是哪一年度的年報？（例：${curYear()-1}）\n匯入後會成為各船的「上次紀錄」，填報年度會換成下一年。`,String(curYear()-1));if(!yr)return;if(!/^\d{4}$/.test(yr))return toast("年度要 4 碼數字",true);
+  const re=buildXML(ms).xml.replace(/\r/g,"").trim(),orig=(await f.text()).replace(/\r/g,"").trim();const same=re===orig;
+  byName(async w=>{try{for(const m of ms){await setKey(kBase(norm(m.name)),{year:+yr,name:m.name,M:m,file:f.name,at:Date.now(),by:w},w);}
+    BIDX={year:+yr,file:f.name,at:Date.now(),by:w,cert:ms[0].cert,ships:ms.map(m=>({name:m.name,norm:norm(m.name),usw:m.usw}))};await setKey("vgp_base_idx",BIDX,w);
+    await mutateCfg(c=>{const sh=c.ships||[];ms.forEach(m=>{if(!sh.some(s=>norm(s.name)===norm(m.name))){const fl=(FLEET||[]).find(x=>norm(x.name)===norm(m.name));sh.push({code:fl?fl.code:"",name:m.name,on:true,why:`${yr} 年度已報 EPA`,at:Date.now(),by:w});}});c.ships=sh;c.cur=Math.max(c.cur||0,+yr+1);},w,`匯入 ${f.name}（${yr} 年度，${ms.length} 艘）`);
+    YEAR=curYear();YEAR_SET=true;toast(`已匯入 ${ms.length} 艘船的上次紀錄${same?"（重新產生的 XML 和原檔完全一致 ✔）":""}`);loadList();}catch(e){toast("匯入失敗："+e.message,true);}});};inp.click();}
+/* 匯出 EPA Excel（AnnualReportDMRBatch 格式、含巨集；vgp-xls.js） */
+async function exportXls(ms,fname){if(!ms.length)return toast("沒有資料",true);
+  const r=buildXML(ms);if(r.errs.length&&!confirm(`還有 ${r.errs.length} 個地方沒填好，Excel 裡會缺這些欄位（只能當備份，不能直接上傳）。\n仍要匯出？`))return;
+  openPop(`<h3>匯出 Excel</h3><p class="lead" id="xlsSt">準備中…</p><p class="mut">第一次要下載約 20 MB 的 EPA 範本，網路慢時請稍候。</p>`);
+  try{const blob=await VX.build(r.xml,t=>{const e=$("xlsSt");if(e)e.textContent=t;});closePop();
+    const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=fname;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},1500);
+    toast("已匯出 Excel ✔（打開後要按「啟用內容」才能用 Generate XML）");}catch(e){closePop();toast("匯出 Excel 失敗："+e.message,true);}}
+async function exportSelXls(){const ns=[...document.querySelectorAll("[data-sel]:checked")].map(x=>x.dataset.sel);if(!ns.length)return toast("請先勾選船舶",true);
+  const ms=ns.map(n=>LIST.find(y=>y.norm===n)).filter(x=>x&&x.doc&&x.doc.M).map(x=>x.doc.M);await exportXls(ms,`AnnualReportDMRBatch_${YEAR}_${stamp()}.xlsm`);}
+async function exportSel(){const ns=[...document.querySelectorAll("[data-sel]:checked")].map(x=>x.dataset.sel);if(!ns.length)return toast("請先勾選船舶",true);
+  const ms=ns.map(n=>LIST.find(y=>y.norm===n)).filter(x=>x&&x.doc&&x.doc.M).map(x=>x.doc.M);if(!ms.length)return toast("勾選的船沒有資料",true);
+  const r=buildXML(ms);if(r.errs.length){openPop(`<h3>還有 ${r.errs.length} 個錯誤，不能匯出</h3><ul class="errs">${r.errs.slice(0,200).map(e=>`<li><b>${E(e.ship)}</b> ${E(e.msg)}</li>`).join("")}</ul><div class="act"><button class="btn" onclick="closePop()">關閉</button></div>`);return;}
+  dl(r.xml,`vgp_annual_report_${stamp()}.xml`);toast(`已匯出 ${ms.length} 艘船的 XML`);}
+async function backupAll(){const out={year:YEAR,at:Date.now(),cfg:CFG,base_idx:BIDX,docs:LIST.map(x=>x.doc).filter(Boolean)};dl(JSON.stringify(out,null,1),`vgp_backup_${YEAR}_${stamp()}.json`,"application/json");}
+/* 公司清單的事件（清單畫面 M 是空的，原本的 change 事件不處理） */
+document.addEventListener("change",e=>{const t=e.target;if(VIEW!=="list")return;if(t.id==="ovYear"){YEAR=+t.value;YEAR_SET=true;FILT="";loadList();return;}
+  if(t.dataset&&t.dataset.c==="on"){const tr=t.closest("tr");tr.classList.toggle("dim",!t.checked);const nm=tr.querySelector('[data-c="name"]');if(t.checked&&!nm.value){const f=(FLEET||[]).find(x=>x.code===tr.dataset.code);nm.value=f?String(f.name).toUpperCase():"";const wy=tr.querySelector('[data-c="why"]');if(!wy.value)wy.value=`預計 ${curYear()} 年度起填報`;}$("setMsg").textContent="有修改，記得按「💾 儲存名單」";}
+  if(t.dataset&&(t.dataset.c==="name"||t.dataset.c==="why"))$("setMsg").textContent="有修改，記得按「💾 儲存名單」";});
+document.addEventListener("input",e=>{if(e.target.id==="setQ"){const q=e.target.value.trim().toUpperCase();document.querySelectorAll("#setT tbody tr").forEach(tr=>tr.style.display=!q||tr.dataset.find.includes(q)?"":"none");}});
+document.addEventListener("click",e=>{if(VIEW!=="list")return;const o=e.target.closest("[data-ot]");if(o){OTAB=o.dataset.ot;FILT="";renderList();return;}
+  const f=e.target.closest("[data-filt]");if(f){e.preventDefault();FILT=FILT===f.dataset.filt?"":f.dataset.filt;renderList();}});
+
+/* ================= 啟動 ================= */
+window.addEventListener("beforeunload",e=>{if(DIRTY){saveLocal();e.preventDefault();e.returnValue="";}});
+window.vgpLeave=()=>DIRTY;
+window.iaLeave={dirty:()=>DIRTY,save:()=>saveCloud(),ask:cb=>{if(confirm("US VGP年報有修改還沒存到雲端（本機已暫存，下次打開可以還原）。\n確定要離開嗎？"))cb();}}; /* 船舶平台內嵌時離開前提醒 */
+(async function init(){
+  if(OFFICE){await loadList();return;}
+  if(!SHIP){$("app").innerHTML=`<div class="lay" style="display:block"><div class="card">請從船舶平台登入後打開這一頁。</div></div>`;return;}
+  $("tShip").textContent=SHIP;
+  const [sp,idx,cfg]=await Promise.all([shipFromCode(SHIP),loadBaseIdx(),loadCfg()]);
+  YEAR=curYear();
+  /* 2026-12-16 填報船舶名單：有設定名單時，只有名單內（on）的船能填；EPA 船名以名單為準 */
+  const ce=cfg&&(cfg.ships||[]).find(s=>s.code===SHIP&&s.on);
+  if(cfg&&!ce){$("app").innerHTML=`<div class="lay" style="display:block"><div class="card">本船目前不在 US VGP年報填報名單，不用填寫。<br><span class="mut">如果本船今年有到美國水域，請聯絡海技組加入名單。</span></div></div>`;return;}
+  const nm=(ce&&ce.name)||(sp&&sp.name)||"";let ent=(idx&&idx.ships||[]).find(s=>s.norm===norm(nm))||(idx&&idx.ships||[]).find(s=>s.norm===norm(SHIP));
+  VNAME=ce?ce.name:ent?ent.name:(nm?nm.toUpperCase():SHIP);
+  await openShip(ce?norm(ce.name):ent?ent.norm:norm(nm||SHIP));})();
+</script>
+</body>
+</html>
