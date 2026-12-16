@@ -909,7 +909,7 @@ const One={col:"all",f:"left",open:null,q:"",only:true,ch:"",
     return "";},
   tags(r){const t=[];if(r.cat)t.push(`<span class="o1-tg cf">${r.cat==="r"?"空白":"跟姊妹船不一樣"}</span>`);if(r.chg)t.push('<span class="o1-tg ch">這一版改了</span>');
     if(r.dt)t.push(`<span class="o1-tg ${r.dt.lv==="r"?"dr":"do"}">📅 ${r.dt.lv==="r"?"日期異常":"日期請留意"}</span>`);if(r.ca)t.push(citedTag(r.k));
-    {const m=((S.chg||{})[SHIP]||{})[r.k];if(m&&m.to&&NZ(m.to)!==NZ(r.v))t.push(`<span class="o1-tg mi" title="${esc(m.why||"公司建議")}">💬 公司建議改成「${esc(String(m.to).slice(0,40))}」</span>`);}
+    {const m=((S.chg||{})[SHIP]||{})[r.k];if(m&&m.to&&NZ(m.to)!==NZ(r.v))t.push(m.src==="co"?`<span class="o1-tg mi" title="${esc((m.by?m.by+"：":"")+(m.why||"公司建議"))}">💬 公司建議改成「${esc(String(m.to).slice(0,40))}」</span>`:`<span class="o1-tg mi" title="${esc((m.by?m.by+" 標註":"本船標註")+(m.why?"："+m.why:""))}">✏ 本船標註要改成「${esc(String(m.to).slice(0,40))}」</span>`);}/* 2026-12-16 src:"ship"＝船上自己在同型船比對標註的，不是公司建議 */
     if(r.keep)t.push('<span class="o1-tg ok">✔ 已確認維持現況</span>');else if(r.mine!=null&&!r.sent)t.push('<span class="o1-tg mi">✏️ 要修改</span>');
     return t.join("");},
   paint(){const B=$("#body");if(!S.docs[SHIP]){B.innerHTML='<div class="card empty">公司還沒有本船的 HVPQ 資料。</div>';return;}
