@@ -1,3 +1,26 @@
+/* 2026-12-16 HVPQ 章節／小節 中文對照（目錄中英對照用；鍵＝英文名稱小寫） */
+window.HVPQ_ZH=(function(){const M={
+"general information":"一般資料","certificates":"證書","crew":"船員","navigation and communications":"導航與通訊","safety":"安全","pollution prevention":"防污染","structural condition":"結構狀況","ballast and bunker handling":"壓載與燃油作業","cargo specific":"貨物","mooring":"繫泊","propulsion":"推進","ship to ship transfer":"船對船過駁（STS）","combination carriers":"兼用船",
+"environmental information":"環保資訊","ownership and operation":"船東與營運","builder":"建造廠","classification":"船級","dimensions":"尺寸","tonnages":"噸位","loadline information":"載重線資料","recent operational history":"近期營運紀錄",
+"publications":"書籍刊物","crew management":"船員管理","crew continuity":"船員連續性","training":"訓練",
+"navigation":"導航","communications":"通訊","safety management":"安全管理","helicopters":"直升機","firefighting and lifesaving equipment":"消防與救生設備",
+"opa 90 requirements":"OPA 90 要求","ballast tanks":"壓載艙","ballast handling":"壓載作業","segregated ballast tanks (sbt)":"專用壓載艙（SBT）","bunker handling":"加油作業",
+"cargo handling (oil)":"貨物作業（油品）","double hull vessels":"雙殼船","cargo tank capacities":"貨艙容量","slop tank capacities":"污油艙容量","cargo handling":"貨物作業","cargo handling systems":"貨物作業系統","cargo room control":"貨控室","gauging and sampling":"量艙與取樣","vapour emission control":"油氣排放控制","venting":"透氣","cargo manifolds":"貨油歧管","connection to shore for esd and communications systems":"與岸端 ESD 及通訊連接","manifold arrangement":"歧管配置","gas monitoring":"氣體偵測","cargo heating":"貨物加熱","inert gas and crude oil washing":"惰性氣體與原油洗艙","cargo pumps":"貨油泵",
+"chemical tankers":"化學船","inert gas systems":"惰性氣體系統","tank conditioning":"艙櫃處理","cargo and other manifolds":"貨物及其他歧管","tank cleaning systems":"洗艙系統",
+"lpg tanker information":"LPG 船資料","transport and carriage conditions":"運送條件","cargo tanks":"貨艙","loading rates":"裝貨速率","discharging general":"卸貨－一般","discharging performance":"卸貨性能","unpumpables":"泵不出的殘貨","vapourising unpumpables":"殘貨氣化","reliquefaction plant":"再液化裝置","cooling capacity":"冷卻能力","cargo temperature lowering capability":"貨物降溫能力","deck tank capacities":"甲板艙容量","pre-loading cool down":"裝貨前預冷","vapouriser":"氣化器","blower":"鼓風機","cargo re-heater":"貨物再加熱器","hydrate control":"水合物控制","cargo measurement":"貨量測量","cargo sampling":"貨物取樣","inert gas":"惰性氣體","cargo tank inerting":"貨艙惰化","gas freeing to fresh air":"除氣換新鮮空氣","changing cargo grades":"更換貨品","cargo manifold":"貨物歧管","manifold arrangements on top of compressor":"壓縮機上方歧管配置","cargo manifold reducers":"貨物歧管變徑管",
+"general":"一般","cargo tank protection":"貨艙保護","inner hull protection":"內殼保護","insulation spaces humidity detection":"絕緣空間濕度偵測","interbarrier spaces":"屏壁間空間","loading operations":"裝貨作業","discharging operations":"卸貨作業","vapourizing unpumpables":"殘貨氣化","pre refit cargo operations":"修船前貨物作業","post refit cargo operations":"修船後貨物作業","cargo machinery":"貨物機械","nitrogen generating plant":"製氮裝置","liquid nitrogen storage":"液態氮儲存","reliquifaction plant - general":"再液化裝置－一般","reliquifaction plant - machinery":"再液化裝置－機械","reliquifaction plant - gas combustion unit":"再液化裝置－氣體燃燒裝置（GCU）","manifold - general":"歧管－一般","manifold - connections":"歧管－接頭","cargo strainers":"貨物濾器","bonding cable and connector":"接地電纜與接頭","reducers":"變徑管","esd system and communication":"ESD 系統與通訊","safety protection":"安全防護",
+"mooring bollards/bitts and fairleads":"繫纜樁與導纜孔","anchors and windlass":"錨與錨機","emergency towing arrangements":"緊急拖帶裝置","escort tug":"護航拖船","single point mooring (spm) equipment":"單點繫泊（SPM）設備","bow mooring arrangement diagram":"船艏繫泊配置圖","lifting equipment":"吊掛設備","other equipment":"其他設備",
+"main propulsion":"主推進","thrusters":"側推器","generators":"發電機","main engine air start compressors":"主機啟動空壓機","bunkers":"燃油","lng bunkers":"LNG 燃料","steering gear":"舵機","anti-pollution":"防污染","exhaust gas cleaning system":"廢氣洗滌系統（EGCS）","ship energy saving equipment":"節能設備","nox emission compliance":"NOx 排放合規",
+"derricks / hose handling cranes":"吊桿／油管吊車","transfer hoses":"過駁軟管","fenders":"碰墊"};
+const zh=en=>M[String(en||"").trim().toLowerCase()]||"";
+const H=s=>String(s==null?"":s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+/* 目錄用：中文在上、英文小字在下；沒有對照就只顯示英文 */
+const html=(no,en,sm)=>{const z=zh(en);return H(no?no+" ":"")+(z?H(z)+'<small style="display:block;font-weight:400;opacity:.72;font-size:'+(sm||11)+'px;line-height:1.25">'+H(en)+'</small>':H(en));};
+const txt=(no,en)=>{const z=zh(en);return (no?no+" ":"")+(z?z+" "+en:en);};
+/* 章英文名（依章號；One 目錄用，不必等編輯器載入） */
+const CH={"1":"General Information","2":"Certificates","3":"Crew","4":"Navigation and communications","5":"Safety","6":"Pollution Prevention","7":"Structural Condition","8":"Ballast and Bunker Handling","9":"Cargo Specific","10":"Mooring","11":"Propulsion","12":"Ship to Ship Transfer","13":"Combination Carriers"};
+const chHtml=n=>CH[n]?html(n,CH[n]):H(n),chTxt=n=>CH[n]?txt(n,CH[n]):String(n);
+return {M,zh,html,txt,CH,chHtml,chTxt};})();
 /* ════════ HVPQ 線上編輯器（2026-12-03）════════
    ・題庫：hvpq6-template.json（從 OCIMF 編輯器 SVPQ v5.0.5 內建的 template.db 匯出，HVPQ6 = template 4013，852 題、1482 個欄位）
    ・讀 .ocimf（OCIMF 編輯器匯出的 XML）→ 依題庫逐題顯示、修改 → 匯出成同樣格式的 .ocimf
@@ -63,13 +86,13 @@ const Ed={
   qMatch(qk){const q=this.ix.q[qk];const s=this.q.toLowerCase();if(s&&!(q.n.includes(s)||q.t.toLowerCase().includes(s)||(window.HvpqGuide&&HvpqGuide.get(q.n).toLowerCase().includes(s))))return false;if(this.onlyFlag){const f=this.flagsOf(q);if(!(f.r||f.o||citedOf(q.n)||(this.ix.cByQ[qk]||[]).some(c=>this.edits[c.k])))return false;}return true;},
   paintToc(){const el=document.getElementById("edToc");if(!el)return;const ix=this.ix;let h="";let lastCh="";
     ix.seOrder.forEach(sk=>{const se=ix.se[sk],ch=ix.ch[se.ch];const qs=(ix.qBySe[sk]||[]).filter(k=>this.qMatch(k));if(!qs.length)return;
-      if(se.ch!==lastCh){lastCh=se.ch;h+=`<div class="ch">${esc(ch?ch.n+" "+ch.nm:"")}</div>`;}
+      if(se.ch!==lastCh){lastCh=se.ch;h+=`<div class="ch">${ch?HVPQ_ZH.html(ch.n,ch.nm):""}</div>`;}
       let fr=0,fo=0,chg=0;qs.forEach(k=>{const f=this.flagsOf(ix.q[k]);fr+=f.r;fo+=f.o;(ix.cByQ[k]||[]).forEach(c=>{if(this.edits[c.k])chg++;});});
-      h+=`<a class="${sk===this.sec?"on":""}" onclick="Ed.sec='${sk}';Ed.paintToc();Ed.paintSec()"><span>${esc(se.full)} ${esc(se.nm)}</span><span>${fr?`<i class="b r">${fr}</i>`:""}${fo?`<i class="b o">${fo}</i>`:""}${chg?`<i class="b c">✎${chg}</i>`:""}</span></a>`;});
+      h+=`<a class="${sk===this.sec?"on":""}" onclick="Ed.sec='${sk}';Ed.paintToc();Ed.paintSec()"><span>${HVPQ_ZH.html(se.full,se.nm)}</span><span>${fr?`<i class="b r">${fr}</i>`:""}${fo?`<i class="b o">${fo}</i>`:""}${chg?`<i class="b c">✎${chg}</i>`:""}</span></a>`;});
     el.innerHTML=h||'<div class="hint" style="padding:10px">沒有符合的題目</div>';},
   paintSec(){const el=document.getElementById("edQ");if(!el)return;const ix=this.ix,se=ix.se[this.sec];if(!se){el.innerHTML="";return;}
     const qs=(ix.qBySe[this.sec]||[]).filter(k=>this.qMatch(k));
-    el.innerHTML=`<h3 style="margin:0 0 8px;color:var(--navy)">${esc(se.full)} ${esc(se.nm)}</h3>`+(qs.map(k=>this.qHtml(ix.q[k])).join("")||'<div class="hint">沒有符合的題目</div>');
+    el.innerHTML=`<h3 style="margin:0 0 8px;color:var(--navy)">${esc(se.full)} ${HVPQ_ZH.zh(se.nm)?esc(HVPQ_ZH.zh(se.nm))+' <span style="font-weight:400;font-size:.8em;color:#5b6f82">'+esc(se.nm)+'</span>':esc(se.nm)}</h3>`+(qs.map(k=>this.qHtml(ix.q[k])).join("")||'<div class="hint">沒有符合的題目</div>');
     el.scrollTop=0;try{document.getElementById("edQ").scrollIntoView({block:"nearest"});}catch(e){}},
   qHtml(q){const cs=this.ix.cByQ[q.k]||[];const f=this.flagsOf(q),cit=citedOf(q.n);const d=S.docs[this.ship];
     const rt=window.hvpqRet?window.hvpqRet(q.n):null; /* 2026-12-10 OCIMF 已停用：鎖住不能填 */

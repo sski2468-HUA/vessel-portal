@@ -153,10 +153,60 @@ html.pgfull.pgmx #st{display:flex!important;flex:none}html.pgfull.pgmx #fullBack
   <div id="pv" style="display:none;background:#efe7f8;border:1px solid #7b4fa8;color:#3d2160;border-radius:8px;padding:8px 12px;margin-bottom:8px">👁 預覽模式：這是船上看到的畫面，不會寫入任何資料。</div>
   <!-- 2026-12-08 簡化（使用者「改」）：3 個主分頁（照清單改 → 比對參考 → 編輯器送出）＋其他 ▾ -->
   <!-- 2026-12-09 使用者：比照主系統，功能欄全部展開，前面註記 檢查前／參考／其他（原「其他 ▾」下拉拿掉；id 不變） -->
-  <div class="st" id="st"><span class="stg">檢查前</span><button class="on" data-t="list">📋 要確認的題目<span class="n" id="nTodo" style="display:none"></span></button><button data-t="mx">🔍 比對<span class="n" id="nChg" style="display:none;background:var(--ok)"></span></button><button data-t="date">📅 日期健檢<span class="n" id="nDate" style="display:none"></span></button>
-    <span class="stg">參考</span><button data-t="note">📝 交接注意</button><button data-t="memo">📢 公司提醒<span class="n" id="nMemo" style="display:none"></span></button>
+  <div class="st" id="st"><span class="stg">檢查前</span><button class="on" data-t="chk" title="上一版、這一版、同型船一起比；日期健檢、交接注意也在這一頁">🔍 HVPQ 檢查<span class="n" id="nChk" style="display:none"></span></button><span class="o1-old" style="display:none"><button data-t="list">📋 要確認的題目<span class="n" id="nTodo" style="display:none"></span></button><button data-t="mx">🔍 比對<span class="n" id="nChg" style="display:none;background:var(--ok)"></span></button><button data-t="date">📅 日期健檢<span class="n" id="nDate" style="display:none"></span></button></span>
+    <span class="stg">參考</span><button data-t="note" style="display:none">📝 交接注意</button><button data-t="memo">📢 公司提醒<span class="n" id="nMemo" style="display:none"></span></button>
     <span class="stg">其他</span><button data-t="ed">✏️ 線上 HVPQ 編輯<span class="n or" id="nDraft" style="display:none">草稿</span></button><button data-t="mine">🗂 送出紀錄<span class="n bl" id="nMine" style="display:none"></span></button><button class="chat" id="chatBtn" type="button">📌 督導建議<span class="n" id="nChat" style="display:none"></span></button><span id="nMore" style="display:none"></span><a class="st-man" href="hvpq-manual-ship.html" target="_blank" rel="noopener" title="HVPQ 工具操作說明（另開視窗，可列印）">📖 操作說明</a><button class="fs" id="pgFullBtn" type="button" title="HVPQ 工具放大蓋滿整個船上平台畫面（Esc 回來）">⛶ 全螢幕</button></div>
   <div id="bn"></div>
+<style>/* 2026-12-15 🔍 HVPQ 檢查（單一畫面） */
+.o1-basis{font-size:12.5px;color:#4a5a66;background:#fff;border:1px solid var(--line);border-radius:10px;padding:7px 12px;margin-bottom:8px}
+.o1-ctl{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:8px}.o1-lab{font-weight:800;color:var(--navy);font-size:13px}
+.o1-vw{display:flex;gap:6px;flex-wrap:wrap}.o1-vw button{display:grid;grid-template-columns:auto auto;grid-template-rows:auto auto;column-gap:7px;align-items:center;text-align:left;border:1.5px solid #cfdae4;background:#fff;border-radius:10px;padding:5px 10px;cursor:pointer;font:inherit;color:inherit}
+.o1-vw button .mini{grid-row:1/3;display:flex;gap:2px;align-items:flex-end;height:20px}.o1-vw .mini i{width:5px;height:18px;border-radius:2px;display:block}.o1-vw .mini i.g{background:#a9b6c1}.o1-vw .mini i.o{background:var(--or)}.o1-vw .mini i.b{background:#4f86b8}
+.o1-vw button b{font-size:13px}.o1-vw button small{font-size:11px;color:var(--ink2)}.o1-vw button.on{border-color:var(--navy);background:#eef3f8;box-shadow:0 0 0 1px var(--navy) inset}.o1-vw button:disabled{opacity:.45;cursor:default}
+.o1-ctl .in{flex:1 1 180px;max-width:280px;padding:6px 10px;border:1px solid #c9d5e0;border-radius:8px;font:inherit}
+.o1-sum{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;margin-bottom:8px}
+.o1-sum button{text-align:left;border:1px solid var(--line);border-top:4px solid var(--c);background:#fff;border-radius:10px;padding:7px 10px;cursor:pointer;font:inherit;color:inherit;display:flex;flex-direction:column;gap:1px}
+.o1-sum button b{font-size:21px;color:var(--c);line-height:1.1}.o1-sum button b small{font-size:12px;color:var(--ink2);font-weight:600}.o1-sum .ft{font-weight:800;font-size:13px}.o1-sum .fd{font-size:11.5px;color:var(--ink2);line-height:1.35}
+.o1-sum button.on{background:#f4f8fc;box-shadow:0 0 0 2px var(--c) inset}
+.o1-bar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;background:#fff7ec;border:1px solid #f0d2b0;border-radius:10px;padding:7px 12px;margin-bottom:8px;position:sticky;top:0;z-index:5}
+.o1-bar.ok{background:#eef7f1;border-color:#bfe0cb}.o1-bar.nt{background:#fff;border-color:var(--line)}.o1-bar .sp{flex:1}
+.o1-prog{flex:0 1 200px;height:8px;background:#e6ecf1;border-radius:99px;overflow:hidden}.o1-prog i{display:block;height:100%;background:var(--ok)}
+.o1-lay{display:grid;grid-template-columns:200px minmax(0,1fr);gap:10px;align-items:start}
+.o1-toc{background:#1a4c75;border-radius:10px;padding:6px;position:sticky;top:56px;max-height:calc(100vh - 80px);overflow:auto}
+.o1-toc .th{display:flex;justify-content:space-between;color:#9fb6c9;font-size:11px;padding:3px 6px}
+.o1-toc button{display:flex;gap:4px;align-items:center;width:100%;text-align:left;background:none;border:0;color:#e5edf4;font:inherit;font-size:12.5px;padding:5px 6px;border-radius:6px;cursor:pointer}
+.o1-toc button span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.o1-toc button span small{white-space:normal}.o1-toc button:hover,.o1-toc button.on{background:rgba(255,255,255,.14)}
+.o1-toc .b{font-style:normal;font-size:11px;font-weight:800;background:var(--or);color:#fff;border-radius:99px;padding:0 6px}.o1-toc .b.r{background:#e05a4b}.o1-toc .b.g{background:none;color:#8fd3a8}
+.o1-tocsel{display:none;width:100%;margin-bottom:8px;padding:7px 10px;border:1px solid #c9d5e0;border-radius:8px;font:inherit}
+.o1-scr{overflow:auto;max-height:calc(100vh - 120px)}
+table.o1-t{width:100%;border-collapse:separate;border-spacing:0;font-size:13px}
+.o1-t th{position:sticky;top:0;z-index:2;background:#f4f7fa;text-align:left;padding:6px 8px;border-bottom:1px solid var(--line);font-size:12px;white-space:nowrap}.o1-t th small{font-weight:400;color:var(--ink2)}
+.o1-t th.pv{background:#eef0f2}.o1-t th.me{background:#fff1e2;color:#8a4a10}.o1-t th.ss{background:#e9f1f9;color:#1f4f7d}
+.o1-t td{padding:6px 8px;border-bottom:1px solid #edf1f4;vertical-align:top}
+.o1-chap td{background:#f7f9fb;font-weight:800;color:var(--navy);font-size:12.5px;padding:5px 8px;scroll-margin-top:110px}
+.o1-row{cursor:pointer}.o1-row:hover td{background:#fafcfe}.o1-row.open td{background:#f2f7fc}.o1-row.okd td.qn{color:var(--ok)}
+.o1-q{min-width:200px;max-width:380px}.o1-tgs{margin-top:2px;display:flex;flex-wrap:wrap;gap:3px}
+.o1-tg{font-size:11px;font-weight:700;border-radius:99px;padding:0 7px;border:1px solid}.o1-tg.cf{background:#fff0de;color:#8a4a10;border-color:#f0d2b0}.o1-tg.ch{background:#fff8d6;color:#7a6000;border-color:#ecdc8c}
+.o1-tg.dr{background:#fde8e8;color:#a52a1e;border-color:#f3c0c0}.o1-tg.do{background:#fff0de;color:#8a4a10;border-color:#f0d2b0}.o1-tg.ok{background:#e8f5ed;color:#226040;border-color:#bfe0cb}.o1-tg.mi{background:#e9f1f9;color:#1f4f7d;border-color:#c3d7ea}
+.o1-v{min-width:110px;max-width:260px;word-break:break-word}.o1-v.pv{color:#6b7883}.o1-v.pv.chg s{color:#9aa5ae}.o1-v.me{background:#fffaf4}.o1-v.me.chg{background:#fff8d6}.o1-v.me.df{box-shadow:inset 3px 0 0 var(--or)}.o1-v.me.bk{box-shadow:inset 3px 0 0 var(--bad)}.o1-v.ss.df{color:#1f4f7d;font-weight:600}
+.o1-bl{color:var(--bad)}.o1-dp{font-size:11px;font-weight:800;border-radius:6px;padding:0 5px}.o1-dp.r{background:#fde8e8;color:#a52a1e}.o1-dp.o{background:#fff0de;color:#8a4a10}
+.o1-st{display:block;margin-top:3px;font-size:12px;font-weight:700;border-radius:6px;padding:2px 6px}.o1-st small{display:block;font-weight:400;color:var(--ink2)}
+.o1-st.o{background:#e9f1f9;color:#1f4f7d}.o1-st.s{background:#eef1f4;color:#3c4b57}.o1-st.g{background:#e8f5ed;color:#226040}.o1-st.x{background:#fde8e8;color:#a52a1e}
+.o1-det>td{background:#f2f7fc!important;padding:0 8px 8px!important;border-bottom:2px solid #c3d7ea}
+.o1-dx{background:#fff;border:1px solid #c3d7ea;border-radius:10px;padding:8px 10px}
+.o1-dr{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.o1-dr .sp{flex:1}
+.o1-seg{display:inline-flex;border:1px solid #c9d5e0;border-radius:8px;overflow:hidden}.o1-seg button{border:0;background:#fff;padding:6px 12px;font:inherit;font-size:13px;font-weight:700;cursor:pointer}.o1-seg button+button{border-left:1px solid #c9d5e0}
+.o1-seg button.on.k{background:var(--ok);color:#fff}.o1-seg button.on.f{background:var(--or);color:#fff}
+.o1-why{flex:1 1 220px;padding:6px 10px;border:1px solid #c9d5e0;border-radius:8px;font:inherit}
+.o1-ed{margin-top:8px;max-height:300px;overflow:auto}.o1-ed .ec.o1-hit{outline:2px solid var(--or);outline-offset:3px;border-radius:6px}
+.o1-dinfo{display:flex;flex-wrap:wrap;gap:6px 14px;margin-top:6px;font-size:12px;color:#4a5a66}.o1-di.r{color:#a52a1e;font-weight:700}.o1-di.o{color:#8a4a10;font-weight:700}.o1-di.nt{color:#5b3a8c}.o1-di.hw summary{cursor:pointer;color:var(--navy2)}
+@media(max-width:1000px){.o1-lay{grid-template-columns:1fr}.o1-toc{display:none}.o1-tocsel{display:block}.o1-sum{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:700px){.o1-sum{grid-template-columns:repeat(2,minmax(0,1fr))}.o1-sum button:first-child{grid-column:1/3}.o1-vw{width:100%}.o1-vw button{flex:1 1 30%}.o1-vw button small{display:none}.o1-ctl .in{max-width:none}
+  .o1-scr{max-height:none}.o1-t thead{display:none}.o1-t,.o1-t tbody,.o1-t tr,.o1-t td{display:block;width:auto;max-width:none}
+  .o1-t tr.o1-row{border:1px solid var(--line);border-radius:10px;margin:6px;background:#fff;padding:4px 0}.o1-t td{border:0;padding:3px 10px}.o1-t td.qn{font-weight:800}
+  .o1-t td.o1-v::before{content:attr(data-l);display:block;font-size:11px;color:var(--ink2);font-weight:700}.o1-chap td{border-radius:8px;margin:8px 6px 0}.o1-det>td{padding:0 6px 6px!important}
+  .o1-bar{top:0;padding:6px 8px;gap:6px}.o1-bar>span:first-child{flex:1 1 100%}.o1-bar .sp{display:none}.o1-bar .o1-prog{flex:1 1 100%}.o1-bar .btn{flex:1 1 40%;justify-content:center;white-space:nowrap}}
+</style>
   <style>/* 2026-12-09 簡化版 要確認的題目 */.lbig{font-size:18px;font-weight:800;margin:2px 0 4px}.lsteps{display:flex;gap:4px;align-items:center;flex-wrap:wrap;font-size:12.5px;color:#5b6a75;margin-top:8px}.lsteps span{padding:2px 9px;border-radius:999px;background:#eef1f4}.lsteps span.on{background:#1a4c75;color:#fff;font-weight:700}.lsteps i{font-style:normal;color:#b2bdc6}
 .lchips{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 8px}.lchips button{border:1px solid #dfe6eb;background:#fff;border-radius:999px;padding:4px 13px;font:inherit;font-size:13px;cursor:pointer;color:#5b6a75}.lchips button.on{background:#1a4c75;color:#fff;border-color:#1a4c75}
 details.hgd{margin-top:3px}details.hgd>summary{cursor:pointer;color:#2f6690;font-size:12.5px;list-style:none}details.hgd>summary::-webkit-details-marker{display:none}
@@ -189,7 +239,7 @@ td.curv{font-weight:700;color:#1a4c75;max-width:280px;word-break:break-word}
 <script src="hvpq-date.js?v=20261209a"></script><script src="hvpq-cmp.js?v=20261215a"></script>
 <!-- 2026-12-09 hvpq6-guide.js（填寫說明預設，約 166KB）改成畫面出來後才在背景讀：loadGuideDef() -->
 <script src="hvpq-guide.js?v=20261204b"></script>
-<script src="hvpq-editor.js?v=20261208a"></script>
+<script src="hvpq-editor.js?v=20261216a"></script>
 <script src="hvpq-live.js?v=20261208p"></script>
 <script src="hvpq-memo.js?v=20261204c"></script>
 <script>
@@ -224,7 +274,7 @@ window.hvpqRet=retOf;
 
 function fmtD(s){const mo={January:1,February:2,March:3,April:4,May:5,June:6,July:7,August:8,September:9,October:10,November:11,December:12};const m=String(s||"").match(/(\d{1,2}) (\w+) (\d{4})/);return m&&mo[m[2]]?`${m[3]}/${String(mo[m[2]]).padStart(2,"0")}/${m[1].padStart(2,"0")}`:String(s||"");}
 function fmtT(t){try{return new Date(t).toLocaleString("zh-TW",{hour12:false,month:"2-digit",day:"2-digit",hour:"2-digit",minute:"2-digit"});}catch(e){return "";}}
-const S={G:null,docs:{},notes:{},ignore:{},cited:{},citedShips:{},reply:{},chg:{},own:[],tab:({todo:"list",edit:"ed"})[QS.get("tab")]||QS.get("tab")||"list",items:[],mine:{r:[],o:[]},index:{ships:{}},byImo:{},live:{}};
+const S={G:null,docs:{},notes:{},ignore:{},cited:{},citedShips:{},reply:{},chg:{},own:[],tab:({todo:"chk",list:"chk",mx:"chk",date:"chk",note:"chk",edit:"ed"})[QS.get("tab")]||QS.get("tab")||"chk",items:[],mine:{r:[],o:[]},index:{ships:{}},byImo:{},live:{}};
 /* 2026-12-08 題號要對得上：缺失寫 1.5.4.3，只算 1.5.4.3 和整題 1.5.4，不算 1.5.4.2（同一題的其他欄位）。
    n＝缺失裡寫到的完整題號（主系統發布）；舊資料沒有 n 時照舊算 */
 const QNUM_RE=/\b\d{1,2}\.\s?\d{1,2}(?:\.\s?\d{1,2}){1,2}\b/g;
@@ -342,12 +392,12 @@ const ShipPdf={
         if(R.length){const t=Date.now();await HL.mutSub(SHIP,cur=>{let ch=false;R.forEach(r=>{const y=cur.list.find(z=>z.v===r.x.v);if(!y||!HL.act(y))return;ch=true;const miss=r.rows.filter(x=>x.ok!==true).map(x=>x.n);
           if(r.all)Object.assign(y,{st:"done",doneAt:t,doneBy:tag,doneDate:o.date,chk:{at:t,date:o.date,miss:[]}});else y.chk={at:t,date:o.date,miss};});return ch?undefined:false;});}}catch(e){console.warn("chk",e);}
     }catch(e){busy(false);toast("⚠ 沒有上傳成功："+(e.message||e),true);return false;}
-    busy(false);toast(`✓ 已上傳 ${fmtD(o.date)} 版，比對表已更新`);S.tab="mx";try{await load();}catch(e){paint();}
+    busy(false);toast(`✓ 已上傳 ${fmtD(o.date)} 版，比對表已更新`);S.tab="chk";try{await load();}catch(e){paint();}
     if(R.length)setTimeout(()=>modal("🔎 自動核對送出中的修改",R.map(r=>`<div style="margin:8px 0 4px;font-weight:800;color:var(--navy)">${esc(HL.VL(SHIP,r.x))}　${r.all?'<span style="color:var(--ok)">✓ 全部生效</span>':'<span style="color:var(--bad)">⚠ 有沒改到的（公司會處理）</span>'}</div>${r.rows.length?`<table><thead><tr><th>題號</th><th>送出的值</th><th>新 PDF</th><th>結果</th></tr></thead><tbody>${r.rows.map(x=>`<tr><td class="qn">${esc(x.n)}</td><td>${esc(x.v||"（空白）")}</td><td>${x.pdf==null?"（找不到）":esc(x.pdf||"（空白）")}</td><td style="font-weight:800;color:${x.ok===true?"var(--ok)":"var(--bad)"}">${x.ok===true?"✓":"⚠"}</td></tr>`).join("")}</tbody></table>`:""}`).join("")),300);
     return true;}
 };
-function paint(){if(!({list:1,mx:1,ed:1,mine:1,note:1,memo:1,date:1})[S.tab])S.tab="list";document.documentElement.classList.toggle("pgmx",S.tab==="mx");
-  document.querySelectorAll("#st button[data-t]").forEach(b=>b.classList.toggle("on",b.dataset.t===S.tab));{const ob=document.querySelector("#st button.on"),st=document.getElementById("st");/* 2026-12-09 只有選到的標籤被擋住才捲，而且只捲到剛好看得到，不要把前面的標籤吃掉 */if(ob&&st&&st.scrollWidth>st.clientWidth){const sr=st.getBoundingClientRect(),br=ob.getBoundingClientRect(),L=br.left-sr.left+st.scrollLeft,R=L+br.width,pad=12;if(L-pad<st.scrollLeft)st.scrollLeft=L<160?0:Math.max(0,L-60);else if(R+pad>st.scrollLeft+st.clientWidth)st.scrollLeft=R+pad-st.clientWidth;}}{const mb=$("#moreBtn"),inM=!!document.querySelector(`#moreMenu button[data-t="${S.tab}"]`);if(mb){mb.classList.toggle("on",inM);mb.firstChild.textContent=inM?`其他：${document.querySelector(`#moreMenu button[data-t="${S.tab}"]`).firstChild.textContent.replace(/^\S+\s/,"")} ▾`:"其他 ▾";}$("#more")&&$("#more").classList.remove("open");}banner();({list:paintList,mx:paintMx,ed:paintEd,mine:paintMine,note:paintNote,memo:paintMemo,date:()=>DateChk.paint()})[S.tab]();badges();}
+function paint(){if(!({chk:1,list:1,mx:1,ed:1,mine:1,note:1,memo:1,date:1})[S.tab])S.tab="chk";document.documentElement.classList.toggle("pgmx",S.tab==="mx");
+  document.querySelectorAll("#st button[data-t]").forEach(b=>b.classList.toggle("on",b.dataset.t===S.tab));{const ob=document.querySelector("#st button.on"),st=document.getElementById("st");/* 2026-12-09 只有選到的標籤被擋住才捲，而且只捲到剛好看得到，不要把前面的標籤吃掉 */if(ob&&st&&st.scrollWidth>st.clientWidth){const sr=st.getBoundingClientRect(),br=ob.getBoundingClientRect(),L=br.left-sr.left+st.scrollLeft,R=L+br.width,pad=12;if(L-pad<st.scrollLeft)st.scrollLeft=L<160?0:Math.max(0,L-60);else if(R+pad>st.scrollLeft+st.clientWidth)st.scrollLeft=R+pad-st.clientWidth;}}{const mb=$("#moreBtn"),inM=!!document.querySelector(`#moreMenu button[data-t="${S.tab}"]`);if(mb){mb.classList.toggle("on",inM);mb.firstChild.textContent=inM?`其他：${document.querySelector(`#moreMenu button[data-t="${S.tab}"]`).firstChild.textContent.replace(/^\S+\s/,"")} ▾`:"其他 ▾";}$("#more")&&$("#more").classList.remove("open");}banner();({chk:paintChk,list:paintList,mx:paintMx,ed:paintEd,mine:paintMine,note:paintNote,memo:paintMemo,date:()=>DateChk.paint()})[S.tab]();badges();}
 document.querySelectorAll("#st button[data-t]").forEach(b=>b.onclick=()=>{S.tab=b.dataset.t;paint();window.scrollTo(0,0);});
 if($("#moreBtn")){$("#moreBtn").onclick=e=>{e.stopPropagation();$("#more").classList.toggle("open");};$("#moreMenu").addEventListener("click",()=>$("#more").classList.remove("open"));}
 document.addEventListener("click",e=>{const em=$("#edMore");if(em&&em.classList.contains("open")&&!em.contains(e.target))em.classList.remove("open");});
@@ -420,7 +470,7 @@ function prevHtml(n){const out=[];const hit=k=>k===n||String(k).indexOf(n+".")==
 function paintMemo(){$("#body").innerHTML=`<div class="card"><h3>📢 公司提醒 <span class="hint" style="font-weight:400">海技／HVPQ 主管給本船的注意事項；確認完就不會再出現在最上面</span></h3>${HM.listHtml(SHIP)}</div>`;HM.seen(SHIP);}
 HL.init({side:"ship",cloud:CLOUD,api,get:getKey,set:(k,p)=>setKey(k,p,whoStr()||SHIP),who:whoStr,needWho:()=>needWho(),canWrite:()=>!PV,toast,
   qTitle:k=>Tool.qTitle(k),qOptions:()=>[],
-  onChange:(s,quiet)=>{badges();banner();if(quiet)return;if(S.tab==="ed")Tool.refreshQs();else if(S.tab==="list"||S.tab==="mine"){const y=window.scrollY;paint();window.scrollTo(0,y);}}});
+  onChange:(s,quiet)=>{badges();banner();if(quiet)return;if(S.tab==="ed")Tool.refreshQs();else if(S.tab==="list"||S.tab==="mine"||S.tab==="chk"){const y=window.scrollY;paint();window.scrollTo(0,y);}}});
 function cellVal(x,j){const v=x.vals[j];if(v&&/ 列$/.test(v))return `<a onclick="Tbl.show('${esc(x.k)}')">${esc(v)} ▸</a>`;return v?esc(v):'<span style="color:var(--bad)">（空白）</span>';}
 function ownOk(k,v){const n=((S.ownNote||{})[SHIP]||{})[k];return !!(n&&NZ(n.val||"")===NZ(v||""));}
 /* 不一樣清單＝需確認（空白＋不一樣），扣掉已註記「本船確實不同」（值沒變）的 */
@@ -431,7 +481,7 @@ function sentMap(){const P=HL.pend(SHIP,S.docs[SHIP]);const m={};Object.entries(
 function badges(){const sm=sentMap();const open=listItems().filter(x=>!sm[baseQ(x.k)]).length;const set=(id,txt,show)=>{const b=$(id);if(!b)return;b.textContent=txt;b.style.display=show?"":"none";};
   {const pm=HM.pending(SHIP).length;set("#nMemo",pm,pm);}
   {let dn=0;try{dn=DateChk.list().length;}catch(e){}set("#nDate",dn,dn);const b=$("#nDate");if(b)b.className="n"+(dn&&!DateChk.list().some(x=>x.lv==="r")?" or":"");}
-  set("#nTodo",open,open);set("#nDraft","草稿",Tool.hasDraft()||Tool.dirty());
+  set("#nTodo",open,open);{let nc=0;try{nc=One.rows().filter(r=>r.need&&!r.ok).length;}catch(e){}set("#nChk",nc,nc);}set("#nDraft","草稿",Tool.hasDraft()||Tool.dirty());
   const ro=HL.retOpen(SHIP),pend=HL.subsOf(SHIP).filter(x=>HL.act(x)).length;const nm=$("#nMine");if(nm)nm.style.background=ro?"var(--bad)":"";set("#nMine",ro?"退回":pend?pend+" 送出中":"",ro||pend);
   const u=HL.unread(SHIP,"ship");set("#nChat",u,u);
   /* 其他 ▾ 上的數字：收在選單裡、需要處理的（退回、公司提醒、日期紅、建議未讀） */
@@ -525,7 +575,7 @@ const Tool={pick:{},draft:null,saved:"{}",base:null,loaded:false,_quiet:false,_n
     window.addEventListener("beforeunload",e=>{if(this.dirty()&&!PV){e.preventDefault();e.returnValue="";}});
     getKey("hvpq_draft_"+SHIP).then(d=>{if(!this.loaded)this.draft=d&&d.base&&d.base.url?d:null;badges();}).catch(()=>{});
     /* 題庫（約 600KB）背景先讀，清單的題號對應、建議事項才準 */
-    setTimeout(()=>{if(Ed.T)return;this._quiet=true;Ed.loadT().catch(()=>{}).finally(()=>{this._quiet=false;if(S.tab==="list"){const y=window.scrollY;paintList();window.scrollTo(0,y);}});},1500);},
+    setTimeout(()=>{if(Ed.T)return;this._quiet=true;Ed.loadT().catch(()=>{}).finally(()=>{this._quiet=false;if(S.tab==="list"||S.tab==="chk"){const y=window.scrollY;paint();window.scrollTo(0,y);}});},1500);},
   pickLoad(){try{this.pick=JSON.parse(localStorage.getItem("hvpq_pick_"+SHIP))||{};}catch(e){this.pick={};}},
   pickSave(){try{localStorage.setItem("hvpq_pick_"+SHIP,JSON.stringify(this.pick));}catch(e){}},
   hasDraft(){return !!(this.draft&&this.draft.base);},
@@ -820,5 +870,118 @@ const VerL={f:"all",cur:null,_ld:0,el:null,
 };
 document.addEventListener("keydown",e=>{if(e.key==="Escape")Side.close();});
 load().catch(e=>{$("#body").innerHTML=`<div class="empty">讀取失敗：${esc(e.message)}</div>`;});
+/* ════ 2026-12-15 使用者「改」：🔍 HVPQ 檢查（單一畫面）
+   要確認的題目＋比對（上一版／同型船）＋日期健檢＋交接注意 合成一頁；點一列在下面展開：✔ 維持現況（hvpq_own_<本船>，同「✓ 沒錯」）
+   或 ✏️ 要修改（直接改 HVPQ 欄位＝線上編輯器同一份草稿 hvpq_draft_<本船>），最後 📤 送出公司（Tool.askSubmit）。舊分頁保留在「舊畫面」。 ════ */
+const One={col:"all",f:"left",open:null,q:"",only:true,ch:"",
+  chName(n){return HVPQ_ZH.chTxt(n);},
+  sis(){return S.G.ships.filter(s=>s!==SHIP&&S.docs[s]);},
+  hasPrev(){const d=S.docs[SHIP];return !!(d&&d.prev&&d.prev.vals&&d.prev.date!==d.date);},
+  /* 每題的狀態 */
+  rows(){const d=S.docs[SHIP];if(!d)return [];const pv=this.hasPrev()?d.prev.vals:null,sm=sentMap();
+    const IT={};S.items.forEach(x=>{if(x.cats[x.i])IT[x.k]=x;});
+    let DL={};try{DateChk.list().forEach(x=>{DL[x.k]=x;});}catch(e){}
+    const subs=HL.subsOf(SHIP),act=subs.filter(x=>HL.act(x)),done=subs.find(x=>x.st==="done"&&x.doneDate===d.date);
+    return d.order.map(k=>{const b=d.map[k]||{};const ig=!!(S.ignore[baseQ(k)]||retOf(k));const v=valOf(d,k),p=pv?(pv[k]==null?"":String(pv[k])):null;
+      const it=ig?null:IT[k],dt=ig?null:DL[k],ca=ig?"":citedOf(k);
+      /* 只有本船／同型船被開過才算「要看」；船隊其他船被開過只掛標籤 */
+      const ck=ca&&citedL(k).some(x=>x.s===SHIP||S.G.ships.includes(x.s))?ca:"";
+      const r={k,q:b.q||"",v,p,ch:k.split(".")[0],it,cat:it?it.cats[it.i]:"",chg:p!=null&&NZ(p)!==NZ(v),dt,ck,ca,ig};
+      {const m=((S.chg||{})[SHIP]||{})[k];r.mk=m&&m.to&&NZ(m.to)!==NZ(v)?m:null;}
+      r.need=!ig&&!!(r.cat||r.chg||dt||ck||r.mk);
+      r.keep=ownOk(k,v)?((S.ownNote||{})[SHIP]||{})[k]:null;
+      r.sent=sm[baseQ(k)]||null;
+      r.miss=act.find(x=>x.chk&&x.chk.date===d.date&&(x.chk.miss||[]).includes(baseQ(k)))||null;
+      r.done=done&&(done.chg||[]).some(c=>c.n===baseQ(k))?done:null;
+      r.mine=VerL.mine(k);
+      r.ok=!!(r.keep||r.mine!=null||r.sent||r.done);return r;});},
+  F:{left:{t:"還沒確認",d:"全部要看的題目，確認一題少一題",c:"#1a4c75",f:r=>r.need&&!r.ok,tot:1},
+     cf:{t:"跟姊妹船不一樣",d:"或空白，確認本船對不對",c:"#d97a2b",f:r=>!!r.cat},
+     ch:{t:"這一版改了",d:"公司上傳新 PDF 時變了，確認改對",c:"#c9a000",f:r=>r.chg},
+     dt:{t:"日期要更新",d:"證書／檢驗過期或快到期",c:"#c0392b",f:r=>!!r.dt},
+     nt:{t:"以前被開過",d:"本船／同型船被 SIRE 開過，多看一眼",c:"#5b3a8c",f:r=>!!r.ck}},
+  cell(v,k,s){if(v==null)return "";if(/^\d+ 列$/.test(v))return `<a class="lnk" onclick="event.stopPropagation();Tbl.show('${esc(k)}')">${esc(v)} ▸</a>`;return v?esc(v):'<span class="o1-bl">（空白）</span>';},
+  stat(r){const e=esc;
+    if(r.miss)return `<span class="o1-st x">✗ 新 PDF 還沒改到，公司補改中</span>`;
+    if(r.done)return `<span class="o1-st g">✓ 已生效（${e(fmtD(S.docs[SHIP].date))} 新 PDF）</span>`;
+    if(r.sent){const c=(r.sent.chg||[]).find(c=>c.n===baseQ(r.k));return `<span class="o1-st s">📤 已送出${c?"「"+e(String(c.v||"（清空）").slice(0,60))+"」":""}<small>${e(HL.VL(SHIP,r.sent))}，${r.sent.st==="ok"?"海技已上傳 OCIMF，等新 PDF":"等海技上傳 OCIMF"}</small></span>`;}
+    if(r.mine!=null)return `<span class="o1-st o">✏️ 我改成「${e(String(r.mine).slice(0,60))}」<small>還沒送出</small></span>`;
+    return "";},
+  tags(r){const t=[];if(r.cat)t.push(`<span class="o1-tg cf">${r.cat==="r"?"空白":"跟姊妹船不一樣"}</span>`);if(r.chg)t.push('<span class="o1-tg ch">這一版改了</span>');
+    if(r.dt)t.push(`<span class="o1-tg ${r.dt.lv==="r"?"dr":"do"}">📅 ${r.dt.lv==="r"?"日期異常":"日期請留意"}</span>`);if(r.ca)t.push(citedTag(r.k));
+    {const m=((S.chg||{})[SHIP]||{})[r.k];if(m&&m.to&&NZ(m.to)!==NZ(r.v))t.push(`<span class="o1-tg mi" title="${esc(m.why||"公司建議")}">💬 公司建議改成「${esc(String(m.to).slice(0,40))}」</span>`);}
+    if(r.keep)t.push('<span class="o1-tg ok">✔ 已確認維持現況</span>');else if(r.mine!=null&&!r.sent)t.push('<span class="o1-tg mi">✏️ 要修改</span>');
+    return t.join("");},
+  paint(){const B=$("#body");if(!S.docs[SHIP]){B.innerHTML='<div class="card empty">公司還沒有本船的 HVPQ 資料。</div>';return;}
+    if(!this.hasPrev()&&(this.col==="all"||this.col==="ver"))this.col=this.col==="ver"?"sis":this.col;
+    const d=S.docs[SHIP],e=esc,L=this.rows(),sis=this.sis(),hp=this.hasPrev();
+    const N=L.filter(r=>r.need),q=this.q.toLowerCase();const F=this.F[this.f]||this.F.left;
+    const show=L.filter(r=>(!q||(r.k+" "+r.q).toLowerCase().includes(q))&&(this.only?(r.need&&F.f(r)):true));
+    const sp=hp&&(this.col==="all"||this.col==="ver"),ss=sis.length&&(this.col==="all"||this.col==="sis");
+    const nc=3+(sp?1:0)+(ss?sis.length:0);
+    /* 章節目錄 */
+    const CH=[];show.forEach(r=>{let c=CH.find(x=>x.n===r.ch);if(!c){c={n:r.ch,left:0,bad:0,cnt:0};CH.push(c);}c.cnt++;if(r.need&&!r.ok)c.left++;if(r.dt&&r.dt.lv==="r")c.bad++;});
+    let h="",last="";show.forEach(r=>{if(r.ch!==last){last=r.ch;h+=`<tr class="o1-chap" id="o1ch_${e(r.ch)}"><td colspan="${nc}">${e(this.chName(r.ch))}</td></tr>`;}
+      const op=this.open===r.k;
+      h+=`<tr class="o1-row ${op?"open":""} ${r.ok?"okd":""}" data-k="${e(r.k)}"><td class="qn">${e(r.k)}</td><td class="o1-q"><div>${e(r.q)}</div><div class="o1-tgs">${this.tags(r)}</div></td>
+        ${sp?`<td class="o1-v pv ${r.chg?"chg":""}" data-l="上一版">${r.chg?`<s>${this.cell(r.p,r.k)}</s>`:this.cell(r.p,r.k)}</td>`:""}
+        <td class="o1-v me ${r.chg?"chg":""} ${r.cat==="o"?"df":""} ${r.cat==="r"?"bk":""}" data-l="本船這一版">${this.cell(r.v,r.k)}${r.dt?`<div><span class="o1-dp ${r.dt.lv}">📅 ${r.dt.lv==="r"?"異常":"留意"}</span></div>`:""}${this.stat(r)}</td>
+        ${ss?sis.map(s=>{const x=valOf(S.docs[s],r.k);return `<td class="o1-v ss ${NZ(x)!==NZ(r.v)?"df":""}" data-l="同型船 ${e(s)}">${this.cell(x,r.k)}</td>`;}).join(""):""}</tr>`;
+      if(op)h+=`<tr class="o1-det"><td colspan="${nc}" id="o1det">${this.det(r)}</td></tr>`;});
+    const nLeft=N.filter(r=>!r.ok).length,nEd=VerL.nEdit();{const b=$("#nChk");if(b){b.textContent=nLeft;b.style.display=nLeft?"":"none";}}const _u=0,act=HL.subsOf(SHIP).find(x=>HL.act(x));
+    const bar=nEd&&!PV?`<div class="o1-bar"><span>📌 你改了 <b>${nEd}</b> 個欄位，還沒送出公司</span><span class="sp"></span><button class="btn" type="button" onclick="S.tab='ed';paint();window.scrollTo(0,0)">到線上 HVPQ 編輯</button><button class="btn o" type="button" onclick="One.send()">📤 送出公司</button></div>`
+      :act?`<div class="o1-bar ok"><span>✅ 已送出 <b>${e(HL.VL(SHIP,act))}</b>，${act.st==="ok"?"海技已上傳 OCIMF，等新 PDF 放上平台後自動核對":"等海技下載 .ocimf、上傳 OCIMF 網站"}</span><span class="sp"></span><button class="btn" type="button" onclick="S.tab='mine';paint();window.scrollTo(0,0)">🗂 送出紀錄</button></div>`
+      :`<div class="o1-bar nt"><span>確認進度 <b>${N.length-nLeft} / ${N.length}</b></span><span class="o1-prog"><i style="width:${N.length?(N.length-nLeft)/N.length*100:0}%"></i></span><span class="sp"></span>${PV?"":`<button class="btn" type="button" title="用桌機版 OCIMF 編輯器改好的 .ocimf，載入後一樣從這裡送出（不用 E-mail）" onclick="One.loadOc()">📂 載入桌機版 .ocimf</button><button class="btn o" type="button" onclick="One.send()">📤 送出公司</button>`}</div>`;
+    const vbtn=(c,mini,t,s,dis)=>`<button type="button" class="${this.col===c?"on":""}" ${dis?"disabled title='公司還沒有上一版 PDF'":""} onclick="One.col='${c}';One.paint()"><span class="mini">${mini}</span><b>${t}</b><small>${s}</small></button>`;
+    B.innerHTML=`<div class="o1-basis">📌 比對依據：公司上傳 OCIMF 的正式版 PDF　本船 <b>這一版 ${e(fmtD(d.date))}</b>${hp?`　vs　上一版 ${e(fmtD(d.prev.date))}`:"　（還沒有上一版）"}　｜同型船 ${sis.map(s=>`${e(s)}（${e(fmtD(S.docs[s].date))}）`).join("、")||"—"}</div>
+      <div class="o1-ctl"><span class="o1-lab">本船這一版要跟誰比？</span><span class="o1-vw">${vbtn("all",'<i class="g"></i><i class="o"></i><i class="b"></i><i class="b"></i>',"都比","上一版＋同型船",!hp)}${vbtn("ver",'<i class="g"></i><i class="o"></i>',"跟上一版比","這一版改了什麼",!hp)}${vbtn("sis",'<i class="o"></i><i class="b"></i><i class="b"></i>',"跟同型船比","跟姊妹船哪裡不一樣")}</span>
+        <input class="in" id="o1q" placeholder="🔍 搜尋題號／題目" value="${e(this.q)}"><label class="hint"><input type="checkbox" id="o1only" ${this.only?"checked":""}> 只列需要看的題目</label></div>
+      <div class="o1-sum">${Object.entries(this.F).map(([k,x])=>`<button type="button" style="--c:${x.c}" class="${this.f===k&&this.only?"on":""}" onclick="One.f='${k}';One.only=true;One.open=null;One.paint()"><b>${L.filter(x.f).length}${x.tot?`<small> / ${N.length} 題</small>`:""}</b><span class="ft">${x.t}</span><span class="fd">${x.d}</span></button>`).join("")}</div>
+      ${bar}
+      <div class="o1-lay"><aside class="o1-toc"><div class="th">章節<span>還沒確認</span></div>${CH.map(c=>`<button type="button" class="${this.ch===c.n?"on":""}" onclick="One.go('${e(c.n)}')"><span>${HVPQ_ZH.chHtml(c.n)}</span>${c.bad?`<i class="b r" title="日期異常">${c.bad}</i>`:""}${c.left?`<i class="b">${c.left}</i>`:'<i class="b g">✓</i>'}</button>`).join("")||'<div class="hint" style="padding:8px;color:#9fb6c9">沒有題目</div>'}</aside>
+        <div style="min-width:0"><select class="in o1-tocsel" onchange="One.go(this.value)">${CH.map(c=>`<option value="${e(c.n)}" ${this.ch===c.n?"selected":""}>${e(this.chName(c.n))}（還沒確認 ${c.left}）</option>`).join("")}</select>
+          <div class="card" style="padding:0;overflow:hidden"><div class="o1-scr"><table class="o1-t"><thead><tr><th>題號</th><th>題目</th>${sp?`<th class="pv">本船 上一版<br><small>${e(fmtD(d.prev.date))}</small></th>`:""}<th class="me">本船 這一版<br><small>${e(fmtD(d.date))} 正式版</small></th>${ss?sis.map(s=>`<th class="ss">同型船 ${e(s)}<br><small>${e(fmtD(S.docs[s].date))}</small></th>`).join(""):""}</tr></thead>
+          <tbody>${h||`<tr><td colspan="${nc}" class="empty">${this.only&&this.f==="left"?"✓ 需要看的題目都確認完了":"沒有符合的題目"}</td></tr>`}</tbody></table></div></div></div></div>
+      ${nEd||act||PV?"":`<div class="hint" style="margin-top:8px">點一列在下面展開：✔ 維持現況（寫原因），或 ✏️ 要修改（直接改 HVPQ 欄位，跟「✏️ 線上 HVPQ 編輯」同一份草稿）。全部看完按「📤 送出公司」。</div>`}`;
+    $("#o1q").oninput=ev=>{this.q=ev.target.value.trim();clearTimeout(this._t);this._t=setTimeout(()=>{const p=ev.target.selectionStart;this.paint();const i=$("#o1q");if(i){i.focus();try{i.setSelectionRange(p,p);}catch(x){}}},250);};
+    $("#o1only").onchange=ev=>{this.only=ev.target.checked;this.paint();};
+    B.querySelectorAll("tr.o1-row").forEach(tr=>tr.onclick=ev=>{if(ev.target.closest("a,button,input,select,textarea,.tag"))return;this.tog(tr.dataset.k);});
+    if(this.open&&!Ed.ix)this.prepEd();
+    if(!Ed.doc&&Tool.hasDraft()&&!this._ld){this._ld=1;VerL.ensureEd().then(()=>{if(S.tab==="chk"){const y=window.scrollY;this.paint();window.scrollTo(0,y);}});}},
+  go(n){this.ch=n;const el=document.getElementById("o1ch_"+n);if(el)el.scrollIntoView({block:"start",behavior:"smooth"});document.querySelectorAll(".o1-toc button").forEach(b=>b.classList.toggle("on",b.getAttribute("onclick")===`One.go('${n}')`));},
+  tog(k){this.open=this.open===k?null:k;this.mode=null;const y=window.scrollY;this.paint();window.scrollTo(0,y);},
+  async prepEd(){if(this._prep)return;this._prep=1;try{await Ed.loadT();}catch(e){}this._prep=0;if(S.tab==="chk"){const y=window.scrollY;this.paint();window.scrollTo(0,y);}},
+  /* 展開列：上面一行操作、下面一行資訊 */
+  det(r){const e=esc,k=r.k,lock=r.sent||r.done||PV;
+    const info=[r.dt?`<span class="o1-di ${r.dt.lv}">📅 ${e(r.dt.msg)}</span>`:"",
+      r.ck?`<span class="o1-di nt">📝 以前被開過 ${e(r.ck)}　<a class="lnk" onclick="showCited('${e(k)}')">看內容 ▸</a></span>`:"",
+      noteOf(k)?`<span class="o1-di">公司說明：${e(noteOf(k))}</span>`:"",
+      (()=>{const g=window.HvpqGuide?HvpqGuide.html(k,r.q,true):"";return g?`<details class="o1-di hw"><summary>❓ 怎麼填</summary>${g}</details>`:"";})(),
+      r.it?`<span class="o1-di">同型船：${e(HL.sisTxt(r.it))}</span>`:""].filter(Boolean).join("");
+    if(lock)return `<div class="o1-dx"><div class="o1-dr">${r.sent||r.done?this.stat(r):'<span class="hint">預覽模式不能修改</span>'}<span class="sp"></span><button class="btn sm" type="button" onclick="One.tog('${e(k)}')">✕</button></div><div class="o1-dinfo">${info}</div></div>`;
+    const mode=this.mode||(r.mine!=null?"fix":r.keep?"keep":"");
+    let ctl="";
+    if(mode==="keep")ctl=`<input class="in o1-why" id="o1why" value="${e(r.keep?r.keep.why||"":"")}" placeholder="原因 *（例：本船設備不同，維持現況）"><button class="btn p sm" type="button" onclick="One.keep('${e(k)}')">💾 存，下一題 ▸</button>${r.keep?`<button class="btn sm" type="button" onclick="One.unkeep('${e(k)}')">取消確認</button>`:""}`;
+    else if(mode==="fix")ctl=Ed.ix&&Ed.doc?`<button class="btn p sm" type="button" onclick="One.saveFix('${e(k)}')">💾 存，下一題 ▸</button><a class="lnk" onclick="One.allF=!One.allF;One.edBox('${e(k)}')">${this.allF?"只顯示這一格":"顯示這一題全部欄位"}</a>`:`<span class="hint">讀取本船 HVPQ 中…</span>`;
+    return `<div class="o1-dx"><div class="o1-dr"><span class="o1-seg"><button type="button" class="${mode==="keep"?"on k":""}" onclick="One.mode='keep';One.redet('${e(k)}')">✔ 維持現況</button><button type="button" class="${mode==="fix"?"on f":""}" onclick="One.fix('${e(k)}')">✏️ 要修改</button></span>${ctl}<span class="sp"></span><button class="btn sm" type="button" title="收起" onclick="One.tog('${e(k)}')">✕</button></div>
+      ${mode==="fix"?`<div class="o1-ed" id="o1ed"></div>`:""}<div class="o1-dinfo">${info}</div></div>`;},
+  redet(k){const r=this.rows().find(x=>x.k===k);const td=$("#o1det");if(r&&td){td.innerHTML=this.det(r);if(this.mode==="fix"||(!this.mode&&r.mine!=null))this.edBox(k);}},
+  async fix(k){this.mode="fix";this.redet(k);if(!await VerL.ensureEd()){this.mode=null;this.redet(k);return;}this.redet(k);},
+  /* 編輯器同一個欄位元件（Ed.qHtml），只顯示這一格 */
+  edBox(k){const box=$("#o1ed");if(!box||!Ed.ix||!Ed.doc)return;const id=VerL.idOf(k);if(!id){box.innerHTML=`<div class="hint">編輯器找不到 ${esc(k)}，請到「✏️ 線上 HVPQ 編輯」搜尋這一題</div>`;return;}
+    const c=Ed.ix.c[id],q=Ed.ix.q[c.q];box.innerHTML=`<style>#o1ed .eq .qL{display:none}#o1ed .eq{border:0;padding:0;margin:0;background:none;box-shadow:none;display:block}${this.allF?"":`#o1ed .ec:not([data-ec="${id}"]){display:none}`}</style>${Ed.qHtml(q)}`;
+    const f=box.querySelector(`[data-ec="${id}"]`);if(f)f.classList.add("o1-hit");},
+  next(k){const L=this.rows(),F=this.F[this.f]||this.F.left;const i=L.findIndex(r=>r.k===k);const nx=(L.slice(i+1).find(r=>r.need&&!r.ok&&F.f(r))||{}).k;
+    this.open=nx||null;this.mode=null;this.paint();if(nx){const el=document.querySelector(`tr.o1-row[data-k="${nx}"]`);if(el)el.scrollIntoView({block:"center",behavior:"smooth"});}},
+  async keep(k){const why=(($("#o1why")||{}).value||"").trim();if(!why){toast("⚠ 請寫原因（例：本船設備不同）",true);const i=$("#o1why");if(i)i.focus();return;}
+    const by=await needWho();if(!by)return;const v=valOf(S.docs[SHIP],k);
+    try{await ownSet(k,{val:v,why,by,at:Date.now(),src:"ship"});toast("✔ 已確認維持現況");this.next(k);}catch(e){toast("⚠ 沒有存進雲端："+e.message,true);}},
+  async unkeep(k){try{await ownSet(k,null);this.mode=null;this.paint();}catch(e){toast("⚠ "+e.message,true);}},
+  async saveFix(k){if(PV)return;const id=VerL.idOf(k);if(id&&!Object.prototype.hasOwnProperty.call(Ed.edits,id)&&VerL.mine(k)==null){toast("這一格還沒改；不用改請選「✔ 維持現況」",true);return;}
+    const ok=await Tool.saveDraft(true);if(!ok)return;toast(`✓ 已存到草稿（共 ${VerL.nEdit()} 個欄位），全部看完記得送出公司`);this.next(k);},
+  async send(){if(PV)return;if(!await VerL.ensureEd())return;if(Tool.dirty()){const ok=await Tool.saveDraft(true);if(!ok)return;}Tool.askSubmit();},
+  loadOc(){if(PV)return;S.tab="ed";paint();setTimeout(()=>{const f=$("#edFile");if(f)f.click();},300);}
+};
+function paintChk(){One.paint();}
 </script>
 </body></html>
