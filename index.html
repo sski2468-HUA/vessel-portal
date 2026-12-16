@@ -1858,7 +1858,8 @@ header h1 .ic{width:22px;height:22px;margin-right:6px;vertical-align:-.2em}
   const sec=document.createElement("section");sec.className="page";sec.id="p-emb";
   sec.innerHTML=`<div class="eb"><button type="button" class="bk" id="embRet" title="回到剛才的頁面">‹ 返回</button><h2 class="pt" id="embT"></h2><span style="flex:1"></span><button type="button" class="bk" id="embBack" style="display:none">‹ 返回上一頁</button><a class="nw" style="margin-left:0;display:none" id="embGuide" href="airform-guide.pdf" target="_blank" rel="noopener" title="線上填單操作說明（PDF）">📖 填單操作說明</a><a class="nw" style="margin-left:0" id="embNew" target="_blank" rel="noopener" title="需要時可另開新視窗">↗ 另開新視窗</a></div><iframe id="embF" title="內嵌頁面" allowtransparency="true"></iframe><div class="ld" id="embLd">讀取中…</div>`;
   main.appendChild(sec);
-  RENDER.emb=()=>{};
+  /* 2026-12-16 使用者：重新整理後停在「讀取中…」→ 記得上次內嵌哪一頁；重新整理回到內嵌頁時自動再開，找不到就回首頁 */
+  RENDER.emb=()=>{setTimeout(()=>{if(curUrl)return;let u="";try{u=sessionStorage.getItem("ship_portal_emb")||"";}catch(e){}let ok=false;try{ok=!!u&&!!PAGES[new URL(u,location.href).pathname.split("/").pop()];}catch(e){}if(ok)open(u,false,true);else _go("home");},0);};
   /* 選單：內部檢查改善單 */
   const tabs=document.getElementById("tabs");
   if(tabs&&!tabs.querySelector('[data-p="ia"]')){const b=document.createElement("button");b.dataset.p="ia";b.textContent="🛠 內部檢查改善單";
@@ -1890,7 +1891,7 @@ header h1 .ic{width:22px;height:22px;margin-right:6px;vertical-align:-.2em}
     document.getElementById("embT").innerHTML=`${info[0]} <span class="hint">${HINT[fn]||""}</span>`;
     document.getElementById("embNew").href=u.href;document.getElementById("embGuide").style.display=fn==="submit-airform.html"?"":"none";
     const f=F();
-    if(curUrl!==u.href){curUrl=u.href;loads=0;document.getElementById("embBack").style.display="none";document.getElementById("embLd").style.display="";f.src=u.href;}
+    if(curUrl!==u.href){curUrl=u.href;try{sessionStorage.setItem("ship_portal_emb",u.href);}catch(e){}loads=0;document.getElementById("embBack").style.display="none";document.getElementById("embLd").style.display="";f.src=u.href;}
     if(push!==false){try{history.pushState({emb:u.href,nav:!!nav},"",location.pathname+location.search+"#emb");}catch(e){}}
     window.scrollTo(0,0);requestAnimationFrame(fit);setTimeout(fit,300);
   }

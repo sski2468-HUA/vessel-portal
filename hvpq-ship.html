@@ -983,5 +983,7 @@ const One={col:"all",f:"left",open:null,q:"",only:true,ch:"",
   loadOc(){if(PV)return;S.tab="ed";paint();setTimeout(()=>{const f=$("#edFile");if(f)f.click();},300);}
 };
 function paintChk(){One.paint();}
+/* 2026-12-16 使用者：船上平台點一題就跳回最上面 → 表格在自己的捲動框（.o1-scr）裡，重畫會歸零；同一份清單（船、篩選、比對方式、搜尋沒變）重畫時保留捲動位置 */
+(function(){const P=One.paint;One.paint=function(){const sc=document.querySelector(".o1-scr"),t=sc?sc.scrollTop:0,k=JSON.stringify([this.s,this.f,this.col,this.only,this.q,this.hideSh]);const r=P.apply(this,arguments);if(k===this._sk&&t){const s2=document.querySelector(".o1-scr");if(s2)s2.scrollTop=t;}this._sk=k;return r;};})();
 </script>
 </body></html>
