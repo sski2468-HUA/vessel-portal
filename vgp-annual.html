@@ -39,7 +39,7 @@ tr.dim td{color:#9aa7b2}
 .btn.red{color:var(--red);border-color:#f3b9b1}
 .btn.sm{padding:4px 10px;font-size:12.5px}
 .btn:disabled{opacity:.5;cursor:default}
-.lay{display:grid;grid-template-columns:250px minmax(0,1fr);gap:14px;max-width:1280px;margin:0 auto;padding:12px 14px 60px}
+.lay{display:grid;grid-template-columns:250px minmax(0,1fr);gap:14px;max-width:1600px;margin:0 auto;padding:12px 14px 60px}
 nav.steps{position:sticky;top:62px;align-self:start;background:#fff;border:1px solid var(--line);border-radius:12px;padding:6px;max-height:calc(100vh - 80px);overflow:auto}
 nav.steps a{display:flex;align-items:center;gap:6px;padding:7px 9px;border-radius:8px;color:#1d2b37;text-decoration:none;font-size:13.5px;cursor:pointer}
 nav.steps a:hover{background:#f6f8fa}
@@ -87,6 +87,11 @@ nav.steps .grp{font-size:11.5px;color:var(--mut);padding:8px 9px 2px;font-weight
 .seg button:disabled{cursor:default}
 .seg.segL{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:6px;border:0;background:none;overflow:visible;width:100%}.seg.segL button{border:1.5px solid var(--line);border-radius:8px;text-align:left;padding:8px 11px;line-height:1.35;font-weight:600;min-height:40px}.seg.segL button:last-child{border-right:1.5px solid var(--line)}.seg.segL button.on{border-color:var(--navy)}.q.bad .seg.segL button{border-color:#e3867a}
 .q.wide{grid-template-columns:1fr;gap:6px}.q.wide .qi{max-width:none}
+.egs-tools{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;margin:2px 0 6px;font-size:12.5px}.egs-tip{font-size:12px;color:var(--mut);margin-right:10px}
+table.g.egs{table-layout:fixed;min-width:760px}table.g.egs td select,table.g.egs td input{min-width:0!important;width:100%}table.g.egs td.nm{white-space:normal}.egs-oth{margin-top:4px}
+@media(max-width:820px){.egs-tip{display:none}.tw:has(table.egs){overflow:visible}table.g.egs{min-width:0;table-layout:auto}table.g.egs colgroup,table.g.egs thead{display:none}table.g.egs,table.g.egs tbody,table.g.egs tr{display:block;width:auto}
+ table.g.egs tr{display:grid;grid-template-columns:1fr 1fr;gap:4px 8px;background:#fff;border:1px solid #e6ecf1;border-radius:10px;padding:8px;margin:0 0 8px}table.g.egs td{display:block;border:0;padding:0}
+ table.g.egs td.nm{grid-column:1/-1;position:static;box-shadow:none}table.g.egs td[data-l]:before{content:attr(data-l);display:block;font-size:11.5px;color:var(--mut);margin-bottom:2px}}
 .tw{overflow:auto;-webkit-overflow-scrolling:touch;margin:6px 0}.tw.more{box-shadow:inset -14px 0 12px -12px rgba(26,76,117,.35)}.twh{font-size:12px;color:var(--mut);margin:-2px 0 8px}
 table.g{border-collapse:separate;border-spacing:0;width:100%;font-size:13px}
 .g th{background:#f6f8fa;color:var(--mut);font-size:12px;font-weight:700;padding:6px 5px;text-align:left;border-bottom:1px solid var(--line);white-space:nowrap;position:sticky;top:0}
@@ -700,9 +705,10 @@ function egsUnitH(u,ui){const P="dmrEgs."+ui;const cp=(u.cont||{}).p||{};return 
     ${ul.length>1?F(p+".unit","單位","Units","seg",{l:ul}):`<div class="q"><div class="ql"><b>單位</b></div><div class="qi"><b>${E(ul[0][1])}</b></div></div>`}
     ${F(p+".cal","探頭校正日期","Probe Calibration Date","date",{nolast:1})}
     <div class="tw"><table class="g"><thead><tr><th>月份</th><th>Min</th><th>Avg</th><th>Max</th></tr></thead><tbody>${MON.map((m,i)=>`<tr><td class="nm">${m} ${MON_EN[i]}</td><td>${C(`${p}.m.${i}.min`,"num",{w:70})}</td><td>${C(`${p}.m.${i}.avg`,"num",{w:70})}</td><td>${C(`${p}.m.${i}.max`,"num",{w:70})}</td></tr>`).join("")}</tbody></table></div></div>`;}).join("")}</div>`;}
-function egsRes(g,q,arr,gi){return `<div class="sub"><div class="hd"><b>${E(({IW:"入口 Inlet",PSW:"洗滌後 Post Scrubber",DW:"排放 Discharge"})[g.type]||"樣品")}</b>${F(q+".date","採樣日期","Sample Date","date",{nolast:1})}<span style="flex:1"></span>${btn("fillEgsDate","分析日期全部套用…","",` data-p2="${q}"`)} ${btn("fillBdl2","空白的低於偵測設 BDL","",` data-p2="${q}"`)} ${btn("del","刪除這組","red",` data-arr="${arr}" data-i="${gi}"`)}</div>
-  <div class="tw"><table class="g"><thead><tr><th>參數</th><th>低於偵測／定量？</th><th>結果</th><th>單位</th><th>分析方法</th><th>其他方法</th><th>分析日期</th></tr></thead><tbody>
-  ${EGS_P.map(c=>{const z=`${q}.r.${kc(c)}`,r=(g.r||{})[kc(c)]||{};return `<tr><td class="nm">${E(lab(LK.EGSParameter,c))}</td><td>${C(z+".bl","sel",{l:LK.BelowLimit,blank:"否（實測值）"})}</td><td>${C(z+".val","num",{w:70})}</td><td>${c==="PH"?"S.U.":C(z+".unit","sel",{l:egsUnit(c)})}</td><td>${C(z+".meth","sel",{l:egsMeth(c),re:1})}</td><td>${r.meth==="OTHER"?C(z+".other","text",{max:200,w:110}):""}</td><td>${C(z+".date","date")}</td></tr>`;}).join("")}</tbody></table></div></div>`;}
+function egsRes(g,q,arr,gi){return `<div class="sub"><div class="hd"><b>${E(({IW:"入口 Inlet",PSW:"洗滌後 Post Scrubber",DW:"排放 Discharge"})[g.type]||"樣品")}</b>${F(q+".date","採樣日期","Sample Date","date",{nolast:1})}<span style="flex:1"></span>${btn("del","刪除這組","red",` data-arr="${arr}" data-i="${gi}"`)}</div>
+  ${RO?"":`<div class="egs-tools"><span class="mut">快速填寫：</span>${btn("fillEgsDate","📅 分析日期一次填入","",` data-p2="${q}" title="輸入一個日期，填到這組「有填結果、但分析日期還空白」的項目"`)}<span class="egs-tip">填到「有結果、分析日期空白」的項目</span>${btn("fillBdl2","🔽 有結果的都標「低於偵測 BDL」","",` data-p2="${q}" title="這組有填結果、但「低於偵測／定量」還沒選的項目，全部改成 BDL（低於偵測）"`)}<span class="egs-tip">「低於偵測」還沒選的改成 BDL；按錯可按上方「↶ 上一步」</span></div>`}
+  <div class="tw"><table class="g egs"><colgroup><col style="width:21%"><col style="width:19%"><col style="width:10%"><col style="width:11%"><col style="width:24%"><col style="width:15%"></colgroup><thead><tr><th>參數</th><th>低於偵測／定量？</th><th>結果</th><th>單位</th><th>分析方法</th><th>分析日期</th></tr></thead><tbody>
+  ${EGS_P.map(c=>{const z=`${q}.r.${kc(c)}`,r=(g.r||{})[kc(c)]||{};return `<tr><td class="nm">${E(lab(LK.EGSParameter,c))}</td><td data-l="低於偵測／定量？">${C(z+".bl","sel",{l:LK.BelowLimit,blank:"否（實測值）"})}</td><td data-l="結果">${C(z+".val","num",{w:70})}</td><td data-l="單位">${c==="PH"?"S.U.":C(z+".unit","sel",{l:egsUnit(c)})}</td><td data-l="分析方法">${C(z+".meth","sel",{l:egsMeth(c),re:1})}${r.meth==="OTHER"?`<div class="egs-oth">${C(z+".other","text",{max:200,ph:"其他方法名稱"})}</div>`:""}</td><td data-l="分析日期">${C(z+".date","date")}</td></tr>`;}).join("")}</tbody></table></div></div>`;}
 /* ---- DMR：艙底水 ---- */
 R.dBilge=()=>`<h2>🧪 艙底水監測 DMR <small class="mut">Tab 9</small></h2><p class="lead">每一次艙底水採樣一筆。${BASE?"<b>灰字是去年的數值</b>，今年要重新填。":""}</p>
   ${M.bilgeDmr.map((s,i)=>{const p="bilgeDmr."+i;return `<div class="sub"><div class="hd"><b>艙底水樣品 ${i+1}</b><span style="flex:1"></span>${btn("del","刪除","red",` data-arr="bilgeDmr" data-i="${i}"`)}</div>
@@ -755,7 +761,7 @@ function diffTable(){collectLabels();const a=flat(BASE),b=flat(M);const ks=[...n
 function paintTop(){$("tShip").textContent=VNAME||"（未選船）";$("tShip").className="pill p-draft";
   $("tYear").innerHTML=VIEW==="edit"?`<span class="pill p-none">${YEAR} 年度（${YEAR+1} 年上傳）</span>`:"";
   $("tSt").innerHTML=VIEW==="edit"?stPill(DOC&&DOC.st):"";
-  $("tBtns").innerHTML=VIEW==="edit"?`${OFFICE?`<button class="btn sm" data-act="toList">‹ 回各船清單</button> `:""}${RO?"":`<button class="btn sm navy" data-act="save">💾 存到雲端</button>`}`:"";
+  $("tBtns").innerHTML=VIEW==="edit"?`${OFFICE?`<button class="btn sm" data-act="toList">‹ 回各船清單</button> `:""}${RO?"":`<button class="btn sm" data-act="undo" id="undoBtn" title="復原上一個修改（Ctrl+Z）" ${UNDO.st.length?"":"disabled"}>↶ 上一步${UNDO.st.length?`（${UNDO.st.length}）`:""}</button> <button class="btn sm navy" data-act="save">💾 存到雲端</button>`}`:"";
   if(NOWRITE)$("tSave").innerHTML=`<span class="pill p-ret">預覽模式：不寫雲端</span>`;}
 function render(){if(VIEW==="list")return renderList();if(!M){$("app").innerHTML=`<div class="lay" style="display:block"><div class="card">讀取中…</div></div>`;return;}
   if(!visSecs().some(s=>s.id===CUR))CUR="vessel";
@@ -782,11 +788,21 @@ function markErrs(){const set=new Set(ERRS.map(e=>e.p));document.querySelectorAl
 
 /* ================= 事件 ================= */
 let saveT=null;
-function touched(){DIRTY=true;$("tSave").textContent="有修改還沒存到雲端";clearTimeout(saveT);saveT=setTimeout(saveLocal,600);}
+function touched(p){UNDO.rec(p);DIRTY=true;$("tSave").textContent="有修改還沒存到雲端";clearTimeout(saveT);saveT=setTimeout(saveLocal,600);}
+/* 2026-12-17 使用者：要有「上一步」，填錯可以復原。每次修改前的內容存起來（最多 60 步；同一格連續打字算一步） */
+const UNDO={st:[],prev:"",p:"",t:0,
+  reset(){this.st=[];this.prev=M?JSON.stringify(M):"";this.p="";this.t=0;this.btn();},
+  rec(p){if(!M)return;const cur=JSON.stringify(M);if(cur===this.prev)return;const now=Date.now();
+    if(!(p&&p===this.p&&now-this.t<2000)){this.st.push(this.prev);if(this.st.length>60)this.st.shift();}
+    this.prev=cur;this.p=p||"";this.t=now;this.btn();},
+  undo(){if(RO||!this.st.length){toast("沒有可以復原的修改");return;}const s=this.st.pop();M=JSON.parse(s);this.prev=s;this.p="";this.t=0;
+    DIRTY=true;$("tSave").textContent="有修改還沒存到雲端";clearTimeout(saveT);saveT=setTimeout(saveLocal,600);const y=scrollY;render();scrollTo(0,y);toast("↶ 已復原上一步");},
+  btn(){const b=document.getElementById("undoBtn");if(!b)return;b.disabled=!this.st.length;b.textContent="↶ 上一步"+(this.st.length?`（${this.st.length}）`:"");}};
+document.addEventListener("keydown",e=>{if((e.ctrlKey||e.metaKey)&&!e.shiftKey&&(e.key==="z"||e.key==="Z")&&VIEW==="edit"&&M&&!RO){const t=e.target;if(t&&(t.tagName==="INPUT"&&t.type!=="checkbox"||t.tagName==="TEXTAREA"))return;e.preventDefault();UNDO.undo();}});
 function saveLocal(){if(!M||!NORM)return;try{localStorage.setItem(kLocal(YEAR,NORM),JSON.stringify({M,at:Date.now(),docAt:DOC&&DOC.at||0}));}catch(e){}}
-document.addEventListener("input",e=>{const t=e.target;if(t.dataset&&t.dataset.p&&M&&!RO){sv(t.dataset.p,t.value);touched();}});
+document.addEventListener("input",e=>{const t=e.target;if(t.dataset&&t.dataset.p&&M&&!RO){sv(t.dataset.p,t.value);touched(t.dataset.p);}});
 document.addEventListener("change",e=>{const t=e.target;if(!M)return;
-  if(t.dataset.p&&!RO){sv(t.dataset.p,t.value);touched();if(t.dataset.re)render();else{ERRS=validate(M);markErrs();}return;}
+  if(t.dataset.p&&!RO){sv(t.dataset.p,t.value);touched(t.dataset.p);if(t.dataset.re)render();else{ERRS=validate(M);markErrs();}return;}
   if(t.dataset.ok){M._ok=M._ok||{};M._ok[t.dataset.ok]=t.checked;touched();if(t.checked){const e2=ERRS.filter(x=>x.sec===t.dataset.ok);if(e2.length)toast(`這段還有 ${e2.length} 個地方要處理（紅框）`,true);}render();return;}
   if(t.dataset.tech&&!RO){const p=t.dataset.tech;const a=gv(p+".tech")||[];const v=t.value;const n=t.checked?[...new Set(a.concat(v))]:a.filter(x=>x!==v);sv(p+".tech",n);touched();render();return;}
   if(t.id==="ovYear"){YEAR=+t.value;loadList();}});
@@ -796,7 +812,7 @@ document.addEventListener("click",async e=>{const b=e.target.closest("[data-seg]
   if(b.dataset.go){CUR=b.dataset.go;render();scrollTo(0,0);const gp=b.dataset.gp;if(gp){setTimeout(()=>{const el=document.querySelector(`[data-q="${CSS.escape(gp)}"]`)||document.querySelector(`[data-p="${CSS.escape(gp)}"]`);if(el){el.scrollIntoView({block:"center"});const f=el.querySelector?el.querySelector("input,select,textarea")||el:el;try{f.focus();}catch(x){}}},30);}return;}
   if(b.dataset.open){openShip(b.dataset.open);return;}
   const a=b.dataset.act;if(a)await act(a,b);});
-async function act(a,b){const arr=b.dataset.arr,i=+b.dataset.i,p2=b.dataset.p2;
+async function act(a,b){const arr=b.dataset.arr,i=+b.dataset.i,p2=b.dataset.p2;if(a==="undo"){UNDO.undo();return;}
   const push=(p,o)=>{const x=gv(p)||[];x.push(o);sv(p,x);touched();render();};
   switch(a){
     case "add":push(arr,{});break;
@@ -879,7 +895,7 @@ async function openShip(n,code){VIEW="edit";NORM=n;M=null;DOC=null;BASE=null;CUR
   try{const l=JSON.parse(localStorage.getItem(kLocal(YEAR,NORM))||"null");if(l&&l.M&&(!doc||l.at>(doc.at||0))&&JSON.stringify(l.M)!==JSON.stringify(doc&&doc.M)){
     if(offline||confirm(`這台電腦有 ${fmtT(l.at)} 還沒存到雲端的修改，要載入嗎？\n（按取消＝用雲端版本）`)){m=fixM(l.M);DIRTY=true;}}}catch(e){}
   if(!((doc&&doc.st==="up")||locked(YEAR))){const cc=coCert();if(cc)m.cert=Object.assign({},cc);} /* 2026-12-16 認證人一律用公司設定 */
-  M=m;RO=(!!doc&&doc.st==="up")||locked(YEAR)||(OFFICE&&!CAN())||(!OFFICE&&!!doc&&(doc.st==="sub"||doc.st==="chk"||doc.st==="ok"));
+  M=m;UNDO.reset();RO=(!!doc&&doc.st==="up")||locked(YEAR)||(OFFICE&&!CAN())||(!OFFICE&&!!doc&&(doc.st==="sub"||doc.st==="chk"||doc.st==="ok"));
   if(offline)toast("連不上雲端，先用這台電腦的資料；有網路時再按「存到雲端」",true);
   if(DIRTY)$("tSave").textContent="有修改還沒存到雲端";else if(doc)$("tSave").textContent=`雲端版本：${doc.by||""} ${fmtT(doc.at)}`;else $("tSave").textContent="";
   render();}

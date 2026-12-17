@@ -112,7 +112,7 @@ table.vl-t td.ch{color:#6b7a88;font-size:12px;white-space:nowrap}table.vl-t td.q
 .st button.chat{margin-left:auto;border-radius:20px;border-color:#9db8d0;color:var(--navy2)}
 .st .n.or{background:var(--or)}.ka{display:inline-flex;flex-direction:column;gap:5px;vertical-align:top}.ka .btn{justify-content:center}@media(max-width:700px){.ka{display:flex;flex-direction:row;margin-top:4px}.ka .btn{flex:1}}.st button.fs{border-radius:20px;border-color:#9db8d0;color:var(--navy2)}.st button.fs.o{background:var(--or);border-color:var(--or);color:#fff}/* 2026-12-08 全螢幕固定在分頁列右上角、橘色醒目（返回平台時改深藍） */.st{padding-right:124px}.st button#pgFullBtn{position:absolute;right:0;top:4px;background:var(--or);border-color:var(--or);color:#fff;box-shadow:0 2px 6px rgba(217,122,43,.35)}.st button#pgFullBtn:hover{filter:brightness(1.06)}.st button#pgFullBtn.o{background:var(--navy);border-color:var(--navy);box-shadow:0 2px 6px rgba(26,76,117,.3)}@media(max-width:700px){.st{padding-right:104px}}.st .n.bl{background:var(--navy2)}
 select.in,input.in{font:inherit;font-size:13px;padding:5px 9px;border:1px solid #c9d5e0;border-radius:7px}
-.seg{display:inline-flex;border:1px solid #c9d5e0;border-radius:8px;overflow:hidden}.seg button{border:0;border-right:1px solid #c9d5e0;background:#fff;padding:5px 11px;font:inherit;font-size:13px;font-weight:700;cursor:pointer;color:var(--ink)}.seg button:last-child{border-right:0}.seg button.on{background:var(--navy);color:#fff}
+.seg{display:inline-flex;border:1px solid #c9d5e0;border-radius:8px;overflow:hidden}.seg button{border:0;border-right:1px solid #c9d5e0;background:#fff;padding:5px 11px;font:inherit;font-size:13px;font-weight:700;cursor:pointer;color:var(--ink)}.seg button:last-child{border-right:0}.hvl-sw{margin:0 0 10px}.seg button.on{background:var(--navy);color:#fff}
 .edtb{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-bottom:8px}
 .edhint{margin-bottom:8px;padding:6px 10px;border-left:3px solid var(--navy);background:#f4f8fc;border-radius:0 6px 6px 0;font-size:12.5px;color:var(--ink2)}
 .savebar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:6px 10px;border-radius:8px;background:#f3faf5;border:1px solid #cfe3d6;margin-bottom:8px;font-size:13px}.savebar.dirty{background:#fff7e8;border-color:#f0d2b0}
@@ -253,7 +253,7 @@ td.curv{font-weight:700;color:#1a4c75;max-width:280px;word-break:break-word}
 <!-- 2026-12-09 hvpq6-guide.js（填寫說明預設，約 166KB）改成畫面出來後才在背景讀：loadGuideDef() -->
 <script src="hvpq-guide.js?v=20261204b"></script>
 <script src="hvpq-editor.js?v=20261216a"></script>
-<script src="hvpq-live.js?v=20261217a"></script>
+<script src="hvpq-live.js?v=20261217b"></script>
 <script src="hvpq-memo.js?v=20261204c"></script>
 <script>
 /* ════════ 船上平台：HVPQ 填寫參考（2026-12-03）════════
@@ -573,7 +573,8 @@ $("#edFile").onchange=e=>{Tool.loadFile(e.target.files[0]);e.target.value="";};
 function paintMine(){const L=HL.subsOf(SHIP);Tool.sel=(Tool.sel||[]).filter(v=>L.some(x=>x.v===v));
   $("#body").innerHTML=`<div class="card"><h3>🗂 送出紀錄／下載 HVPQ（本船 ${esc(SHIP)}）<span class="x"><button class="btn" type="button" id="mCmp" ${Tool.sel.length===2?"":"disabled"}>⇄ 比較勾選的 2 版</button></span></h3><div class="hint">每按一次「📤 送出公司」就多一版（版本＝送出日期＋當天第幾次）。流程：⏳ 等海技審核 → ✔ 海技已上傳 OCIMF 網站 → 海技下載更新後的 PDF 上傳平台 → 系統自動核對，送出的修改都在更新後的 PDF 裡就變 ✓ 已生效。</div></div>
     ${coLatest()}
-    ${L.length?`<div class="card" style="padding:0;overflow:hidden"><div style="overflow-x:auto"><table class="tl"><thead><tr><th></th><th>版本</th><th>送出時間</th><th>送出人</th><th>改了</th><th>公司處理</th><th></th></tr></thead><tbody>${L.map((x,i)=>{const qs=[...new Set((x.chg||[]).map(c=>c.q))];
+    ${L.length?`<div class="hvl-sw"><span class="seg"><button type="button" data-mv="sub" class="${Tool.mv!=="list"?"on":""}">每次送出（${L.length}）</button><button type="button" data-mv="list" class="${Tool.mv==="list"?"on":""}" title="本船改過哪些項目、改了什麼、何時改，一張清單">📋 修改清單</button></span></div>`:""}
+    ${L.length&&Tool.mv==="list"?`<div class="card" id="hvlShip"></div>`:L.length?`<div class="card" style="padding:0;overflow:hidden"><div style="overflow-x:auto"><table class="tl"><thead><tr><th></th><th>版本</th><th>送出時間</th><th>送出人</th><th>改了</th><th>公司處理</th><th></th></tr></thead><tbody>${L.map((x,i)=>{const qs=[...new Set((x.chg||[]).map(c=>c.q))];
       return `<tr class="${x.st==="ret"&&!x.redone?"retx":""}"><td class="ck" data-l=""><input type="checkbox" data-v="${x.v}" ${Tool.sel.includes(x.v)?"checked":""} title="勾 2 版比較"></td>
       <td class="vtag" data-l="">${esc(HL.VL(SHIP,x))}${i===0?' <span class="hl-tag b">最新</span>':""}${x.revOf?`<div class="hint" style="font-weight:400">依 ${esc(HL.VLn(SHIP,x.revOf))} 退回修改</div>`:""}</td>
       <td data-l="送出時間" style="white-space:nowrap">${esc(HL.t(x.at))}</td><td data-l="送出人">${esc(x.rank||"")} ${esc(x.name||"")}${x.note?`<div class="hint">${esc(x.note)}</div>`:""}</td>
@@ -585,6 +586,9 @@ function paintMine(){const L=HL.subsOf(SHIP);Tool.sel=(Tool.sel||[]).filter(v=>L
   B.querySelectorAll("[data-chg]").forEach(a=>a.onclick=()=>Tool.showChg(+a.dataset.chg));
   B.querySelectorAll("[data-dl]").forEach(b=>b.onclick=()=>{const x=HL.sub(SHIP,+b.dataset.dl);if(x)Tool.dl(x.file.url,x.file.name);});
   $("#mCmp").onclick=()=>Tool.cmpVer();
+  /* 2026-12-17 使用者：送出紀錄也要一張「本船改過什麼、何時改」的清單（HvList 在 hvpq-live.js，跟主系統共用） */
+  B.querySelectorAll("[data-mv]").forEach(b=>b.onclick=()=>{Tool.mv=b.dataset.mv;paintMine();});
+  {const el=$("#hvlShip");if(el){HvList.css();const rp=()=>{el.innerHTML=HvList.html(SHIP,HvList.st,{own:true});HvList.bind(el,SHIP,HvList.st,rp);};rp();}}
   {const I=(S.index.ships||{})[SHIP]||{};const bp=$("#coPdf"),bo=$("#coOc");
     if(bp)bp.onclick=()=>{if(I.file&&I.file.url)Tool.dl(I.file.url,I.file.name||(SHIP+" HVPQ.pdf"));};
     if(bo)bo.onclick=()=>{if(I.ocimf&&I.ocimf.url)Tool.dl(I.ocimf.url,I.ocimf.name||(SHIP+".ocimf"));};}}
@@ -846,7 +850,7 @@ const Tbl={cache:{},
     const order=[SHIP].concat(ships.filter(s=>s!==SHIP));
     const sum=order.map(s=>{const d=diff(s);if(!d)return "";return `<tr class="${s===SHIP?"me":""}"><td>${s}${s===SHIP?" 本船":""}</td><td>${d.n}</td><td style="white-space:normal;color:var(--bad)">${d.miss.map(id=>esc(lab(id))).join("、")||"—"}</td><td style="white-space:normal;color:#9a5414">${d.extra.map(id=>esc(lab(id))).join("、")||"—"}</td></tr>`;}).join("");
     const tbl=s=>{const L=doc(s);if(!L)return "";const hd=String(L[0]||"").split(" | ");return `<details ${s===SHIP?"open":""} style="margin:8px 0"><summary><b>${s}</b>${s===SHIP?"（本船）":""} 填的內容（${L.length-1} 列）</summary><div style="overflow-x:auto"><table class="rt"><thead><tr>${hd.map(c=>`<th>${esc(c)}</th>`).join("")}</tr></thead><tbody>${L.slice(1).map(r=>`<tr>${String(r).split(" | ").map(c=>`<td>${esc(c)}</td>`).join("")}</tr>`).join("")}</tbody></table></div></details>`;};
-    Side.open(`${k} ${q}（表格）`,`<div class="hint" style="margin-bottom:6px">用每列第一欄（艙名、泵名、纜繩編號…）比對同型船。可以參考姊妹船的寫法。</div><table class="rt"><thead><tr><th>船</th><th>列數</th><th>比姊妹船少了</th><th>只有本船有</th></tr></thead><tbody>${sum}</tbody></table>${order.map(tbl).join("")}`);}
+    Side.open(`${k} ${q}（表格）`,`<div class="hint" style="margin-bottom:6px">用每列第一欄（艙名、泵名、纜繩編號…）比對同型船。可以參考姊妹船的寫法。</div>${(HvGrid.css(),HvGrid.html(k,order,doc,r=>this.idOf(r),SHIP))}<table class="rt"><thead><tr><th>船</th><th>列數</th><th>比姊妹船少了</th><th>只有本船有</th></tr></thead><tbody>${sum}</tbody></table>${order.map(tbl).join("")}`);}
 };
 const Side={open(t,h){$("#sideT").textContent=t;$("#sideB").innerHTML=h;$("#side").classList.add("on");document.body.classList.add("side-on");$("#sideB").scrollTop=0;Side.fit();},
   /* 2026-12-16 使用者：細目要是左右分割（左邊表格縮窄、右邊細目），中間可以拖拉 → 左邊留出右視窗的實際寬度 */

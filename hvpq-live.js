@@ -243,3 +243,82 @@ const HL={o:null,subs:{},chat:{},cur:null,_poll:null,
 .hl-badge{display:inline-block;min-width:17px;height:17px;line-height:17px;border-radius:9px;background:#c0392b;color:#fff;font-size:11px;font-weight:800;text-align:center;padding:0 4px;margin-left:4px;vertical-align:middle}
 @media(max-width:700px){#hlChat{width:100%}}`;document.head.appendChild(st);}
 };
+/* ── 2026-12-17 使用者：選一艘船直接列出「改過哪些項目、改了什麼、何時、誰改」總清單（主系統 船上修改回傳＋船上 送出紀錄 共用） ── */
+const HvList={
+  st:{mode:"q",f:"all",q:""},
+  key(c){return c.id||c.n;},
+  rows(s){const L=HL.subsOf(s),R=[];L.forEach(x=>{const C=x.chg||[];if(!C.length)R.push({x,file:1});C.forEach(c=>R.push({x,c}));});
+    const last={},cnt={};R.filter(r=>r.c).sort((a,b)=>b.x.at-a.x.at).forEach(r=>{const k=this.key(r.c);cnt[k]=(cnt[k]||0)+1;if(!last[k])last[k]=r;});
+    R.forEach(r=>{if(r.c){const k=this.key(r.c);r.old=last[k]!==r;r.cnt=cnt[k];}});return R;},
+  filt(R,st){const q=(st.q||"").trim().toLowerCase();return R.filter(r=>{if(st.f!=="all"&&r.x.st!==st.f)return false;if(q){if(r.file)return false;const c=r.c;if(!(String(c.n).toLowerCase().includes(q)||String(c.t||"").toLowerCase().includes(q)||String(c.v||"").toLowerCase().includes(q)||String(c.o||"").toLowerCase().includes(q)))return false;}return true;});},
+  who(x){return ((x.rank||"")+" "+(x.name||"")).trim();},
+  done(x){return x.st==="new"?"":`<div class="hvl-m">${HL.esc(x.doneBy||x.by||"")} ${HL.esc(HL.t(x.doneAt||x.byAt))}</div>`;},
+  V(v){return v===""||v==null?'<span class="hvl-bl">（空白）</span>':HL.esc(v);},
+  /* o:{ships:[可選的船], pick:true 顯示選船, own:true 船上版} */
+  html(s,st,o){o=o||{};const R=this.rows(s),F=this.filt(R,st),L=HL.subsOf(s),n=k=>L.filter(x=>x.st===k).length,qs=new Set(R.filter(r=>r.c).map(r=>r.c.n)),e=HL.esc;
+    const stO=[["all","全部狀態"],["new","⏳ 等海技處理"],["ok","✔ 已上傳 OCIMF"],["done","✓ 已生效"],["ret","↩ 退回"]];
+    const ctl=`<div class="hvl-bar">${o.pick?`<label class="hvl-lb">船 <select data-hv="ship">${(o.ships||[]).map(x=>`<option value="${e(x)}" ${x===s?"selected":""}>${e(x)}（${HL.subsOf(x).length} 次）</option>`).join("")}</select></label>`:""}
+      <span class="seg"><button type="button" data-hvm="q" class="${st.mode==="q"?"on":""}">依題號</button><button type="button" data-hvm="t" class="${st.mode==="t"?"on":""}">依送出時間</button></span>
+      <select data-hv="f">${stO.map(([k,t])=>`<option value="${k}" ${st.f===k?"selected":""}>${t}</option>`).join("")}</select>
+      <input class="hvl-q" data-hv="q" placeholder="搜尋題號／題目／內容" value="${e(st.q||"")}"><span style="flex:1"></span><button type="button" class="btn" data-hv="xls">⬇ 下載 Excel</button></div>
+      <div class="hvl-sum"><span>送出 <b>${L.length}</b> 次</span><span>改過 <b>${qs.size}</b> 個欄位</span><span>等海技 <b>${n("new")}</b></span><span>已上傳 OCIMF <b>${n("ok")}</b></span><span>已生效 <b>${n("done")}</b></span>${n("ret")?`<span>退回 <b>${n("ret")}</b></span>`:""}</div>`;
+    const vcell=x=>`<td data-l="哪次送出" class="hvl-v"><b>${e(HL.VL(s,x))}</b><div class="hvl-m">${e(HL.t(x.at))}</div><div class="hvl-m">${e(this.who(x))}</div></td>`;
+    const scell=x=>`<td data-l="狀態" class="hvl-s">${HL.ST(x)}${this.done(x)}${x.mergedInto?`<div class="hvl-m">📦 併入 ${e(HL.VLn(s,x.mergedInto))}</div>`:""}</td>`;
+    const row=(r,plain)=>r.file?`<tr><td class="qn" data-l="題號">—</td><td data-l="題目"><b>整份檔案送出</b><div class="hvl-m">${e(r.x.note||"用整份 .ocimf 送出（桌機版編輯器做的），沒有逐欄紀錄")}</div></td><td data-l="原本 → 改成" class="hvl-m">開檔案看</td>${vcell(r.x)}${scell(r.x)}</tr>`
+      :`<tr class="${!plain&&r.old?"hvl-old":""}"><td class="qn" data-l="題號">${e(r.c.n)}</td><td data-l="題目" class="hvl-t">${e(r.c.t||"")}${!plain&&r.cnt>1&&!r.old?`<div class="hvl-h">⟳ 這題改過 ${r.cnt} 次，下面灰色是之前的</div>`:""}${!plain&&r.old?`<div class="hvl-h">之前改的（後來又改）</div>`:""}</td><td data-l="原本 → 改成" class="hvl-c">${r.c.o===""||r.c.o==null?this.V(r.c.o):`<span class="hvl-o">${HL.esc(r.c.o)}</span>`} → <span class="hvl-n">${this.V(r.c.v)}</span></td>${vcell(r.x)}${scell(r.x)}</tr>`;
+    let body="";
+    if(st.mode==="q"){let sec="";F.filter(r=>r.c).sort((a,b)=>String(a.c.n).localeCompare(String(b.c.n),"en",{numeric:true})||b.x.at-a.x.at).forEach(r=>{const c=String(r.c.n).split(".")[0];if(c!==sec){sec=c;body+=`<tr class="hvl-g"><td colspan="5">第 ${e(c)} 章</td></tr>`;}body+=row(r);});F.filter(r=>r.file).forEach(r=>body+=row(r));}
+    else L.forEach(x=>{const rs=F.filter(r=>r.x===x);if(!rs.length)return;body+=`<tr class="hvl-g"><td colspan="5">${e(HL.VL(s,x))} 送出　${e(HL.t(x.at))}　${e(this.who(x))}　· ${(x.chg||[]).length?(x.chg.length+" 個欄位"):"整份檔案"}</td></tr>`;rs.forEach(r=>body+=row(r,true));});
+    return ctl+(L.length?`<div class="hvl-w"><table class="hvl"><thead><tr><th>題號</th><th>題目</th><th>原本 → 改成</th><th>哪次送出</th><th>狀態</th></tr></thead><tbody>${body||'<tr><td colspan="5" class="hvl-m">沒有符合的項目</td></tr>'}</tbody></table></div>`:`<div class="hvl-m" style="padding:16px;text-align:center">${o.own?"本船":e(s)} 還沒有送出過修改</div>`);},
+  bind(el,s,st,repaint,o){o=o||{};const q=(sel)=>el.querySelector(sel);
+    const sh=q('[data-hv="ship"]');if(sh)sh.onchange=()=>{o.onShip&&o.onShip(sh.value);};
+    el.querySelectorAll("[data-hvm]").forEach(b=>b.onclick=()=>{st.mode=b.dataset.hvm;repaint();});
+    const f=q('[data-hv="f"]');if(f)f.onchange=()=>{st.f=f.value;repaint();};
+    const i=q('[data-hv="q"]');if(i)i.oninput=()=>{st.q=i.value;clearTimeout(this._qt);this._qt=setTimeout(()=>{repaint();const j=el.querySelector('[data-hv="q"]');if(j){j.focus();j.setSelectionRange(j.value.length,j.value.length);}},300);};
+    const x=q('[data-hv="xls"]');if(x)x.onclick=()=>this.xls(s,st);},
+  /* Excel：CSV（含 BOM，Excel 直接開） */
+  xls(s,st){const F=this.filt(this.rows(s),st).sort((a,b)=>a.c&&b.c?String(a.c.n).localeCompare(String(b.c.n),"en",{numeric:true})||b.x.at-a.x.at:(a.c?-1:1));
+    const stT=x=>({new:"等海技處理",ok:"已上傳 OCIMF，等更新後的 PDF",done:"已生效",ret:"公司退回"})[x.st]||x.st;
+    const Q=v=>'"'+String(v==null?"":v).replace(/"/g,'""')+'"';
+    const lines=[["船","題號","題目","原本","改成","送出版本","送出時間","送出人","狀態","處理人","處理時間","備註"].map(Q).join(",")];
+    F.forEach(r=>{const x=r.x;lines.push([s,r.c?r.c.n:"",r.c?r.c.t:"整份檔案送出",r.c?r.c.o:"",r.c?r.c.v:"",HL.VL(s,x),HL.t(x.at),this.who(x),stT(x),x.st==="new"?"":(x.doneBy||x.by||""),x.st==="new"?"":HL.t(x.doneAt||x.byAt),(r.old?"之後又改過；":"")+(x.note||"")].map(Q).join(","));});
+    const d=new Date(),p=n=>String(n).padStart(2,"0");const a=document.createElement("a");a.href=URL.createObjectURL(new Blob(["﻿"+lines.join("\r\n")],{type:"text/csv;charset=utf-8"}));
+    a.download=`${s}_HVPQ修改清單_${d.getFullYear()}${p(d.getMonth()+1)}${p(d.getDate())}.csv`;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),3000);},
+  css(){if(document.getElementById("hvlCss"))return;const st=document.createElement("style");st.id="hvlCss";st.textContent=`
+.hvl-bar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:4px 0 8px}.hvl-bar select,.hvl-q{font:inherit;font-size:13px;border:1px solid #cfd9e2;border-radius:8px;padding:5px 9px;background:#fff}.hvl-q{min-width:180px}.hvl-lb{font-weight:700;color:#1a4c75}
+.hvl-sum{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 8px}.hvl-sum span{background:#eef3f7;border-radius:8px;padding:2px 10px;font-size:12.5px}.hvl-sum b{color:#1a4c75}
+.hvl-w{overflow-x:auto}table.hvl{width:100%;border-collapse:collapse;font-size:13px;background:#fff}table.hvl th{background:#eef3f7;color:#1a4c75;text-align:left;padding:6px 8px;white-space:nowrap}
+table.hvl td{border-top:1px solid #e5ebf0;padding:6px 8px;vertical-align:top}table.hvl .qn{font-family:Consolas,monospace;font-weight:700;color:#1a4c75;white-space:nowrap}
+.hvl-t{min-width:220px}.hvl-c{min-width:160px}.hvl-v{white-space:nowrap}.hvl-s{min-width:150px}.hvl-m{font-size:12px;color:#6b7a88}.hvl-h{font-size:12px;color:#a26a12}
+.hvl-o{color:#c0392b;text-decoration:line-through;text-decoration-color:#e8aaa2}.hvl-n{color:#2e7d4f;font-weight:700}.hvl-bl{color:#98a4b0;text-decoration:none}
+tr.hvl-old td{opacity:.55}tr.hvl-g td{background:#f6f8fa;font-weight:700;color:#1a4c75}
+@media(max-width:720px){table.hvl thead{display:none}table.hvl,table.hvl tbody,table.hvl tr,table.hvl td{display:block;width:auto}table.hvl tr{border:1px solid #e5ebf0;border-radius:10px;margin:0 0 8px;padding:6px 8px}
+ table.hvl td{border:0;padding:2px 0;min-width:0;white-space:normal}table.hvl td[data-l]:before{content:attr(data-l)"：";color:#6b7a88;font-size:12px;font-weight:400}table.hvl tr.hvl-g{border:0;padding:0;margin:10px 0 4px}.hvl-q{min-width:0;flex:1 1 140px}}`;document.head.appendChild(st);}
+};
+/* ── 2026-12-17 使用者：表格題（例：2.2.1 書籍刊物 44 本）逐列並排比對：本船空白、跟姊妹船不同一眼看出來
+   版次類（2.2.x）只比年份（2024/8th、2024 EDITION、2024ED 算一樣；抓不到年份就不比，避免寫法不同被當成不一樣） ── */
+const HvGrid={
+  N(s){return String(s==null?"":s).toLowerCase().replace(/[^a-z0-9]/g,"");},
+  yrs(v){return String(v||"").match(/(19|20)\d\d/g)||[];},
+  html(k,order,doc,idOf,me){const e=HL.esc,W=order.filter(s=>doc(s));if(W.length<2||!doc(me))return "";const pub=/^2\.2\./.test(k);
+    const ids=[],lab={},V={};W.forEach(s=>{V[s]={};doc(s).slice(1).forEach(r=>{const id=idOf(r);if(!id)return;const p=String(r).split(" | ");if(!(id in lab)){lab[id]=p[0];ids.push(id);}V[s][id]=p.slice(1).join(" | ").trim();});});
+    const same=(a,b)=>{if(pub){const x=this.yrs(a),y=this.yrs(b);return !x.length||!y.length||x.some(z=>y.includes(z));}return this.N(a)===this.N(b);};
+    let nb=0,nd=0;const others=W.filter(s=>s!==me);
+    const rows=ids.map(id=>{const m=V[me][id]||"";const os=others.map(s=>V[s][id]||"");const blank=!m&&os.some(Boolean);const dif=!!m&&os.some(v=>v&&!same(m,v));if(blank)nb++;if(dif)nd++;
+      return `<tr class="${blank||dif?"hvg-x":"hvg-ok"}"><td data-l="">${e(lab[id])}${blank?'<span class="hvg-tb">本船空白</span>':dif?'<span class="hvg-td">'+(pub?"版次不同":"不同")+'</span>':""}</td><td class="hvg-me${blank?" hvg-b":""}" data-l="本船 ${e(me)}">${m?e(m):'<span class="hvg-bl">（空白）</span>'}</td>${os.map((v,j)=>`<td class="${m&&v&&!same(m,v)?"hvg-d":""}" data-l="${e(others[j])}">${v?e(v):'<span class="hvg-bl">（空白）</span>'}</td>`).join("")}</tr>`;}).join("");
+    const nMe=Object.values(V[me]).filter(Boolean).length,hd=String(doc(me)[0]||"").split(" | ");
+    return `<div class="hvg"><div class="hvg-h"><b>逐列並排比對</b>　<span class="hvg-c">共 ${ids.length} 列</span><span class="hvg-c">本船有填 ${nMe}</span><span class="hvg-c hvg-cb">本船空白、姊妹船有填 ${nb}</span><span class="hvg-c hvg-cd">${pub?"版次":"內容"}跟姊妹船不同 ${nd}</span>
+      <label class="hvg-o"><input type="checkbox" ${nb+nd?"checked":""} onchange="this.closest('.hvg').classList.toggle('all',!this.checked)"> 只列要看的</label></div>
+      ${pub?'<div class="hvg-m">OCIMF 書單固定，船上只能填版次；PDF 只印有填的書，所以各船列數不同。版次只比年份（有同一個年份就算一樣）。</div>':""}
+      <div class="hvg-w"><table class="hvg-t"><thead><tr><th>${pub?"書名":e(hd[0]||"項目")}</th><th class="hvg-me">本船 ${e(me)}</th>${others.map(s=>`<th>${e(s)}</th>`).join("")}</tr></thead><tbody>${rows}</tbody></table></div>${nb+nd?"":'<div class="hvg-m" style="padding:6px 0">✓ 跟姊妹船都一樣</div>'}</div>`;},
+  css(){if(document.getElementById("hvgCss"))return;const st=document.createElement("style");st.id="hvgCss";st.textContent=`
+.hvg{border:1px solid #d6dee6;border-radius:10px;padding:8px 10px;margin:0 0 10px;background:#fff}.hvg-h{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-bottom:6px;color:#1a4c75}
+.hvg-c{background:#eef3f7;border-radius:8px;padding:0 8px;font-size:12px;color:#24323f}.hvg-cb{background:#fdeceb}.hvg-cd{background:#fff0d9}.hvg-o{margin-left:auto;font-size:12.5px;color:#24323f;white-space:nowrap}
+.hvg-m{font-size:12px;color:#6b7a88;margin-bottom:4px}.hvg-w{overflow-x:auto}table.hvg-t{border-collapse:collapse;width:100%;font-size:12.5px}
+table.hvg-t th{background:#eef3f7;color:#1a4c75;text-align:left;padding:5px 7px;white-space:nowrap}table.hvg-t td{border-top:1px solid #e7edf2;padding:5px 7px;vertical-align:top;min-width:90px;max-width:220px;word-break:break-word}
+table.hvg-t td:first-child{min-width:200px;max-width:none}.hvg-me{background:#fffaf2}td.hvg-b{background:#fdeceb}td.hvg-d{background:#fff0d9;color:#8a4a12;font-weight:700}.hvg-bl{color:#9aa6b2}
+.hvg-tb,.hvg-td{font-size:11px;border-radius:8px;padding:0 6px;margin-left:5px;white-space:nowrap}.hvg-tb{background:#fde8e6;color:#c0392b}.hvg-td{background:#fff0d9;color:#a9541d}
+.hvg:not(.all) tr.hvg-ok{display:none}
+@media(max-width:720px){table.hvg-t thead{display:none}table.hvg-t,table.hvg-t tbody,table.hvg-t tr,table.hvg-t td{display:block;max-width:none}table.hvg-t tr{border:1px solid #e7edf2;border-radius:8px;margin:0 0 6px;padding:4px 6px}
+ table.hvg-t td{border:0;padding:1px 0;min-width:0}table.hvg-t td:first-child{font-weight:700}table.hvg-t td[data-l]:not([data-l=""]):before{content:attr(data-l)"：";color:#6b7a88;font-weight:400;font-size:11.5px}.hvg-o{margin-left:0}}`;document.head.appendChild(st);}
+};
