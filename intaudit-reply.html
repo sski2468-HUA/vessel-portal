@@ -1093,5 +1093,36 @@ body.ia3-dmode #stepPanel3 #bar{padding-bottom:6px}
 })();
 </script>
 
+<style>
+/* 2026-12-17 使用者：船上的改善單也要像 HVPQ 一樣可以全螢幕（平台裡 → 框框蓋滿平台畫面；單獨開 → 瀏覽器全螢幕；Esc 回來） */
+header{position:relative}
+header #iaFull{position:absolute;right:16px;top:16px;border-radius:20px;background:#d97a2b;border:1.5px solid #d97a2b;color:#fff;font:inherit;font-size:13px;font-weight:700;padding:5px 13px;cursor:pointer;white-space:nowrap}
+header #iaFull.o{background:#fff;border-color:#fff;color:#1a4c75}
+header h1{padding-right:120px}
+@media(max-width:600px){header #iaFull{font-size:12px;padding:4px 10px;right:10px;top:12px}header h1{padding-right:96px}}
+</style>
+<script>
+const IAFull={on:false,_st:"",_want:"",
+  fe(){try{return window.frameElement;}catch(e){return null;}},
+  toggle(){this.on?this.exit():this.enter();},
+  enter(){this.on=true;document.documentElement.classList.add("iafull");const fe=this.fe();
+    if(!fe){try{const r=document.documentElement.requestFullscreen&&document.documentElement.requestFullscreen();if(r&&r.catch)r.catch(()=>{});}catch(e){}}
+    if(fe){this._st=fe.getAttribute("style")||"";this.fit();try{const T=window.top;this._ov=T.document.body.style.overflow;T.document.body.style.overflow="hidden";T.addEventListener("resize",this._rs=()=>setTimeout(()=>this.fit(),30));
+      this._mo=new MutationObserver(()=>{if(this.on&&fe.getAttribute("style")!==this._want)this.fit();});this._mo.observe(fe,{attributes:true,attributeFilter:["style"]});}catch(e){}}
+    this.btn();window.scrollTo(0,0);},
+  exit(){if(!this.on)return;this.on=false;document.documentElement.classList.remove("iafull");const fe=this.fe();
+    if(!fe&&document.fullscreenElement){try{document.exitFullscreen();}catch(e){}}
+    if(fe){try{this._mo&&this._mo.disconnect();}catch(e){}fe.setAttribute("style",this._st||"");try{const T=window.top;T.document.body.style.overflow=this._ov||"";T.removeEventListener("resize",this._rs);T.dispatchEvent(new Event("resize"));}catch(e){}}
+    this.btn();},
+  /* 平台有字級放大（html zoom）時，寬高要除回去 */
+  fit(){const fe=this.fe();if(!fe||!this.on)return;let T=window.top,z=1;try{z=parseFloat(T.getComputedStyle(T.document.documentElement).zoom)||1;}catch(e){}
+    this._want=(this._st||"").replace(/(^|;)\s*height:[^;]*/g,"")+`;position:fixed;left:0;top:0;width:${Math.floor(T.innerWidth/z)}px;height:${Math.floor(T.innerHeight/z)}px;max-width:none;z-index:2147483000;background:#f1f4f7;border:0;margin:0;display:block`;
+    fe.setAttribute("style",this._want);},
+  btn(){const b=document.getElementById("iaFull");if(!b)return;const inFrame=!!this.fe();b.innerHTML=this.on?(inFrame?"↩ 返回平台":"↩ 離開全螢幕"):"⛶ 全螢幕";b.className=this.on?"o":"";}
+};
+(function(){const h=document.querySelector("header");if(!h)return;const b=document.createElement("button");b.id="iaFull";b.type="button";b.title="改善單放大蓋滿整個畫面（Esc 回來）";b.onclick=()=>IAFull.toggle();h.appendChild(b);IAFull.btn();
+  document.addEventListener("fullscreenchange",()=>{if(!document.fullscreenElement&&IAFull.on&&!IAFull.fe())IAFull.exit();});
+  document.addEventListener("keydown",e=>{if(e.key!=="Escape"||!IAFull.on)return;const m=[...document.querySelectorAll(".modal")].some(x=>x.offsetParent);if(!m)IAFull.exit();});})();
+</script>
 </body>
 </html>
