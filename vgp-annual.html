@@ -505,7 +505,7 @@ const SECS=[
   {id:"dGray",t:"🧪 灰水監測 DMR",w:1,c:m=>m.gray.mon==="Y"||m.grayDmr.length>0},
   {id:"cert",t:"✍ 認證人",g:"送出"},
   {id:"review",t:"✅ 檢查與送出"}];
-const secOn=s=>!s.w||(M.usw==="Y"&&(!s.c||s.c(M)));
+const secOn=s=>(s.id!=="cert"||OFFICE)&&(!s.w||(M.usw==="Y"&&(!s.c||s.c(M)))); /* 2026-12-17 使用者：認證人船上不用填 → 船舶平台不顯示，只有公司端看得到 */
 const visSecs=()=>SECS.filter(secOn);
 
 /* ================= 表單元件 ================= */
@@ -538,8 +538,8 @@ R.vessel=()=>`<h2>① 船舶基本資料 <small class="mut">Vessel Information</
   ${M.noi==="N"?`${F("pari.type","船舶類型","Vessel Type","sel",{l:LK.VesselType,re:1})}${M.pari.type==="O"?F("pari.otherType","其他船舶類型","Other Vessel Type","text",{max:500}):""}
     ${F("pari.len","船長","Vessel Dimensions Length","num",{max:4})}${F("pari.lenU","船長單位","Length Units","sel",{l:LK.Length})}
     ${F("pari.ton","噸位","Vessel Dimensions Tonnage","num",{max:6})}${F("pari.tonU","噸位單位","Tonnage Units","sel",{l:LK.Weight})}${F("pari.build","建造日期","Date of Vessel Construction","date")}`:""}
-  ${F("usw","本年度（"+YEAR+"）是否曾在本許可適用的美國水域航行？","Did your vessel operate in waters subject to this permit during the selected calendar year?","yn",{hint:"選「否」→ 其他題目都不用填，直接到「認證人」→ 送出"})}
-  ${M.usw==="N"?`<div class="ban g">本年度沒有進美國水域：年報只需要船名、追蹤號碼、認證人資料。</div>`:""}`;
+  ${F("usw","本年度（"+YEAR+"）是否曾在本許可適用的美國水域航行？","Did your vessel operate in waters subject to this permit during the selected calendar year?","yn",{hint:OFFICE?"選「否」→ 其他題目都不用填，直接到「認證人」→ 送出":"選「否」→ 其他題目都不用填，直接到「檢查與送出」→ 送出給公司"})}
+  ${M.usw==="N"?`<div class="ban g">本年度沒有進美國水域：年報只需要船名、追蹤號碼${OFFICE?"、認證人資料":""}。</div>`:""}`;
 R.region=()=>{const ks=[["gulf","墨西哥灣 Gulf Coast"],["pac","太平洋岸 Pacific Coast"],["atl","大西洋岸 Atlantic Coast"],["miss","密西西比-俄亥俄河系 Mississippi-Ohio River System"],["gl","五大湖 Great Lakes"],["pr","波多黎各及美屬維京群島 Puerto Rico and the US Virgin Islands"],["oth","其他美國區域 Other U.S. Region"]];
   const sum=ks.reduce((a,[k])=>a+(Number(str(M.reg[k]))||0),0);
   return `<h2>② 美國水域航行比例 <small class="mut">Question 1</small></h2><p class="lead">本年度在各美國區域的大約時間比例（%，整數 0～100；沒去過填 0 或空白）。合計要大於 0、不超過 100。</p>
@@ -1111,6 +1111,35 @@ window.iaLeave={dirty:()=>DIRTY,save:()=>saveCloud(),ask:cb=>{if(confirm("US VGP
   const nm=(ce&&ce.name)||(sp&&sp.name)||"";let ent=(idx&&idx.ships||[]).find(s=>s.norm===norm(nm))||(idx&&idx.ships||[]).find(s=>s.norm===norm(SHIP));
   VNAME=ce?ce.name:ent?ent.name:(nm?nm.toUpperCase():SHIP);
   await openShip(ce?norm(ce.name):ent?ent.norm:norm(nm||SHIP));})();
+</script>
+<style>
+/* 2026-12-17 使用者：US VGP年報也可以全螢幕，跟 HVPQ 一樣（平台裡 → 框框蓋滿平台畫面；單獨開 → 瀏覽器全螢幕；Esc 回來） */
+.top #vfFull{border-radius:20px;background:#d97a2b;border:1.5px solid #d97a2b;color:#fff;font:inherit;font-size:13px;font-weight:700;padding:5px 13px;cursor:pointer;white-space:nowrap}
+.top #vfFull.o{background:#1a4c75;border-color:#1a4c75}
+@media(max-width:600px){.top #vfFull{font-size:12px;padding:4px 10px}}
+</style>
+<script>
+const VFull={on:false,_st:"",_want:"",
+  fe(){try{return window.frameElement;}catch(e){return null;}},
+  toggle(){this.on?this.exit():this.enter();},
+  enter(){this.on=true;document.documentElement.classList.add("vgfull");const fe=this.fe();
+    if(!fe){try{const r=document.documentElement.requestFullscreen&&document.documentElement.requestFullscreen();if(r&&r.catch)r.catch(()=>{});}catch(e){}}
+    if(fe){this._st=fe.getAttribute("style")||"";this.fit();try{const T=window.top;this._ov=T.document.body.style.overflow;T.document.body.style.overflow="hidden";T.addEventListener("resize",this._rs=()=>setTimeout(()=>this.fit(),30));
+      this._mo=new MutationObserver(()=>{if(this.on&&fe.getAttribute("style")!==this._want)this.fit();});this._mo.observe(fe,{attributes:true,attributeFilter:["style"]});}catch(e){}}
+    this.btn();window.scrollTo(0,0);},
+  exit(){if(!this.on)return;this.on=false;document.documentElement.classList.remove("vgfull");const fe=this.fe();
+    if(!fe&&document.fullscreenElement){try{document.exitFullscreen();}catch(e){}}
+    if(fe){try{this._mo&&this._mo.disconnect();}catch(e){}fe.setAttribute("style",this._st||"");try{const T=window.top;T.document.body.style.overflow=this._ov||"";T.removeEventListener("resize",this._rs);T.dispatchEvent(new Event("resize"));}catch(e){}}
+    this.btn();},
+  /* 平台有字級放大（html zoom）時，寬高要除回去 */
+  fit(){const fe=this.fe();if(!fe||!this.on)return;let T=window.top,z=1;try{z=parseFloat(T.getComputedStyle(T.document.documentElement).zoom)||1;}catch(e){}
+    this._want=(this._st||"").replace(/(^|;)\s*height:[^;]*/g,"")+`;position:fixed;left:0;top:0;width:${Math.floor(T.innerWidth/z)}px;height:${Math.floor(T.innerHeight/z)}px;max-width:none;z-index:2147483000;background:#f1f4f7;border:0;margin:0;display:block`;
+    fe.setAttribute("style",this._want);},
+  btn(){const b=document.getElementById("vfFull");if(!b)return;const inFrame=!!this.fe();b.innerHTML=this.on?(inFrame?"↩ 返回平台":"↩ 離開全螢幕"):"⛶ 全螢幕";b.className=this.on?"o":"";}
+};
+(function(){const top=document.querySelector(".top");if(!top)return;const b=document.createElement("button");b.id="vfFull";b.type="button";b.title="US VGP年報放大蓋滿整個畫面（Esc 回來）";b.onclick=()=>VFull.toggle();top.appendChild(b);VFull.btn();
+  document.addEventListener("fullscreenchange",()=>{if(!document.fullscreenElement&&VFull.on&&!VFull.fe())VFull.exit();});
+  document.addEventListener("keydown",e=>{if(e.key==="Escape"&&VFull.on&&!document.querySelector("#pop.on,.pop.on"))VFull.exit();});})();
 </script>
 </body>
 </html>
