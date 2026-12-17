@@ -1895,6 +1895,8 @@ header h1 .ic{width:22px;height:22px;margin-right:6px;vertical-align:-.2em}
   }
   function open(url,push,nav){
     const u=new URL(url,location.href),fn=u.pathname.split("/").pop(),info=PAGES[fn]||["",""];
+    /* 2026-12-17 記住的網址可能是上次別艘船（例如先看 CL 再用 SR 登入）→ ship 一律換成目前這艘 */
+    try{const sc=shipCode();if(sc&&u.searchParams.has("ship")&&u.searchParams.get("ship")!==sc)u.searchParams.set("ship",sc);}catch(e){}
     /* 2026-12-02 從上方選單直接打開（如「內部檢查改善單」）不顯示「‹ 返回」；從其他頁面裡點進來才顯示 */
     {const rb=document.getElementById("embRet");if(rb)rb.style.display=nav?"none":"";}
     /* 預覽模式（海技從主系統看船上畫面）：一律加 preview=1，該頁所有寫入都擋下 */
