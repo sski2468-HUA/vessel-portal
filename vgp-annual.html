@@ -762,7 +762,7 @@ function diffTable(){collectLabels();const a=flat(BASE),b=flat(M);const ks=[...n
 function paintTop(){$("tShip").textContent=VNAME||"（未選船）";$("tShip").className="pill p-draft";
   $("tYear").innerHTML=VIEW==="edit"?`<span class="pill p-none">${YEAR} 年度（${YEAR+1} 年上傳）</span>`:"";
   $("tSt").innerHTML=VIEW==="edit"?stPill(DOC&&DOC.st):"";
-  $("tBtns").innerHTML=VIEW==="edit"?`${OFFICE?`<button class="btn sm" data-act="toList">‹ 回各船清單</button> `:""}${RO?"":`<button class="btn sm" data-act="undo" id="undoBtn" title="復原上一個修改（Ctrl+Z）" ${UNDO.st.length?"":"disabled"}>↶ 上一步${UNDO.st.length?`（${UNDO.st.length}）`:""}</button> <button class="btn sm navy" data-act="save">💾 存到雲端</button>`}`:"";
+  $("tBtns").innerHTML=VIEW==="edit"?`${OFFICE?`<button class="btn sm" data-act="toList">‹ 回各船清單</button> `:""}${RO?"":`<button class="btn sm" data-act="undo" id="undoBtn" title="復原上一個修改（Ctrl+Z）" ${UNDO.st.length?"":"disabled"}>↶ 上一步${UNDO.st.length?`（${UNDO.st.length}）`:""}</button> <button class="btn sm navy" data-act="save">💾 儲存</button>`}`:"";
   if(NOWRITE)$("tSave").innerHTML=`<span class="pill p-ret">預覽模式：不寫雲端</span>`;}
 function render(){if(VIEW==="list")return renderList();if(!M){$("app").innerHTML=`<div class="lay" style="display:block"><div class="card">讀取中…</div></div>`;return;}
   if(!visSecs().some(s=>s.id===CUR))CUR="vessel";
@@ -789,7 +789,7 @@ function markErrs(){const set=new Set(ERRS.map(e=>e.p));document.querySelectorAl
 
 /* ================= 事件 ================= */
 let saveT=null;
-function touched(p){UNDO.rec(p);DIRTY=true;$("tSave").textContent="有修改還沒存到雲端";clearTimeout(saveT);saveT=setTimeout(saveLocal,600);}
+function touched(p){UNDO.rec(p);DIRTY=true;$("tSave").textContent="有修改還沒儲存";clearTimeout(saveT);saveT=setTimeout(saveLocal,600);}
 /* 2026-12-17 使用者：要有「上一步」，填錯可以復原。每次修改前的內容存起來（最多 60 步；同一格連續打字算一步） */
 const UNDO={st:[],prev:"",p:"",t:0,
   reset(){this.st=[];this.prev=M?JSON.stringify(M):"";this.p="";this.t=0;this.btn();},
@@ -797,7 +797,7 @@ const UNDO={st:[],prev:"",p:"",t:0,
     if(!(p&&p===this.p&&now-this.t<2000)){this.st.push(this.prev);if(this.st.length>60)this.st.shift();}
     this.prev=cur;this.p=p||"";this.t=now;this.btn();},
   undo(){if(RO||!this.st.length){toast("沒有可以復原的修改");return;}const s=this.st.pop();M=JSON.parse(s);this.prev=s;this.p="";this.t=0;
-    DIRTY=true;$("tSave").textContent="有修改還沒存到雲端";clearTimeout(saveT);saveT=setTimeout(saveLocal,600);const y=scrollY;render();scrollTo(0,y);toast("↶ 已復原上一步");},
+    DIRTY=true;$("tSave").textContent="有修改還沒儲存";clearTimeout(saveT);saveT=setTimeout(saveLocal,600);const y=scrollY;render();scrollTo(0,y);toast("↶ 已復原上一步");},
   btn(){const b=document.getElementById("undoBtn");if(!b)return;b.disabled=!this.st.length;b.textContent="↶ 上一步"+(this.st.length?`（${this.st.length}）`:"");}};
 document.addEventListener("keydown",e=>{if((e.ctrlKey||e.metaKey)&&!e.shiftKey&&(e.key==="z"||e.key==="Z")&&VIEW==="edit"&&M&&!RO){const t=e.target;if(t&&(t.tagName==="INPUT"&&t.type!=="checkbox"||t.tagName==="TEXTAREA"))return;e.preventDefault();UNDO.undo();}});
 /* 2026-12-17 使用者：拿掉「全部設 BDL」按鈕，改成結果欄照化驗報告打「<0.5」／「ND」自動判斷低於偵測 */
@@ -857,7 +857,7 @@ async function act(a,b){const arr=b.dataset.arr,i=+b.dataset.i,p2=b.dataset.p2;i
     case "xmlOne":{const r=buildXML([M]);$("xmlBox").innerHTML=`<pre class="xml">${E(r.xml)}</pre>`;}break;
     case "xlsDl":await exportXls([M],`AnnualReportDMRBatch_${norm(M.name)}_${stamp()}.xlsm`);break;
     case "xmlDl":{const r=buildXML([M]);if(r.errs.length&&!confirm(`還有 ${r.errs.length} 個地方沒填好，匯出的 XML 會不完整（只能當備份，不能上傳 EPA）。\n仍要匯出？`))return;dl(r.xml,`vgp_annual_report_${norm(M.name)}_${stamp()}.xml`);}break;
-    case "toList":if(DIRTY&&!confirm("有修改還沒存到雲端，確定離開？（修改會保留在這台電腦）"))return;VIEW="list";M=null;loadList();break;
+    case "toList":if(DIRTY&&!confirm("有修改還沒儲存，確定離開？（修改會保留在這台電腦）"))return;VIEW="list";M=null;loadList();break;
     case "imp":impXML();break;
     case "exp":exportSel();break;
     case "bak":backupAll();break;
@@ -881,13 +881,13 @@ function dl(text,name,type){const a=document.createElement("a");a.href=URL.creat
 function askWho(cb){const w=who();openPop(`<h3>填寫人</h3><p class="lead">${OFFICE?"公司人員姓名":"請填職稱＋姓名（例：大副 王小明）"}</p><input id="whoI" value="${E(w)}"><div class="act"><button class="btn" onclick="closePop()">取消</button><button class="btn org" id="whoGo">確定</button></div>`);
   setTimeout(()=>$("whoI").focus(),30);$("whoGo").onclick=()=>{const v=$("whoI").value.trim();if(!v)return toast("請填姓名",true);localStorage.setItem("vgp_who",v);closePop();cb(v);};}
 async function writeDoc(st,note,by){if(locked(YEAR))throw new Error(`${YEAR} 年度已上傳 EPA、已鎖定`);if(OFFICE&&!CAN())throw new Error("只有海技組可以修改");const k=kDoc(YEAR,NORM);
-  let cur=null;try{cur=await getKeyP(k);}catch(e){throw new Error("連不上雲端："+e.message);}
-  if(cur&&DOC&&cur.at&&DOC.at&&cur.at>DOC.at&&cur.by!==by){if(!confirm(`雲端有比較新的版本（${cur.by||""} ${fmtT(cur.at)} 存的）。\n按「確定」用你這邊的內容覆蓋；按「取消」先不存。`))throw new Error("已取消");}
-  if(cur&&!DOC&&cur.at){if(!confirm(`雲端已經有 ${cur.by||""} ${fmtT(cur.at)} 存的版本，要用你這邊的內容覆蓋嗎？`))throw new Error("已取消");}
+  let cur=null;try{cur=await getKeyP(k);}catch(e){throw new Error("連不上系統（請確認網路）："+e.message);}
+  if(cur&&DOC&&cur.at&&DOC.at&&cur.at>DOC.at&&cur.by!==by){if(!confirm(`系統裡有比較新的版本（${cur.by||""} ${fmtT(cur.at)} 存的）。\n按「確定」用你這邊的內容覆蓋；按「取消」先不存。`))throw new Error("已取消");}
+  if(cur&&!DOC&&cur.at){if(!confirm(`系統裡已經有 ${cur.by||""} ${fmtT(cur.at)} 存的版本，要用你這邊的內容覆蓋嗎？`))throw new Error("已取消");}
   const hist=((cur&&cur.hist)||(DOC&&DOC.hist)||[]).slice(-60);if(st!==((cur&&cur.st)||"draft")||note)hist.push({st,by,at:Date.now(),note:note||""});
   const d={year:YEAR,norm:NORM,name:M.name,code:SHIP||(cur&&cur.code)||"",st,M:clone(M),by,at:Date.now(),hist,nerr:validate(M).length};
-  await setKey(k,d,by);DOC=d;DIRTY=false;localStorage.removeItem(kLocal(YEAR,NORM));$("tSave").textContent=`已存到雲端 ${fmtT(d.at)}`;}
-async function saveCloud(){askWho(async w=>{try{await writeDoc((DOC&&DOC.st&&DOC.st!=="none")?DOC.st:"draft","",w);toast(NOWRITE?"預覽模式：只存在這台電腦":"已存到雲端");render();}catch(e){if(e.message!=="已取消")toast("存檔失敗："+e.message+"（修改還在這台電腦，可以稍後再存）",true);}});}
+  await setKey(k,d,by);DOC=d;DIRTY=false;localStorage.removeItem(kLocal(YEAR,NORM));$("tSave").textContent=`已儲存 ${fmtT(d.at)}`;}
+async function saveCloud(){askWho(async w=>{try{await writeDoc((DOC&&DOC.st&&DOC.st!=="none")?DOC.st:"draft","",w);toast(NOWRITE?"預覽模式：只存在這台電腦":"已儲存");render();}catch(e){if(e.message!=="已取消")toast("存檔失敗："+e.message+"（修改還在這台電腦，可以稍後再存）",true);}});}
 async function submitDoc(){if(validate(M).length)return toast("還有錯誤要處理",true);askWho(async w=>{try{await writeDoc("sub","",w);RO=true;toast("已送出給公司 ✔");render();}catch(e){if(e.message!=="已取消")toast("送出失敗："+e.message,true);}});}
 async function setSt(st,note){askWho(async w=>{try{await writeDoc(st,note,w);RO=OFFICE?!CAN():(st==="sub"||st==="chk"||st==="ok");toast("已更新："+ST[st][0]);render();}catch(e){if(e.message!=="已取消")toast("失敗："+e.message,true);}});}
 
@@ -902,11 +902,11 @@ async function openShip(n,code){VIEW="edit";NORM=n;M=null;DOC=null;BASE=null;CUR
   if(!m.name||(!OFFICE&&VNAME))m.name=VNAME||m.name; /* 船名以公司名單為準 */
   /* 這台電腦有沒存到雲端的修改 */
   try{const l=JSON.parse(localStorage.getItem(kLocal(YEAR,NORM))||"null");if(l&&l.M&&(!doc||l.at>(doc.at||0))&&JSON.stringify(l.M)!==JSON.stringify(doc&&doc.M)){
-    if(offline||confirm(`這台電腦有 ${fmtT(l.at)} 還沒存到雲端的修改，要載入嗎？\n（按取消＝用雲端版本）`)){m=fixM(l.M);DIRTY=true;}}}catch(e){}
+    if(offline||confirm(`這台電腦有 ${fmtT(l.at)} 還沒儲存的修改，要載入嗎？\n（按取消＝用系統裡的版本）`)){m=fixM(l.M);DIRTY=true;}}}catch(e){}
   if(!((doc&&doc.st==="up")||locked(YEAR))){const cc=coCert();if(cc)m.cert=Object.assign({},cc);} /* 2026-12-16 認證人一律用公司設定 */
   M=m;UNDO.reset();RO=(!!doc&&doc.st==="up")||locked(YEAR)||(OFFICE&&!CAN())||(!OFFICE&&!!doc&&(doc.st==="sub"||doc.st==="chk"||doc.st==="ok"));
-  if(offline)toast("連不上雲端，先用這台電腦的資料；有網路時再按「存到雲端」",true);
-  if(DIRTY)$("tSave").textContent="有修改還沒存到雲端";else if(doc)$("tSave").textContent=`雲端版本：${doc.by||""} ${fmtT(doc.at)}`;else $("tSave").textContent="";
+  if(offline)toast("連不上系統（請確認網路），先用這台電腦的資料；有網路時再按「儲存」",true);
+  if(DIRTY)$("tSave").textContent="有修改還沒儲存";else if(doc)$("tSave").textContent=`已儲存版本：${doc.by||""} ${fmtT(doc.at)}`;else $("tSave").textContent="";
   render();}
 async function shipFromCode(code){try{const r=await api(`sync_ships?select=payload&id=eq.${encodeURIComponent(code)}`);return r&&r[0]&&r[0].payload||null;}catch(e){return null;}}
 
@@ -925,7 +925,7 @@ function curYear(){return (CFG&&CFG.cur)||(BIDX&&BIDX.year?(+BIDX.year)+1:defYea
 function upOf(y){return ((CFG&&CFG.uploads)||[]).find(u=>+u.year===+y)||null;}
 const locked=y=>!!upOf(y);
 /* 讀最新 → 只改要改的 → 寫回（避免兩個人同時改蓋掉對方） */
-async function mutateCfg(fn,by,what){let c=null;try{c=await getKeyP("vgp_cfg");}catch(e){throw new Error("連不上雲端："+e.message);}
+async function mutateCfg(fn,by,what){let c=null;try{c=await getKeyP("vgp_cfg");}catch(e){throw new Error("連不上系統（請確認網路）："+e.message);}
   c=c||defaultCfg();fn(c);c.at=Date.now();c.by=by;c.log=(c.log||[]).slice(-300);if(what)c.log.push({at:c.at,by,what});await setKey("vgp_cfg",c,by);CFG=c;return c;}
 function defaultCfg(){const ships=((BIDX&&BIDX.ships)||[]).map(s=>{const f=(FLEET||[]).find(x=>norm(x.name)===s.norm);return {code:f?f.code:"",name:s.name,on:true,why:`${BIDX.year} 年度已報 EPA`};});
   return {cur:curYear(),ships,uploads:[],log:[]};}
@@ -934,7 +934,7 @@ async function loadFleet(){if(FLEET)return FLEET;try{const r=await api("sync_shi
 const cfgShips=()=>((CFG||defaultCfg()).ships||[]);
 async function loadList(){VIEW="list";$("app").innerHTML=`<div class="lay" style="display:block"><div class="card">讀取中…</div></div>`;paintTop();
   await Promise.all([loadBaseIdx(),loadCfg(),loadFleet()]);if(!YEAR_SET){YEAR=curYear();}
-  let docs=[];try{docs=NOWRITE?Object.keys(localStorage).filter(k=>k.startsWith(`vgp_preview_vgp_ar_${YEAR}_`)).map(k=>({k:k.replace("vgp_preview_",""),payload:JSON.parse(localStorage.getItem(k))})):await getLike(`vgp_ar_${YEAR}_`);}catch(e){toast("讀不到雲端："+e.message,true);}
+  let docs=[];try{docs=NOWRITE?Object.keys(localStorage).filter(k=>k.startsWith(`vgp_preview_vgp_ar_${YEAR}_`)).map(k=>({k:k.replace("vgp_preview_",""),payload:JSON.parse(localStorage.getItem(k))})):await getLike(`vgp_ar_${YEAR}_`);}catch(e){toast("讀不到系統資料："+e.message,true);}
   const map={};const up=upOf(YEAR);
   cfgShips().forEach(s=>{if(!s.on&&!(up&&(up.ships||[]).includes(norm(s.name))))return;const n=norm(s.name);if(n)map[n]={norm:n,name:s.name,code:s.code,on:s.on};});
   docs.forEach(d=>{const p=d.payload||{};const n=p.norm||d.k.split("_").pop();map[n]=Object.assign(map[n]||{norm:n,name:p.name,code:p.code,on:false},{doc:p});});
@@ -1032,7 +1032,7 @@ async function openArch(){const ys=archYears();if(!ys.length)return toast("還�
     ${(u.files||[]).length?`<b style="font-size:13px">公司放上來的檔案</b>${fileList(u,false)}`:'<p class="mut" style="margin:0">公司還沒放檔案。</p>'}
     <div class="fl"><button class="btn sm" data-act="archX" data-y="${u.year}" data-k="xml">⬇ 本船 XML</button><button class="btn sm" data-act="archX" data-y="${u.year}" data-k="xls">⬇ 本船 Excel（EPA 格式，約 15 MB）</button></div></div>`).join("")}
   <div class="act"><button class="btn" onclick="closePop()">關閉</button></div>`);}
-async function archDl(y,k){let d=null;try{d=await getKeyP(kDoc(y,NORM));}catch(e){return toast("連不上雲端："+e.message,true);}
+async function archDl(y,k){let d=null;try{d=await getKeyP(kDoc(y,NORM));}catch(e){return toast("連不上系統（請確認網路）："+e.message,true);}
   if(!d||!d.M)return toast(`找不到本船 ${y} 年度的資料`,true);const nm=norm(d.M.name);
   if(k==="xml")return dl(buildXML([d.M]).xml,`vgp_annual_report_${y}_${nm}.xml`);
   closePop();await exportXls([d.M],`AnnualReportDMRBatch_${y}_${nm}.xlsm`);}
@@ -1085,7 +1085,7 @@ async function markUploaded(){if(!CAN())return toast("只有海技組可以標�
     await setKey("vgp_base_idx",{year:YEAR,file,at:Date.now(),by:w,cert,ships},w);
     await mutateCfg(c=>{c.uploads=(c.uploads||[]).filter(u=>+u.year!==YEAR).concat([{year:YEAR,date:d,at:Date.now(),by:w,file,n:xs.length,ships:xs.map(x=>x.norm)}]);c.cur=Math.max(c.cur||0,YEAR+1);},w,`標記 ${YEAR} 年度已上傳 EPA（${xs.length} 艘）`);
     toast(`${YEAR} 年度已標記上傳 ✔，現在換 ${YEAR+1} 年度填報`);YEAR=YEAR+1;YEAR_SET=true;OTAB="prog";loadList();}catch(e){toast("標記失敗："+e.message,true);}});}
-async function reDownload(y){let docs=[];try{docs=NOWRITE?Object.keys(localStorage).filter(k=>k.startsWith(`vgp_preview_vgp_ar_${y}_`)).map(k=>({payload:JSON.parse(localStorage.getItem(k))})):await getLike(`vgp_ar_${y}_`);}catch(e){return toast("讀不到雲端："+e.message,true);}
+async function reDownload(y){let docs=[];try{docs=NOWRITE?Object.keys(localStorage).filter(k=>k.startsWith(`vgp_preview_vgp_ar_${y}_`)).map(k=>({payload:JSON.parse(localStorage.getItem(k))})):await getLike(`vgp_ar_${y}_`);}catch(e){return toast("讀不到系統資料："+e.message,true);}
   const u=upOf(y);const ms=docs.map(d=>d.payload).filter(p=>p&&p.st==="up"&&p.M&&(!u||!u.ships||u.ships.includes(p.norm))).map(p=>p.M).sort((a,b)=>String(a.name).localeCompare(String(b.name),"en",{numeric:true}));
   if(!ms.length)return toast("找不到這年度上傳的資料",true);dl(buildXML(ms).xml,(u&&u.file)||`vgp_annual_report_${y}.xml`);}
 function impXML(){if(!CAN())return toast("只有海技組可以匯入",true);const inp=document.createElement("input");inp.type="file";inp.accept=".xml";inp.onchange=async()=>{const f=inp.files[0];if(!f)return;let ms;try{ms=parseXML(await f.text());}catch(e){return toast(e.message,true);}
@@ -1123,7 +1123,7 @@ document.addEventListener("click",e=>{if(VIEW!=="list")return;const o=e.target.c
 /* ================= 啟動 ================= */
 window.addEventListener("beforeunload",e=>{if(DIRTY){saveLocal();e.preventDefault();e.returnValue="";}});
 window.vgpLeave=()=>DIRTY;
-window.iaLeave={dirty:()=>DIRTY,save:()=>saveCloud(),ask:cb=>{if(confirm("US VGP年報有修改還沒存到雲端（本機已暫存，下次打開可以還原）。\n確定要離開嗎？"))cb();}}; /* 船舶平台內嵌時離開前提醒 */
+window.iaLeave={dirty:()=>DIRTY,save:()=>saveCloud(),ask:cb=>{if(confirm("US VGP年報有修改還沒儲存（本機已暫存，下次打開可以還原）。\n確定要離開嗎？"))cb();}}; /* 船舶平台內嵌時離開前提醒 */
 (async function init(){
   if(OFFICE){await loadList();return;}
   if(!SHIP){$("app").innerHTML=`<div class="lay" style="display:block"><div class="card">請從船舶平台登入後打開這一頁。</div></div>`;return;}
