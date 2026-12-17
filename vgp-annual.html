@@ -87,6 +87,7 @@ nav.steps .grp{font-size:11.5px;color:var(--mut);padding:8px 9px 2px;font-weight
 .seg button:disabled{cursor:default}
 .seg.segL{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:6px;border:0;background:none;overflow:visible;width:100%}.seg.segL button{border:1.5px solid var(--line);border-radius:8px;text-align:left;padding:8px 11px;line-height:1.35;font-weight:600;min-height:40px}.seg.segL button:last-child{border-right:1.5px solid var(--line)}.seg.segL button.on{border-color:var(--navy)}.q.bad .seg.segL button{border-color:#e3867a}
 .q.wide{grid-template-columns:1fr;gap:6px}.q.wide .qi{max-width:none}
+.bdl-tip{font-size:12px;color:#7a4a10;background:#fff6ea;border:1px solid #f1cf9f;border-radius:7px;padding:3px 8px}
 .egs-tools{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;margin:2px 0 6px;font-size:12.5px}.egs-tip{font-size:12px;color:var(--mut);margin-right:10px}
 table.g.egs{table-layout:fixed;min-width:760px}table.g.egs td select,table.g.egs td input{min-width:0!important;width:100%}table.g.egs td.nm{white-space:normal}.egs-oth{margin-top:4px}
 @media(max-width:820px){.egs-tip{display:none}.tw:has(table.egs){overflow:visible}table.g.egs{min-width:0;table-layout:auto}table.g.egs colgroup,table.g.egs thead{display:none}table.g.egs,table.g.egs tbody,table.g.egs tr{display:block;width:auto}
@@ -680,7 +681,7 @@ function balUnit(u,ui,sysD){const P="dmrBal."+ui;const show=SHOWALL[P];const mli
     <div class="mut" style="margin:8px 0 2px;font-weight:700">7e 殺菌劑／衍生物監測結果 ${btn("allBc",allBc?"只顯示本系統相關參數":"顯示全部 13 項","",` data-p2="${p}"`)}</div>
     <div class="tw"><table class="g"><thead><tr><th>參數</th><th>低於偵測／定量？</th><th>結果</th><th>單位</th><th>分析方法</th><th>分析日期</th></tr></thead><tbody>
     ${bcl.map(([c,l])=>{const q=`${p}.bc.${kc(c)}`;return `<tr><td class="nm">${E(l)}</td><td>${C(q+".bl","sel",{l:LK.BelowLimit,blank:"否（實測值）"})}</td><td>${C(q+".val","num",{w:80})}</td><td>${c==="PH"?"S.U.":C(q+".unit","sel",{l:LK.BallastUnit2})}</td><td>${C(q+".meth","text",{max:200,w:130})}</td><td>${C(q+".date","date")}</td></tr>`;}).join("")||`<tr><td colspan="6" class="mut">本系統沒有勾會產生殺菌劑的技術；需要時按「顯示全部 13 項」</td></tr>`}</tbody></table></div>
-    ${btn("fillDate","分析日期全部＝採樣日期","",` data-p2="${p}"`)} ${btn("fillBdl","沒填的「低於偵測」全部設 BDL","",` data-p2="${p}"`)}</div>`;}).join("")}</div>`;}
+    ${btn("fillDate","分析日期全部＝採樣日期","",` data-p2="${p}"`)} ${RO?"":`<span class="bdl-tip">💡 驗不出來的照報告打「&lt;0.5」，系統自動標「低於偵測 BDL」</span>`}</div>`;}).join("")}</div>`;}
 /* ---- DMR：洗滌水 ---- */
 R.dEgs=()=>`<h2>🧪 洗滌水監測 DMR <small class="mut">Tab 8a～8d</small></h2><p class="lead">每台洗滌器一個單元：排放月份（8a）、採樣事件與探頭讀數（8b）、入口／洗滌後／排放水分析（8c）、每月連續監測（8d）。${BASE?"<b>灰字是去年的數值</b>，今年的數據要重新填。":""}</p>
   ${M.dmrEgs.map((u,ui)=>egsUnitH(u,ui)).join("")}<div>${btn("egsUnitAdd","＋ 新增 EGS 單元")}</div>`;
@@ -706,7 +707,7 @@ function egsUnitH(u,ui){const P="dmrEgs."+ui;const cp=(u.cont||{}).p||{};return 
     ${F(p+".cal","探頭校正日期","Probe Calibration Date","date",{nolast:1})}
     <div class="tw"><table class="g"><thead><tr><th>月份</th><th>Min</th><th>Avg</th><th>Max</th></tr></thead><tbody>${MON.map((m,i)=>`<tr><td class="nm">${m} ${MON_EN[i]}</td><td>${C(`${p}.m.${i}.min`,"num",{w:70})}</td><td>${C(`${p}.m.${i}.avg`,"num",{w:70})}</td><td>${C(`${p}.m.${i}.max`,"num",{w:70})}</td></tr>`).join("")}</tbody></table></div></div>`;}).join("")}</div>`;}
 function egsRes(g,q,arr,gi){return `<div class="sub"><div class="hd"><b>${E(({IW:"入口 Inlet",PSW:"洗滌後 Post Scrubber",DW:"排放 Discharge"})[g.type]||"樣品")}</b>${F(q+".date","採樣日期","Sample Date","date",{nolast:1})}<span style="flex:1"></span>${btn("del","刪除這組","red",` data-arr="${arr}" data-i="${gi}"`)}</div>
-  ${RO?"":`<div class="egs-tools"><span class="mut">快速填寫：</span>${btn("fillEgsDate","📅 分析日期一次填入","",` data-p2="${q}" title="輸入一個日期，填到這組「有填結果、但分析日期還空白」的項目"`)}<span class="egs-tip">填到「有結果、分析日期空白」的項目</span>${btn("fillBdl2","🔽 有結果的都標「低於偵測 BDL」","",` data-p2="${q}" title="這組有填結果、但「低於偵測／定量」還沒選的項目，全部改成 BDL（低於偵測）"`)}<span class="egs-tip">「低於偵測」還沒選的改成 BDL；按錯可按上方「↶ 上一步」</span></div>`}
+  ${RO?"":`<div class="egs-tools"><span class="mut">快速填寫：</span>${btn("fillEgsDate","📅 分析日期一次填入","",` data-p2="${q}" title="輸入一個日期，填到這組「有填結果、但分析日期還空白」的項目"`)}<span class="egs-tip">填到「有結果、分析日期空白」的項目</span><span class="bdl-tip">💡 驗不出來的照報告打「&lt;0.5」，系統自動標「低於偵測 BDL」</span></div>`}
   <div class="tw"><table class="g egs"><colgroup><col style="width:21%"><col style="width:19%"><col style="width:10%"><col style="width:11%"><col style="width:24%"><col style="width:15%"></colgroup><thead><tr><th>參數</th><th>低於偵測／定量？</th><th>結果</th><th>單位</th><th>分析方法</th><th>分析日期</th></tr></thead><tbody>
   ${EGS_P.map(c=>{const z=`${q}.r.${kc(c)}`,r=(g.r||{})[kc(c)]||{};return `<tr><td class="nm">${E(lab(LK.EGSParameter,c))}</td><td data-l="低於偵測／定量？">${C(z+".bl","sel",{l:LK.BelowLimit,blank:"否（實測值）"})}</td><td data-l="結果">${C(z+".val","num",{w:70})}</td><td data-l="單位">${c==="PH"?"S.U.":C(z+".unit","sel",{l:egsUnit(c)})}</td><td data-l="分析方法">${C(z+".meth","sel",{l:egsMeth(c),re:1})}${r.meth==="OTHER"?`<div class="egs-oth">${C(z+".other","text",{max:200,ph:"其他方法名稱"})}</div>`:""}</td><td data-l="分析日期">${C(z+".date","date")}</td></tr>`;}).join("")}</tbody></table></div></div>`;}
 /* ---- DMR：艙底水 ---- */
@@ -799,9 +800,17 @@ const UNDO={st:[],prev:"",p:"",t:0,
     DIRTY=true;$("tSave").textContent="有修改還沒存到雲端";clearTimeout(saveT);saveT=setTimeout(saveLocal,600);const y=scrollY;render();scrollTo(0,y);toast("↶ 已復原上一步");},
   btn(){const b=document.getElementById("undoBtn");if(!b)return;b.disabled=!this.st.length;b.textContent="↶ 上一步"+(this.st.length?`（${this.st.length}）`:"");}};
 document.addEventListener("keydown",e=>{if((e.ctrlKey||e.metaKey)&&!e.shiftKey&&(e.key==="z"||e.key==="Z")&&VIEW==="edit"&&M&&!RO){const t=e.target;if(t&&(t.tagName==="INPUT"&&t.type!=="checkbox"||t.tagName==="TEXTAREA"))return;e.preventDefault();UNDO.undo();}});
+/* 2026-12-17 使用者：拿掉「全部設 BDL」按鈕，改成結果欄照化驗報告打「<0.5」／「ND」自動判斷低於偵測 */
+function bdlAuto(t){const p=t.dataset.p,bp=p.replace(/\.val$/,".bl");if(!document.querySelector(`[data-p="${CSS.escape(bp)}"]`))return false;
+  const raw=String(t.value||"").trim().replace(/＜/g,"<").replace(/．/g,".");let m=raw.match(/^(?:<|&lt;)\s*=?\s*([0-9.,]+)\s*([A-Za-zµμ\/%. 0-9]*)$/);let v=null;
+  if(m)v=m[1].replace(/,/g,"");else if(/^(ND|N\.D\.?|BDL|NOT DETECTED|未檢出|未驗出)$/i.test(raw))v="";else return false;
+  sv(bp,"BDL");sv(p,v);touched(p);const y=scrollY;render();scrollTo(0,y);
+  toast(v===""?"已標「低於偵測 BDL」；請在結果欄填報告上的偵測極限（例 0.5）":`已標「低於偵測 BDL」，結果填偵測極限 ${v}`,v==="");
+  if(v===""){setTimeout(()=>{const el=document.querySelector(`[data-p="${CSS.escape(p)}"]`);if(el)el.focus();},40);}return true;}
 function saveLocal(){if(!M||!NORM)return;try{localStorage.setItem(kLocal(YEAR,NORM),JSON.stringify({M,at:Date.now(),docAt:DOC&&DOC.at||0}));}catch(e){}}
 document.addEventListener("input",e=>{const t=e.target;if(t.dataset&&t.dataset.p&&M&&!RO){sv(t.dataset.p,t.value);touched(t.dataset.p);}});
 document.addEventListener("change",e=>{const t=e.target;if(!M)return;
+  if(t.dataset.p&&!RO&&/\.val$/.test(t.dataset.p)&&bdlAuto(t))return;
   if(t.dataset.p&&!RO){sv(t.dataset.p,t.value);touched(t.dataset.p);if(t.dataset.re)render();else{ERRS=validate(M);markErrs();}return;}
   if(t.dataset.ok){M._ok=M._ok||{};M._ok[t.dataset.ok]=t.checked;touched();if(t.checked){const e2=ERRS.filter(x=>x.sec===t.dataset.ok);if(e2.length)toast(`這段還有 ${e2.length} 個地方要處理（紅框）`,true);}render();return;}
   if(t.dataset.tech&&!RO){const p=t.dataset.tech;const a=gv(p+".tech")||[];const v=t.value;const n=t.checked?[...new Set(a.concat(v))]:a.filter(x=>x!==v);sv(p+".tech",n);touched();render();return;}
