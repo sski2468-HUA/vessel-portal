@@ -1879,7 +1879,7 @@ header h1 .ic{width:22px;height:22px;margin-right:6px;vertical-align:-.2em}
   /* 2026-12-10 選單：📄 表單上傳（表單收件控管，試做只在 index-v2） */
   if(tabs&&!tabs.querySelector('[data-p="forms"]')){const b=document.createElement("button");b.dataset.p="forms";b.textContent="📄 表單上傳";const hv=tabs.querySelector('[data-p="hvpq"]');if(hv)hv.before(b);else tabs.appendChild(b);b.onclick=()=>go("forms");}
   /* 2026-12-16 選單：🧾 US VGP年報（EPA Annual Report，試做只在 index-v2） */
-  if(tabs&&!tabs.querySelector('[data-p="vgp"]')){const b=document.createElement("button");b.dataset.p="vgp";b.innerHTML='🧾 US VGP年報<small class="hv-test">（測試中）</small>';const hv=tabs.querySelector('[data-p="hvpq"]');if(hv)hv.before(b);else tabs.appendChild(b);b.onclick=()=>go("vgp");
+  if(tabs&&!tabs.querySelector('[data-p="vgp"]')){const b=document.createElement("button");b.dataset.p="vgp";b.innerHTML='🧾 US VGP年報<small class="hv-test">（測試中）</small>';tabs.appendChild(b); /* 2026-12-16 使用者：US VGP年報放到最後 */b.onclick=()=>go("vgp");
     /* 只有主系統「填報船舶名單」內的船才顯示（D.vgp 由 loadAll 讀 vgp_cfg） */const vchk=()=>{try{b.style.display=(typeof D!=="undefined"&&D.vgp)?"":"none";}catch(e){b.style.display="none";}};setInterval(vchk,1500);vchk();}
   const shipCode=()=>{try{return (typeof D!=="undefined"&&D.ship)||"";}catch(e){return "";}};
   const base=()=>location.href.replace(/[#?].*$/,"").replace(/[^/]*$/,"");
@@ -2418,4 +2418,26 @@ details.fn2[open]>summary{margin-bottom:6px}
   window.renderCamp=renderCamp=function(){const r=_rc.apply(this,arguments);try{apply();}catch(e){console.warn("sci",e);}return r;};
   try{RENDER.camp=renderCamp;}catch(e){}
 })();
+</script>
+
+<!-- ════════ 2026-12-16 使用者：船舶平台上方選單比照主系統（靠左、字大一點、粗體、分組直線、目前頁橘色底線） -->
+<style>
+nav{border-bottom:2px solid var(--line)!important}
+#tabs{max-width:none!important;margin:0!important;padding:0 10px!important;gap:0 2px!important;align-items:stretch}
+#tabs>button,#tabs>a.extab{padding:11px 9px 9px!important;font-size:15px!important;font-weight:700!important;color:#3d4f5c;display:flex;align-items:center;gap:2px;border-bottom:3px solid transparent}
+#tabs>button:hover,#tabs>a.extab:hover{color:var(--navy);background:#f0f4f8}
+#tabs>button.on{color:var(--navy)!important;border-bottom-color:#d97a2b!important}
+#tabs .tn-gap{flex:none;width:1px;align-self:center;height:24px;background:var(--line);margin:0 5px}
+@media(max-width:760px){#tabs>button,#tabs>a.extab{font-size:14px!important;padding:10px 8px 8px!important}}
+</style>
+<script>
+/* 分組：① 首頁～正面評價 ｜ ② 自查、通報名單、通報單 ｜ ③ 表單、HVPQ、US VGP（試做工具，放最後） */
+(function(){const tabs=document.getElementById("tabs");if(!tabs)return;
+  const vis=b=>b&&b.style.display!=="none";
+  function gaps(){tabs.querySelectorAll(".tn-gap").forEach(g=>g.remove());
+    const g=()=>{const s=document.createElement("span");s.className="tn-gap";return s;};
+    const c=tabs.querySelector('[data-p="camp"]');if(vis(c))c.before(g());
+    const t=["forms","hvpq","vgp"].map(p=>tabs.querySelector(`[data-p="${p}"]`)).filter(vis);
+    const tools=[...tabs.children].filter(e=>t.includes(e));if(tools.length)tools[0].before(g());}
+  let last="";setInterval(()=>{const k=[...tabs.children].filter(e=>!e.classList.contains("tn-gap")).map(e=>(e.dataset.p||"")+(vis(e)?1:0)).join();if(k!==last){last=k;gaps();}},800);gaps();})();
 </script>

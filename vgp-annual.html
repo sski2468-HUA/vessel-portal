@@ -62,6 +62,14 @@ nav.steps .grp{font-size:11.5px;color:var(--mut);padding:8px 9px 2px;font-weight
 .ban.g{background:#e6f4ec;border:1px solid #b5dcc3;color:#1b5e37}
 .q{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:6px 14px;padding:9px 2px;border-top:1px solid #eef1f4;align-items:start}
 .q:first-of-type{border-top:0}
+.bigf .bul{margin:6px 0 0;padding-left:20px;line-height:1.7}.bigf .bul li{margin:1px 0}
+.uf{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:0 0 8px}.uf b{font-size:13px;color:#5b6b7b;margin-right:2px}
+.uf button{border:1.5px solid #dbe2e8;background:#fff;border-radius:99px;padding:5px 13px;font:inherit;font-size:13px;font-weight:700;color:#1a4c75;cursor:pointer}
+.uf button.on{background:#1a4c75;border-color:#1a4c75;color:#fff}.uf button i{font-style:normal;opacity:.75;margin-left:4px}
+.crtv{padding:8px 11px;background:#f1f4f7;border:1px solid #dbe2e8;border-radius:8px;font-weight:700;color:#1a4c75;word-break:break-all}
+.certbox{border:1px solid #dbe2e8;border-radius:10px;padding:12px 14px;margin:0 0 14px;background:#fff}
+.certbox .cg{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}.certbox label{font-size:12px;color:#5b6b7b;display:flex;flex-direction:column;gap:3px}
+@media(max-width:900px){.certbox .cg{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:520px){.certbox .cg{grid-template-columns:1fr}}
 .ql b{display:block;font-weight:700;font-size:13.5px;line-height:1.5}
 .q.rq .ql b::after{content:" *";color:var(--red)}
 .ql small{display:block;color:#8795a3;font-size:11.5px;line-height:1.45;margin-top:2px}
@@ -627,9 +635,13 @@ R.comp=()=>{const c=M.comp;return `<h2>⑪ 安全豁免／傳票／不符合 <sm
   ${F("comp.nc","本年度是否有不符合 VGP 規定的情形？","Any instances of noncompliance this year?","yn")}
   ${c.nc==="Y"?`${(c.ncList||[]).map((x,i)=>{const p="comp.ncList."+i;return `<div class="sub"><div class="hd"><b>不符合 ${i+1}</b><span style="flex:1"></span>${btn("del","刪除","red",` data-arr="comp.ncList" data-i="${i}"`)}</div>
     ${F(p+".date","日期","Date","date")}${F(p+".req","影響的 VGP 條款","VGP Requirement Affected","text",{max:100})}${F(p+".desc","不符合情形說明","Description of Noncompliance","area",{max:500})}${F(p+".cause","原因","Cause of Noncompliance","area",{max:500})}${F(p+".action","已執行的矯正措施","Description of Corrective Action Performed","area",{max:500})}</div>`;}).join("")}${btn("add","＋ 新增一筆不符合",""," data-arr=\"comp.ncList\"")}`:""}`;};
-R.cert=()=>`<h2>✍ 認證人 <small class="mut">Certifier Information</small></h2><p class="lead">在 EPA eNOI 系統簽署送出年報的人（公司統一維護）。</p>
-  ${F("cert.first","名 First Name","Certifier First Name","text",{max:150})}${F("cert.last","姓 Last Name","Certifier Last Name","text",{max:150})}
-  ${F("cert.title","職稱","Certifier Title","text",{max:150})}${F("cert.email","Email","Certifier email address","text",{max:100})}`;
+/* 2026-12-16 使用者：認證人資料固定，船上不能改；只有海技組在「⚙ 設定」分頁修改（vgp_cfg.cert，全船隊共用） */
+function coCert(){const c=(CFG&&CFG.cert)||(BIDX&&BIDX.cert)||null;return c&&(c.first||c.last||c.title||c.email)?c:null;}
+function withCert(m){const c=coCert();return c&&m?Object.assign({},m,{cert:Object.assign({},c)}):m;}
+R.cert=()=>{const c=M.cert||{},row=(zh,en,v)=>`<div class="q rq"><div class="ql"><b>${zh}</b><small>${en}</small></div><div class="qi"><div class="crtv">${v?E(v):'<span class="mut">（公司尚未設定）</span>'}</div></div></div>`;
+  return `<h2>✍ 認證人 <small class="mut">Certifier Information</small></h2><p class="lead">在 EPA eNOI 系統簽署送出年報的人。</p>
+  <div class="ban i">🔒 認證人資料由公司（海技組）統一維護，${OFFICE?"要修改請到清單畫面的「⚙ 設定」分頁，全船隊一起更新。":"船上不用填、也不能修改；有錯誤請聯絡海技組。"}</div>
+  ${row("名 First Name","Certifier First Name",c.first)}${row("姓 Last Name","Certifier Last Name",c.last)}${row("職稱","Certifier Title",c.title)}${row("Email","Certifier email address",c.email)}`;};
 /* ---- DMR：壓艙水 ---- */
 const mthBar=(p,arr)=>`<div class="mths">${MON.map((m,i)=>`<button type="button" data-mth="${p}" data-i="${i}" class="${(arr||[])[i]?"on":""}"${RO?" disabled":""}>${m}</button>`).join("")}</div>`;
 R.dBal=()=>{const us=M.dmrBal,sysD=(M.bal.sys||[]).map(s=>str(s.desc)).filter(Boolean);return `<h2>🧪 壓艙水監測 DMR <small class="mut">Tab 7a～7e</small></h2>
@@ -716,11 +728,11 @@ R.dGray=()=>`<h2>🧪 灰水監測 DMR <small class="mut">Tab 10a / 10b</small><
     ${GRAY_P.map(([c,l,ul])=>{const q=`${p}.r.${kc(c)}`;return `<tr><td class="nm">${E(l)}</td><td>${C(q+".ebl","sel",{l:LK.BelowLimit,blank:"否"})}</td><td>${C(q+".eval","num",{w:70})}</td><td>${C(q+".ibl","sel",{l:LK.BelowLimit,blank:"否"})}</td><td>${C(q+".ival","num",{w:70})}</td><td>${c==="PH"?"S.U.":C(q+".unit","sel",{l:ul})}</td><td>${C(q+".meth","text",{max:200,w:110})}</td><td>${C(q+".date","date")}</td></tr>`;}).join("")}</tbody></table></div></div>`;}).join("")}
   <div>${btn("add","＋ 新增灰水樣品",""," data-arr=\"grayDmr\"")}</div>`;
 /* ---- 檢查與送出 ---- */
-R.review=()=>{const errs=ERRS;const secs=visSecs().filter(s=>s.id!=="review");const unconf=secs.filter(s=>!(M._ok||{})[s.id]);
+R.review=()=>{const errs=ERRS;const secs=visSecs().filter(s=>s.id!=="review");const unconf=secs.filter(s=>s.id!=="cert"&&!(M._ok||{})[s.id]);
   const st=DOC&&DOC.st;const last=(DOC&&DOC.hist||[]).slice(-1)[0];
   return `<h2>✅ 檢查與送出</h2>
   ${st==="ret"&&last&&last.note?`<div class="ban e"><b>公司退回說明：</b>${E(last.note)}（${E(last.by||"")} ${fmtT(last.at)}）</div>`:""}
-  ${errs.length?`<div class="ban e"><b>還有 ${errs.length} 個地方要處理</b>（照 EPA 規則檢查，全部處理完才能送出）</div><ul class="errs">${errs.slice(0,200).map(e=>`<li><a data-go="${e.sec}" data-gp="${E(e.p)}">${E((SECS.find(s=>s.id===e.sec)||{}).t||e.sec)}</a> ${E(e.msg)}</li>`).join("")}</ul>`:`<div class="ban g">✔ EPA 規則檢查全部通過，可以產生 XML。</div>`}
+  ${errs.length?`<div class="ban e"><b>還有 ${errs.length} 個地方要處理</b>（照 EPA 規則檢查，全部處理完才能送出）</div><ul class="errs">${errs.slice(0,200).map(e=>`<li><a data-go="${e.sec}" data-gp="${E(e.p)}">${E((SECS.find(s=>s.id===e.sec)||{}).t||e.sec)}</a> ${E(e.msg)}</li>`).join("")}</ul>`:`<div class="ban g">✔ EPA 規則檢查全部通過，${OFFICE?"可以產生 XML。":"可以送出給公司。"}</div>`}
   ${unconf.length?`<div class="ban w">還沒按「本段已確認」：${unconf.map(s=>`<a style="cursor:pointer;text-decoration:underline" data-go="${s.id}">${E(s.t)}</a>`).join("、")}</div>`:""}
   ${BASE?`<h3>和去年（上次 EPA 收件）不一樣的地方</h3>${diffTable()}`:""}
   <div class="act" style="justify-content:flex-start">
@@ -757,7 +769,7 @@ function render(){if(VIEW==="list")return renderList();if(!M){$("app").innerHTML
   if(!OFFICE&&(CUR==="vessel"||CUR==="review")&&archYears().length)bans.push(`<div class="ban g">📁 公司已把 <b>${archYears().map(u=>u.year).join("、")} 年度</b> 上傳 EPA 的年報放上平台給本輪存檔。<button class="btn sm" data-act="arch" style="margin-left:6px">打開存檔</button></div>`);
   if(BASE&&CUR!=="review"&&!RO)bans.push(`<div class="ban i">已帶入 <b>${E(BIDX&&BIDX.year||"上次")} 年度 EPA 收件版</b>的資料；欄位下方「<span style="color:#8a6d2b">去年：</span>」是和上次不一樣的地方。請逐項確認改成今年（${YEAR}）的情況，每段最後勾「本段已確認」。</div>`);
   if(!BASE&&!OFFICE&&CUR==="vessel")bans.push(`<div class="ban w">找不到本船上次的 EPA 年報紀錄，請從頭填寫（有問題請聯絡公司）。</div>`);
-  $("app").innerHTML=`<div class="lay"><nav class="steps">${nav}</nav><main><div class="card${RO?" ro":""}">${bans.join("")}<fieldset${RO?" disabled":""}>${R[CUR]()}</fieldset>${CUR!=="review"?confBox(CUR):""}
+  $("app").innerHTML=`<div class="lay"><nav class="steps">${nav}</nav><main><div class="card${RO?" ro":""}">${bans.join("")}<fieldset${RO?" disabled":""}>${R[CUR]()}</fieldset>${CUR!=="review"&&CUR!=="cert"?confBox(CUR):""}
     <div class="nav2"><span>${prev?`<button class="btn" data-go="${prev.id}">‹ ${prev.t}</button>`:""}</span><span>${next?`<button class="btn org" data-go="${next.id}">${next.t} ›</button>`:""}</span></div></div></main></div>`;
   markTw();
   if(RO){const fs=document.querySelector("main fieldset");if(fs)document.querySelectorAll("main fieldset .roOk").forEach(x=>fs.after(x));} /* 唯讀時匯出／存檔按鈕仍可按 */
@@ -765,7 +777,7 @@ function render(){if(VIEW==="list")return renderList();if(!M){$("app").innerHTML
 function markTw(){document.querySelectorAll("main .tw").forEach(w=>{const more=w.scrollWidth>w.clientWidth+4;w.classList.toggle("more",more);const n=w.nextElementSibling;if(more&&!(n&&n.classList.contains("twh")))w.insertAdjacentHTML("afterend",`<div class="twh">↔ 表格比較寬，可以左右滑動看其他欄</div>`);if(!more&&n&&n.classList.contains("twh"))n.remove();});}
 addEventListener("resize",()=>{clearTimeout(markTw.t);markTw.t=setTimeout(markTw,200);});
 function markErrs(){const set=new Set(ERRS.map(e=>e.p));document.querySelectorAll("[data-q]").forEach(q=>q.classList.toggle("bad",set.has(q.dataset.q)));document.querySelectorAll("td [data-p]").forEach(x=>x.classList.toggle("bad",set.has(x.dataset.p)));
-  const secs=visSecs(),ec={};ERRS.forEach(e=>{ec[e.sec]=(ec[e.sec]||0)+1;});document.querySelectorAll("nav.steps a").forEach(a=>{const id=a.dataset.go,b=a.querySelector(".b");if(!b)return;const n=id==="review"?ERRS.length:ec[id]||0,ok=(M._ok||{})[id];
+  const secs=visSecs(),ec={};ERRS.forEach(e=>{ec[e.sec]=(ec[e.sec]||0)+1;});document.querySelectorAll("nav.steps a").forEach(a=>{const id=a.dataset.go,b=a.querySelector(".b");if(!b)return;const n=id==="review"?ERRS.length:ec[id]||0,ok=id==="cert"||(M._ok||{})[id];
     if(id==="review"){b.className=n?"b b-err":"";b.textContent=n||"";return;}b.className="b "+(n?"b-err":ok?"b-ok":"b-todo");b.textContent=n?n:ok?"✔":"待確認";});}
 
 /* ================= 事件 ================= */
@@ -825,6 +837,7 @@ async function act(a,b){const arr=b.dataset.arr,i=+b.dataset.i,p2=b.dataset.p2;
     case "exp":exportSel();break;
     case "bak":backupAll();break;
     case "cfgSave":await saveCfgTable();break;
+    case "certSave":await saveCert();break;
     case "markUp":await markUploaded();break;
     case "expXls":await exportSelXls();break;
     case "reDl":await reDownload(+b.dataset.y);break;
@@ -862,10 +875,10 @@ async function openShip(n,code){VIEW="edit";NORM=n;M=null;DOC=null;BASE=null;CUR
   const ent=(BIDX&&BIDX.ships||[]).find(s=>s.norm===NORM);VNAME=(doc&&doc.name)||(base&&base.name)||(ent&&ent.name)||VNAME||NORM;
   let m=doc&&doc.M?fixM(clone(doc.M)):BASE?newFromBase(BASE):blank(VNAME);
   if(!m.name||(!OFFICE&&VNAME))m.name=VNAME||m.name; /* 船名以公司名單為準 */
-  if(!m.cert.first&&BIDX&&BIDX.cert)m.cert=Object.assign({},BIDX.cert);
   /* 這台電腦有沒存到雲端的修改 */
   try{const l=JSON.parse(localStorage.getItem(kLocal(YEAR,NORM))||"null");if(l&&l.M&&(!doc||l.at>(doc.at||0))&&JSON.stringify(l.M)!==JSON.stringify(doc&&doc.M)){
     if(offline||confirm(`這台電腦有 ${fmtT(l.at)} 還沒存到雲端的修改，要載入嗎？\n（按取消＝用雲端版本）`)){m=fixM(l.M);DIRTY=true;}}}catch(e){}
+  if(!((doc&&doc.st==="up")||locked(YEAR))){const cc=coCert();if(cc)m.cert=Object.assign({},cc);} /* 2026-12-16 認證人一律用公司設定 */
   M=m;RO=(!!doc&&doc.st==="up")||locked(YEAR)||(OFFICE&&!CAN())||(!OFFICE&&!!doc&&(doc.st==="sub"||doc.st==="chk"||doc.st==="ok"));
   if(offline)toast("連不上雲端，先用這台電腦的資料；有網路時再按「存到雲端」",true);
   if(DIRTY)$("tSave").textContent="有修改還沒存到雲端";else if(doc)$("tSave").textContent=`雲端版本：${doc.by||""} ${fmtT(doc.at)}`;else $("tSave").textContent="";
@@ -921,14 +934,20 @@ function renderList(){paintTop();$("tShip").textContent="公司：US VGP年報";
   $("app").innerHTML=h+`</div></div>`;labelOl();}
 /* 手機版清單表格變成卡片時，每格前面顯示欄位名稱 */
 function labelOl(){document.querySelectorAll("table.ol").forEach(t=>{const hs=[...t.querySelectorAll("thead th")].map(th=>th.textContent.trim());t.querySelectorAll("tbody tr").forEach(tr=>[...tr.children].forEach((td,i)=>{if(i>0&&hs[i]&&!td.hasAttribute("colspan"))td.dataset.l=hs[i];}));});}
-function tabProg(cnt){const ks=["none","draft","sub","chk","ret","ok"].concat(cnt.up?["up"]:[]);const rows=LIST.filter(x=>!FILT||stOf(x)===FILT);
+/* 2026-12-16 使用者：清單可以篩「今年有去過美國／沒去過」 */
+let UFILT="",LFILT="";const lastUsw=x=>{const s=((BIDX&&BIDX.ships)||[]).find(y=>y.norm===x.norm);return s&&s.usw?String(s.usw).toUpperCase().slice(0,1):"";};
+const uswTag=(k,old)=>k==="Y"?`<span class="pill ${old?"p-none":"p-sub"}">🇺🇸 有去過</span>`:k==="N"?`<span class="pill p-none">沒去過</span>`:'<span class="mut">—</span>';const uswOf=x=>{const m=x.doc&&x.doc.M;return m&&m.usw==="Y"?"Y":m&&m.usw==="N"?"N":"";};
+function tabProg(cnt){const ks=["none","draft","sub","chk","ret","ok"].concat(cnt.up?["up"]:[]);const rows=LIST.filter(x=>(!FILT||stOf(x)===FILT)&&(!UFILT||uswOf(x)===(UFILT==="-"?"":UFILT))&&(!LFILT||lastUsw(x)===(LFILT==="-"?"":LFILT)));
+  const uc=k=>LIST.filter(x=>uswOf(x)===k).length;
+  const ufb=`<div class="uf"><b>今年美國水域：</b>${[["","全部",LIST.length],["Y","🇺🇸 有去過",uc("Y")],["N","沒去過",uc("N")],["-","還沒填",uc("")]].map(([k,t,c])=>`<button type="button" data-uf="${k}" class="${UFILT===k?"on":""}">${t}<i>${c}</i></button>`).join("")}</div>`
+   +`<div class="uf"><b>上次 EPA：</b>${(()=>{const lc=k=>LIST.filter(x=>lastUsw(x)===k).length;return [["","全部",LIST.length],["Y","🇺🇸 有去過",lc("Y")],["N","沒去過",lc("N")],["-","沒有紀錄",lc("")]].map(([k,t,c])=>`<button type="button" data-lf="${k}" class="${LFILT===k?"on":""}">${t}<i>${c}</i></button>`).join("");})()}</div>`;
   return `<div class="sum">${ks.map(k=>`<div class="sf${FILT===k?" on":""}" data-filt="${k}"><small>${ST[k][0]}</small><b>${cnt[k]||0}</b></div>`).join("")}</div>
-  <p class="mut" style="margin:0 0 6px">點上面的方塊可以篩選${FILT?`（目前：${ST[FILT][0]}，<a href="#" data-filt="">看全部</a>）`:""}</p>
-  <div class="tw"><table class="ol"><thead><tr><th>船名</th><th>今年美國水域</th><th>狀態</th><th>錯誤</th><th>最後更新</th><th></th></tr></thead><tbody>
+  ${ufb}<p class="mut" style="margin:0 0 6px">點上面的方塊可以篩選${FILT?`（目前：${ST[FILT][0]}，<a href="#" data-filt="">看全部</a>）`:""}</p>
+  <div class="tw"><table class="ol"><thead><tr><th>船名</th><th>今年美國水域</th><th title="上次上傳 EPA 的年報">上次 EPA</th><th>狀態</th><th>錯誤</th><th>最後更新</th><th></th></tr></thead><tbody>
   ${rows.map(x=>{const d=x.doc,st=stOf(x),m=d&&d.M;
-    return `<tr><td><b>${E(x.name)}</b>${x.code?` <span class="mut">${E(x.code)}</span>`:""}${!x.on&&!locked(YEAR)?' <span class="pill p-none">已移出名單</span>':""}</td><td>${m?(m.usw==="Y"?"是":m.usw==="N"?"否":"—"):'<span class="mut">—</span>'}</td><td>${stPill(st)}</td>
+    return `<tr><td><b>${E(x.name)}</b>${x.code?` <span class="mut">${E(x.code)}</span>`:""}${!x.on&&!locked(YEAR)?' <span class="pill p-none">已移出名單</span>':""}</td><td>${uswTag(uswOf(x))}</td><td>${uswTag(lastUsw(x),1)}</td><td>${stPill(st)}</td>
     <td>${d?(d.nerr?`<span class="pill p-ret">${d.nerr}</span>`:`<span class="pill p-ok">0</span>`):""}</td><td class="mut">${d?E(d.by||"")+" "+fmtT(d.at):""}</td>
-    <td><button class="btn sm${st==="sub"||st==="chk"?" org":""}" data-open="${E(x.norm)}">${(st==="sub"||st==="chk")&&CAN()?"審核":"開啟"}</button></td></tr>`;}).join("")||`<tr><td colspan="6" class="mut">沒有船舶</td></tr>`}
+    <td><button class="btn sm${st==="sub"||st==="chk"?" org":""}" data-open="${E(x.norm)}">${(st==="sub"||st==="chk")&&CAN()?"審核":"開啟"}</button></td></tr>`;}).join("")||`<tr><td colspan="7" class="mut">沒有船舶</td></tr>`}
   </tbody></table></div>`;}
 function tabExp(up){const ok=LIST.filter(x=>stOf(x)==="ok"),hist=((CFG&&CFG.uploads)||[]).slice().sort((a,b)=>b.year-a.year);
   const imp=BIDX&&!hist.some(u=>+u.year===+BIDX.year)?[{year:BIDX.year,date:"（匯入）",n:(BIDX.ships||[]).length,file:BIDX.file,by:BIDX.by,imp:1}]:[];
@@ -951,8 +970,17 @@ function tabExp(up){const ok=LIST.filter(x=>stOf(x)==="ok"),hist=((CFG&&CFG.uplo
    檔案放 Storage defect-photos/vgp/<年>/<hash>.<副檔名>（路徑只用英數）；清單記在 vgp_cfg.uploads[].files
    船上：名單內、且那年度有上傳的船，看得到這些檔案；也可以用那年度鎖定的資料直接產生本船 XML／Excel */
 const BUCKET="defect-photos",FILE_MAX=50*1048576;
-const BIGF=`<div class="bigf">⚠ <b>Excel 檔案比較大（約 15～20 MB）。</b>如果要下載，請在網路比較好的地方下載後存檔；網路不好的話<b>不用下載</b>，直接「📤 送出給公司」就可以。公司上傳 EPA 後，會把最後的檔案放到平台給本輪存檔。</div>`;
-const BIGF_RO=`<div class="bigf">⚠ <b>Excel 檔案比較大（約 15～20 MB）</b>，請在網路比較好的地方下載後存檔；網路不好的話可以先下載 XML（檔案很小），或等公司上傳 EPA 後到「📁 打開存檔」下載。</div>`;
+/* 2026-12-16 使用者：說明改條列、簡單明瞭；補「線上無法填報 → 用 EMAIL 壓縮檔的 Excel 填寫回傳」 */
+const BIGF=`<div class="bigf"><b>📌 說明</b><ul class="bul">
+  <li>填好後按「📤 送出給公司」就完成，<b>不一定要下載</b>。</li>
+  <li>「⬇ 匯出 Excel／XML」只是給船上存檔備份用。</li>
+  <li>Excel 檔案較大（約 15～20 MB），請在網路好的地方下載；網路不好可以只下載 XML（檔案很小）。</li>
+  <li>公司上傳 EPA 後，會把最後的檔案放到平台給本輪存檔。</li>
+  <li><b>如果線上無法填報</b>：可以用公司 EMAIL 裡壓縮檔的 Excel 填寫，填好後壓縮回傳給公司。</li></ul></div>`;
+const BIGF_RO=`<div class="bigf"><b>📌 說明</b><ul class="bul">
+  <li>「⬇ 匯出 Excel／XML」給船上存檔備份用。</li>
+  <li>Excel 檔案較大（約 15～20 MB），請在網路好的地方下載；網路不好可以只下載 XML（檔案很小）。</li>
+  <li>公司上傳 EPA 後，也可以到「📁 打開存檔」下載最後的檔案。</li></ul></div>`;
 const fsz=n=>n>=1048576?(n/1048576).toFixed(1)+" MB":Math.max(1,Math.round(n/1024))+" KB";
 const fUrl=f=>f.url+(f.url&&!/^blob:/.test(f.url)?(f.url.includes("?")?"&":"?")+"download="+encodeURIComponent(f.name):"");
 function fileList(u,canRm){const fs=u.files||[];if(!fs.length)return canRm?'<span class="mut">還沒放檔案</span> ':"";
@@ -988,7 +1016,11 @@ function tabSet(){const dis=CAN()?"":" disabled";const sh=cfgShips();
   (FLEET||[]).forEach(f=>{const s=sh.find(x=>x.code===f.code)||sh.find(x=>!x.code&&norm(x.name)===norm(f.name));if(s)used.add(s);rows.push({f,s});});
   sh.filter(s=>!used.has(s)).forEach(s=>rows.push({f:null,s}));
   const yrsOf=n=>{const a=((CFG&&CFG.uploads)||[]).filter(u=>(u.ships||[]).includes(n)).map(u=>u.year);if(BIDX&&(BIDX.ships||[]).some(x=>x.norm===n)&&!a.includes(+BIDX.year))a.push(+BIDX.year);return a.sort().join("、");};
-  return `<div class="act" style="justify-content:space-between;margin:0 0 8px"><span>打開「要填報」的船，船舶平台<b>整年</b>都會顯示「🧾 US VGP年報」；關掉就隱藏，資料都保留。</span><span class="pill p-none">🔒 只有海技組能修改</span></div>
+  const cc=coCert()||{};
+  return `<div class="certbox"><div class="act" style="justify-content:space-between;margin:0 0 8px"><b>✍ 認證人（全船隊共用，船上只能看）</b><span class="mut">${CFG&&CFG.certAt?`上次修改：${E(CFG.certBy||"")} ${fmtT(CFG.certAt)}`:CFG&&CFG.cert?"":"目前用上次 EPA 紀錄的認證人"}</span></div>
+   <div class="cg"><label>名 First Name<input id="crF" value="${E(cc.first||"")}"${dis}></label><label>姓 Last Name<input id="crL" value="${E(cc.last||"")}"${dis}></label><label>職稱 Title<input id="crT" value="${E(cc.title||"")}"${dis}></label><label>Email<input id="crE" value="${E(cc.email||"")}"${dis}></label></div>
+   <div class="act" style="justify-content:flex-start;margin-top:8px"><button class="btn navy sm" data-act="certSave"${dis}>💾 儲存認證人</button><span class="mut">儲存後，還沒上傳 EPA 的年報打開時都會換成這位認證人。</span></div></div>
+  <div class="act" style="justify-content:space-between;margin:0 0 8px"><span>打開「要填報」的船，船舶平台<b>整年</b>都會顯示「🧾 US VGP年報」；關掉就隱藏，資料都保留。</span><span class="pill p-none">🔒 只有海技組能修改</span></div>
   ${!CFG&&CAN()?`<div class="ban w">名單還沒存過：下面是依「上次紀錄」自動帶的 ${sh.length} 艘，確認後按「💾 儲存名單」。</div>`:""}
   <div class="act" style="justify-content:flex-start;margin:0 0 8px"><input id="setQ" placeholder="🔍 找船名／代號" style="max-width:220px"><button class="btn navy sm" data-act="cfgSave"${dis}>💾 儲存名單</button><span class="mut" id="setMsg"></span></div>
   <div class="tw"><table class="ol" id="setT"><thead><tr><th>船舶</th><th>要填報</th><th>EPA 登記船名（要和 eNOI 一模一樣）</th><th>說明（例：預計 2027 首航美國）</th><th>已報年度</th></tr></thead><tbody>
@@ -1002,6 +1034,12 @@ function tabSet(){const dis=CAN()?"":" disabled";const sh=cfgShips();
    <div class="act" style="justify-content:flex-start;margin-top:8px"><button class="btn" data-act="imp"${dis}>📥 匯入上次 XML</button><span class="mut">${BIDX?`目前的上次紀錄：${E(BIDX.year)} 年度（${E(BIDX.file||"")}）`:"還沒有上次紀錄"}</span></div></details>`;}
 function cfgFromTable(){const out=[];document.querySelectorAll("#setT tbody tr").forEach(tr=>{const on=tr.querySelector('[data-c="on"]').checked,name=tr.querySelector('[data-c="name"]').value.trim(),why=tr.querySelector('[data-c="why"]').value.trim(),code=tr.dataset.code;
   if(on||name||why)out.push({code,name,on,why});});return out;}
+async function saveCert(){if(!CAN())return toast("只有海技組可以修改",true);
+  const g=id=>($(id)&&$(id).value||"").trim(),c={first:g("crF"),last:g("crL"),title:g("crT"),email:g("crE")};
+  if(!c.first||!c.last||!c.title||!c.email)return toast("認證人四個欄位都要填",true);
+  if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(c.email))return toast("Email 格式不對",true);
+  if(Object.values(c).some(v=>/[^\x20-\x7E]/.test(v)))return toast("EPA 只收英文、半形字",true);
+  byName(async w=>{try{await mutateCfg(x=>{x.cert=c;x.certAt=Date.now();x.certBy=w;if(!x.cur)x.cur=curYear();},w,`更新認證人：${c.first} ${c.last}`);toast(NOWRITE?"預覽模式：只存在這台電腦":"認證人已儲存 ✔");loadList();}catch(e){toast("儲存失敗："+e.message,true);}});}
 async function saveCfgTable(){if(!CAN())return toast("只有海技組可以修改",true);const sh=cfgFromTable();
   const bad=sh.filter(s=>s.on&&!s.name);if(bad.length)return toast("打開「要填報」的船要填 EPA 登記船名",true);
   const asc=sh.filter(s=>s.on&&/[^\x20-\x7E]/.test(s.name));if(asc.length)return toast("EPA 船名只能英文、半形："+asc.map(s=>s.name).join("、"),true);
@@ -1010,7 +1048,7 @@ async function saveCfgTable(){if(!CAN())return toast("只有海技組可以修�
     toast(NOWRITE?"預覽模式：名單只存在這台電腦":"名單已儲存 ✔（船舶平台重新整理就會看到）");loadList();}catch(e){toast("儲存失敗："+e.message,true);}});}
 async function markUploaded(){if(!CAN())return toast("只有海技組可以標記",true);
   const ns=[...document.querySelectorAll("[data-sel]:checked")].map(x=>x.dataset.sel);const xs=ns.map(n=>LIST.find(y=>y.norm===n)).filter(x=>x&&x.doc&&x.doc.M&&x.doc.st==="ok");
-  if(!xs.length)return toast("請勾選已確認、已上傳 EPA 的船",true);
+  if(!xs.length)return toast("請勾選已確認、已上傳 EPA 的船",true);xs.forEach(x=>{x.doc=Object.assign({},x.doc,{M:withCert(x.doc.M)});});
   const notIn=LIST.filter(x=>!ns.includes(x.norm)).map(x=>x.name);
   const d=prompt(`標記 ${YEAR} 年度已上傳 EPA：${xs.length} 艘\n${xs.map(x=>x.name).join("、")}${notIn.length?`\n\n⚠ 沒勾的 ${notIn.length} 艘（${notIn.join("、")}）這年度就不再收，會保留原本的上次紀錄。`:""}\n\n標記後：\n・${YEAR} 年度鎖定，只能查看\n・這些船的 ${YEAR} 年度資料變成「上次紀錄」\n・船上平台換成 ${YEAR+1} 年度\n\n請填 EPA 上傳日期（YYYY-MM-DD）：`,new Date().toISOString().slice(0,10));
   if(d===null)return;if(!/^\d{4}-\d{2}-\d{2}$/.test(d))return toast("日期格式要 YYYY-MM-DD",true);
@@ -1041,9 +1079,9 @@ async function exportXls(ms,fname){if(!ms.length)return toast("沒有資料",tru
     const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=fname;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},1500);
     toast("已匯出 Excel ✔（打開後要按「啟用內容」才能用 Generate XML）");}catch(e){closePop();toast("匯出 Excel 失敗："+e.message,true);}}
 async function exportSelXls(){const ns=[...document.querySelectorAll("[data-sel]:checked")].map(x=>x.dataset.sel);if(!ns.length)return toast("請先勾選船舶",true);
-  const ms=ns.map(n=>LIST.find(y=>y.norm===n)).filter(x=>x&&x.doc&&x.doc.M).map(x=>x.doc.M);await exportXls(ms,`AnnualReportDMRBatch_${YEAR}_${stamp()}.xlsm`);}
+  const ms=ns.map(n=>LIST.find(y=>y.norm===n)).filter(x=>x&&x.doc&&x.doc.M).map(x=>withCert(x.doc.M));await exportXls(ms,`AnnualReportDMRBatch_${YEAR}_${stamp()}.xlsm`);}
 async function exportSel(){const ns=[...document.querySelectorAll("[data-sel]:checked")].map(x=>x.dataset.sel);if(!ns.length)return toast("請先勾選船舶",true);
-  const ms=ns.map(n=>LIST.find(y=>y.norm===n)).filter(x=>x&&x.doc&&x.doc.M).map(x=>x.doc.M);if(!ms.length)return toast("勾選的船沒有資料",true);
+  const ms=ns.map(n=>LIST.find(y=>y.norm===n)).filter(x=>x&&x.doc&&x.doc.M).map(x=>withCert(x.doc.M));if(!ms.length)return toast("勾選的船沒有資料",true);
   const r=buildXML(ms);if(r.errs.length){openPop(`<h3>還有 ${r.errs.length} 個錯誤，不能匯出</h3><ul class="errs">${r.errs.slice(0,200).map(e=>`<li><b>${E(e.ship)}</b> ${E(e.msg)}</li>`).join("")}</ul><div class="act"><button class="btn" onclick="closePop()">關閉</button></div>`);return;}
   dl(r.xml,`vgp_annual_report_${stamp()}.xml`);toast(`已匯出 ${ms.length} 艘船的 XML`);}
 async function backupAll(){const out={year:YEAR,at:Date.now(),cfg:CFG,base_idx:BIDX,docs:LIST.map(x=>x.doc).filter(Boolean)};dl(JSON.stringify(out,null,1),`vgp_backup_${YEAR}_${stamp()}.json`,"application/json");}
@@ -1053,6 +1091,8 @@ document.addEventListener("change",e=>{const t=e.target;if(VIEW!=="list")return;
   if(t.dataset&&(t.dataset.c==="name"||t.dataset.c==="why"))$("setMsg").textContent="有修改，記得按「💾 儲存名單」";});
 document.addEventListener("input",e=>{if(e.target.id==="setQ"){const q=e.target.value.trim().toUpperCase();document.querySelectorAll("#setT tbody tr").forEach(tr=>tr.style.display=!q||tr.dataset.find.includes(q)?"":"none");}});
 document.addEventListener("click",e=>{if(VIEW!=="list")return;const o=e.target.closest("[data-ot]");if(o){OTAB=o.dataset.ot;FILT="";renderList();return;}
+  const uf=e.target.closest("[data-uf]");if(uf){UFILT=uf.dataset.uf;renderList();return;}
+  const lf=e.target.closest("[data-lf]");if(lf){LFILT=lf.dataset.lf;renderList();return;}
   const f=e.target.closest("[data-filt]");if(f){e.preventDefault();FILT=FILT===f.dataset.filt?"":f.dataset.filt;renderList();}});
 
 /* ================= 啟動 ================= */
