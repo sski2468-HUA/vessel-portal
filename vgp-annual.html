@@ -986,10 +986,10 @@ function tabExp(up){const ok=LIST.filter(x=>stOf(x)==="ok"),hist=((CFG&&CFG.uplo
     ${up?"":`<button class="btn navy" data-act="markUp"${CAN()?"":" disabled"}>✅ 標記「已上傳 EPA」</button>`}
     <button class="btn" data-act="bak">💾 下載本年度備份（JSON）</button></div>
   <h3 style="color:var(--navy);margin:18px 0 6px">歷年上傳紀錄</h3>
-  <p class="mut" style="margin:0 0 6px">「給各輪存檔」：上傳 EPA 後，把最後上傳的檔案（XML、Excel、EPA 回執 PDF 等）放上來，名單內各輪在船舶平台的 US VGP年報就看得到、可以下載存檔。各輪也可以直接下載<b>本船</b>那年度的 XML／Excel。</p>
+  <p class="mut" style="margin:0 0 6px">「給各輪存檔」：上傳 EPA 後，把最後上傳的檔案（XML、Excel、EPA 回執 PDF 等）放上來，各輪在船舶平台的 US VGP年報「📁 打開存檔」可以下載。<b>每艘船只看得到自己的檔案</b>：檔名請用船舶代號開頭（例如 <code>F30-2025-VPBB3998G.pdf</code>），可以一次選多個檔案。各輪也可以直接下載<b>本船</b>那年度的 XML／Excel。</p>
   <div class="tw"><table class="ol"><thead><tr><th>年度</th><th>上傳日期</th><th>船數</th><th>檔案</th><th>給各輪存檔</th><th>標記人</th></tr></thead><tbody>
   ${hist.concat(imp).map(u=>`<tr><td><span class="pill p-up">${u.year} 年度</span></td><td>${E(u.date||fmtT(u.at))}</td><td>${u.n||""}</td><td>${u.imp?E(u.file||"")+' <span class="mut">（第一次匯入的上次紀錄）</span>':`<a href="#" data-act="reDl" data-y="${u.year}">⬇ ${E(u.file||"重新產生 XML")}</a>`}</td>
-    <td>${u.imp?'<span class="mut">—</span>':`${fileList(u,CAN())}${CAN()?`<button class="btn sm" data-act="upFile" data-y="${u.year}">📎 上傳檔案給各輪</button>`:""}`}</td><td>${E(u.by||"")}</td></tr>`).join("")||`<tr><td colspan="6" class="mut">還沒有紀錄</td></tr>`}
+    <td>${fileList(u,CAN())}${CAN()?`<button class="btn sm" data-act="upFile" data-y="${u.year}">📎 上傳檔案給各輪</button>`:""}</td><td>${E(u.by||"")}</td></tr>`).join("")||`<tr><td colspan="6" class="mut">還沒有紀錄</td></tr>`}
   </tbody></table></div>`;}
 /* ================= 上傳 EPA 後給各輪存檔（2026-12-16） =================
    檔案放 Storage defect-photos/vgp/<年>/<hash>.<副檔名>（路徑只用英數）；清單記在 vgp_cfg.uploads[].files
@@ -1008,8 +1008,13 @@ const BIGF_RO=`<div class="bigf"><b>📌 說明</b><ul class="bul">
   <li>公司上傳 EPA 後，也可以到「📁 打開存檔」下載最後的檔案。</li></ul></div>`;
 const fsz=n=>n>=1048576?(n/1048576).toFixed(1)+" MB":Math.max(1,Math.round(n/1024))+" KB";
 const fUrl=f=>f.url+(f.url&&!/^blob:/.test(f.url)?(f.url.includes("?")?"&":"?")+"download="+encodeURIComponent(f.name):"");
-function fileList(u,canRm){const fs=u.files||[];if(!fs.length)return canRm?'<span class="mut">還沒放檔案</span> ':"";
-  return `<ul class="flist">${fs.map(f=>`<li><a href="${E(fUrl(f))}" target="_blank" rel="noopener" download="${E(f.name)}">⬇ ${E(f.name)}</a><span class="mut">${fsz(f.size||0)}</span>${canRm?`<a href="#" class="mut" data-act="rmFile" data-y="${u.year}" data-p="${E(f.path)}" title="從清單移除">✕</a>`:""}</li>`).join("")}</ul>`;}
+/* 2026-12-17 檔案依檔名對應船舶（F30-2025-xxx.pdf → F30）：船上只看得到本船的；沒對應到船的只有公司看得到 */
+function shipOfFile(nm){const sh=(typeof cfgShips==="function"?cfgShips():[])||[];const p=String(nm||"").split(/[-_ .（(]/)[0].toUpperCase();
+  let s=sh.find(x=>x.code&&String(x.code).toUpperCase()===p)||sh.find(x=>norm(x.name).replace(/^FPMC/,"")===norm(p));if(!s){const nn=norm(nm);s=sh.slice().sort((a,b)=>norm(b.name).length-norm(a.name).length).find(x=>norm(x.name)&&nn.startsWith(norm(x.name)));}
+  return s?{ship:norm(s.name),code:s.code||""}:{ship:"",code:""};}
+const fShipTag=f=>f.ship?`<span class="pill p-sub" style="margin-right:4px">${E(f.code||f.ship)}</span>`:'<span class="pill p-ret" style="margin-right:4px" title="檔名開頭找不到船舶代號">未對應船舶（船上看不到）</span>';
+function fileList(u,canRm,own){let fs=u.files||[];if(own)fs=fs.filter(f=>f.ship===own);if(!fs.length)return canRm?'<span class="mut">還沒放檔案</span> ':"";
+  return `<ul class="flist">${fs.map(f=>`<li>${own?"":fShipTag(f)}<a href="${E(fUrl(f))}" target="_blank" rel="noopener" download="${E(f.name)}">⬇ ${E(f.name)}</a><span class="mut">${fsz(f.size||0)}</span>${canRm?`<a href="#" class="mut" data-act="rmFile" data-y="${u.year}" data-p="${E(f.path)}" title="從清單移除">✕</a>`:""}</li>`).join("")}</ul>`;}
 async function sha256(buf){const h=await crypto.subtle.digest("SHA-256",buf);return [...new Uint8Array(h)].map(b=>b.toString(16).padStart(2,"0")).join("");}
 async function putFile(y,file){if(file.size>FILE_MAX)throw new Error(`${file.name} 超過 50 MB`);
   const ext=((/\.([A-Za-z0-9]{1,8})$/.exec(file.name)||[])[1]||"bin").toLowerCase();
@@ -1019,9 +1024,12 @@ async function putFile(y,file){if(file.size>FILE_MAX)throw new Error(`${file.nam
   if(!r.ok){const t=await r.text().catch(()=>"");if(!(r.status===409||/exists|duplicate/i.test(t)))throw new Error(`${file.name}：HTTP ${r.status} ${t.slice(0,100)}`);}
   return {name:file.name,size:file.size,path,url:`${CLOUD.url}/storage/v1/object/public/${BUCKET}/${path}`};}
 function upFiles(y){if(!CAN())return toast("只有海技組可以上傳",true);const inp=document.createElement("input");inp.type="file";inp.multiple=true;inp.accept=".xml,.xlsm,.xlsx,.xls,.pdf,.zip";
-  inp.onchange=()=>{const fs=[...inp.files];if(!fs.length)return;byName(async w=>{try{const out=[];for(let i=0;i<fs.length;i++){toast(`上傳中 ${i+1}/${fs.length}：${fs[i].name}…`);out.push(Object.assign(await putFile(y,fs[i]),{at:Date.now(),by:w}));}
-    await mutateCfg(c=>{const u=(c.uploads||[]).find(x=>+x.year===+y);if(!u)throw new Error("找不到這年度的上傳紀錄");u.files=(u.files||[]).filter(f=>!out.some(o=>o.path===f.path)).concat(out);},w,`${y} 年度給各輪存檔：上傳 ${out.map(f=>f.name).join("、")}`);
-    toast(NOWRITE?"預覽模式：檔案只在這台電腦這次開啟有效":`已上傳 ${out.length} 個檔案 ✔ 名單內各輪在平台就看得到`);loadList();}catch(e){toast("上傳失敗："+e.message,true);}});};inp.click();}
+  inp.onchange=()=>{const fs=[...inp.files];if(!fs.length)return;byName(async w=>{try{const out=[];for(let i=0;i<fs.length;i++){toast(`上傳中 ${i+1}/${fs.length}：${fs[i].name}…`);out.push(Object.assign(await putFile(y,fs[i]),{at:Date.now(),by:w},shipOfFile(fs[i].name)));}
+    await mutateCfg(c=>{let u=(c.uploads||[]).find(x=>+x.year===+y);
+      if(!u&&BIDX&&+BIDX.year===+y){u={year:+y,date:"（匯入）",n:(BIDX.ships||[]).length,ships:(BIDX.ships||[]).map(s=>s.norm),file:BIDX.file,by:w,at:Date.now(),imp:1,files:[]};(c.uploads=c.uploads||[]).push(u);}
+      if(!u)throw new Error("找不到這年度的上傳紀錄");
+      out.forEach(f=>{if(f.ship&&!(u.ships||[]).includes(f.ship))(u.ships=u.ships||[]).push(f.ship);});u.files=(u.files||[]).filter(f=>!out.some(o=>o.path===f.path)).concat(out);},w,`${y} 年度給各輪存檔：上傳 ${out.map(f=>f.name).join("、")}`);
+    const nm=out.filter(f=>!f.ship).length;toast(NOWRITE?"預覽模式：檔案只在這台電腦這次開啟有效":`已上傳 ${out.length} 個檔案 ✔ 各輪在平台只看得到自己船的檔案${nm?`；${nm} 個檔名找不到船舶代號，船上看不到（檔名請用「F30-…」開頭）`:""}`,!!nm);loadList();}catch(e){toast("上傳失敗："+e.message,true);}});};inp.click();}
 async function rmFile(y,p){if(!CAN())return;const u=upOf(y),f=u&&(u.files||[]).find(x=>x.path===p);if(!f||!confirm(`從「給各輪存檔」移除 ${f.name}？\n（船上就看不到這個檔案）`))return;
   byName(async w=>{try{await mutateCfg(c=>{const x=(c.uploads||[]).find(v=>+v.year===+y);if(x)x.files=(x.files||[]).filter(v=>v.path!==p);},w,`${y} 年度給各輪存檔：移除 ${f.name}`);toast("已移除");loadList();}catch(e){toast("移除失敗："+e.message,true);}});}
 /* 船上：本船有上傳過 EPA 的年度 */
@@ -1029,8 +1037,8 @@ function archYears(){if(OFFICE||!NORM)return [];return ((CFG&&CFG.uploads)||[]).
 async function openArch(){const ys=archYears();if(!ys.length)return toast("還沒有存檔",true);
   openPop(`<h3>📁 本輪 US VGP年報 存檔</h3><p class="lead">公司上傳 EPA 後放上來的檔案，請下載存檔。</p><div class="bigf">⚠ <b>Excel 檔案比較大（約 15～20 MB）</b>，請在網路比較好的地方下載後存檔；網路不好的話，可以先下載 XML 或 PDF（檔案很小）。</div>
   ${ys.map(u=>`<div class="arch"><h4>${u.year} 年度 <span class="mut" style="font-weight:400">（${E(u.date||"")} 上傳 EPA）</span></h4>
-    ${(u.files||[]).length?`<b style="font-size:13px">公司放上來的檔案</b>${fileList(u,false)}`:'<p class="mut" style="margin:0">公司還沒放檔案。</p>'}
-    <div class="fl"><button class="btn sm" data-act="archX" data-y="${u.year}" data-k="xml">⬇ 本船 XML</button><button class="btn sm" data-act="archX" data-y="${u.year}" data-k="xls">⬇ 本船 Excel（EPA 格式，約 15 MB）</button></div></div>`).join("")}
+    ${(u.files||[]).some(f=>f.ship===NORM)?`<b style="font-size:13px">公司放上來的檔案</b>${fileList(u,false,NORM)}`:'<p class="mut" style="margin:0">公司還沒放本輪的檔案。</p>'}
+    ${u.imp?"":`<div class="fl"><button class="btn sm" data-act="archX" data-y="${u.year}" data-k="xml">⬇ 本船 XML</button><button class="btn sm" data-act="archX" data-y="${u.year}" data-k="xls">⬇ 本船 Excel（EPA 格式，約 15 MB）</button></div>`}</div>`).join("")}
   <div class="act"><button class="btn" onclick="closePop()">關閉</button></div>`);}
 async function archDl(y,k){let d=null;try{d=await getKeyP(kDoc(y,NORM));}catch(e){return toast("連不上系統（請確認網路）："+e.message,true);}
   if(!d||!d.M)return toast(`找不到本船 ${y} 年度的資料`,true);const nm=norm(d.M.name);
