@@ -1,7 +1,9 @@
 /* 內部檢查缺失登錄：共用資料定義與 Word（.docx）產生器。intaudit.html（督導端）與 intaudit-reply.html（船上端）共用。
    依賴頁面全域：JSZip、SHIPS（船舶清單，可為空）、toast；需與 intaudit-template.docx 放在同一資料夾。 */
 const TYPE_DEFS=[
-  {k:"onboard visit",label:"訪船",en:"Superintendent Visit",section:"訪船缺失",topicLabel:"",topics:null},
+  {k:"onboard visit",label:"訪船",en:"Superintendent Visit",tag:"半年",section:"訪船缺失",topicLabel:"",topics:null},
+  /* 2026-12-17 日常訪船（非半年）：平常上船（靠港順道、跟修…）；另外統計、不算半年訪船、不強制任何檢查表 */
+  {k:"Routine visit",label:"日常訪船",en:"Routine Visit",tag:"非半年",section:"日常訪船缺失",topicLabel:"",topics:null},
   {k:"Internal audit",label:"內稽",en:"Internal Audit",note:"ISM、MLC、ISO",section:"內稽缺失",topicLabel:"內稽區域／類別",topics:["甲板","機艙","ISM","MLC","其他"]},
   {k:"ACCOMPANYING SHIP",label:"隨船",en:"On-Voyage Audit",section:"隨船缺失",topicLabel:"",topics:null},
   {k:"Cross ship visit",label:"交叉訪船",en:"Cross Visit",section:"交叉訪船缺失",topicLabel:"",topics:null},
@@ -69,7 +71,7 @@ function buildDocx_photos(ctx){
   };
 }
 const MODE_SUFFIX={"FLOW":"需要登記到DMP-FM01中","內控":"需要登記內控中（不用輸入DMP-FM01）","系統內結案":"線上改善單改善即可"};
-const SECTION_HEAD={"onboard visit":"訪船缺失 Ship Visit","Internal audit":"內稽缺失 Internal Audit","ACCOMPANYING SHIP":"隨船缺失 On-Voyage Audit","Cross ship visit":"交叉訪船缺失 Cross Visit","ISPS Audit":"ISPS缺失 ISPS Internal Audit","主題檢查":"專項檢查缺失 Special Inspection"};
+const SECTION_HEAD={"onboard visit":"訪船缺失 Ship Visit","Routine visit":"日常訪船缺失 Routine Visit","Internal audit":"內稽缺失 Internal Audit","ACCOMPANYING SHIP":"隨船缺失 On-Voyage Audit","Cross ship visit":"交叉訪船缺失 Cross Visit","ISPS Audit":"ISPS缺失 ISPS Internal Audit","主題檢查":"專項檢查缺失 Special Inspection"};
 /* 2026-11-17 兩種版本：opts.ver="ship" 給船上版＝只放 FLOW 缺失（內控、系統內結案不匯出）；
    "mgr" 呈主管版＝全部缺失。沒給 ver＝舊行為（全部，不加版本標示），存檔失敗備份用。 */
 async function buildDocBody(r,ctx,replyOf,opts){
