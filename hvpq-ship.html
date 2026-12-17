@@ -155,6 +155,10 @@ body.side-on main{margin-right:var(--smw,min(560px,46vw));max-width:none}
 #side .rz:hover::after,body.rzing #side .rz::after{background:var(--navy)}
 body.rzing{user-select:none;cursor:col-resize}body.rzing iframe{pointer-events:none}
 @media(max-width:860px){#side,#side.vl-wide{width:100%!important}#side .rz{display:none}body.side-on main{margin-right:0}}
+.co-dl{display:flex;align-items:center;gap:10px 22px;flex-wrap:wrap}.co-dl>b{color:var(--navy,#1a4c75)}
+.co-dl .co-it{display:flex;align-items:center;gap:10px;background:#f1f4f7;border-radius:10px;padding:6px 8px 6px 12px}
+.co-dl .co-it small{display:block;color:#6b7883;font-size:12px;max-width:280px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+@media (max-width:640px){.co-dl .co-it{width:100%;justify-content:space-between}.co-dl .co-it small{max-width:190px}}
 </style></head><body>
 <header>🧰 HVPQ 工具</header>
 <main>
@@ -244,11 +248,11 @@ td.curv{font-weight:700;color:#1a4c75;max-width:280px;word-break:break-word}
 <div id="toast"></div>
 <script src="photo-cloud.js"></script>
 <script src="hvpq6-fields.js?v=20261203"></script>
-<script src="hvpq-date.js?v=20261209a"></script><script src="hvpq-cmp.js?v=20261215a"></script>
+<script src="hvpq-date.js?v=20261209a"></script><script src="hvpq-cmp.js?v=20261217a"></script>
 <!-- 2026-12-09 hvpq6-guide.js（填寫說明預設，約 166KB）改成畫面出來後才在背景讀：loadGuideDef() -->
 <script src="hvpq-guide.js?v=20261204b"></script>
 <script src="hvpq-editor.js?v=20261216a"></script>
-<script src="hvpq-live.js?v=20261208p"></script>
+<script src="hvpq-live.js?v=20261217a"></script>
 <script src="hvpq-memo.js?v=20261204c"></script>
 <script>
 /* ════════ 船上平台：HVPQ 填寫參考（2026-12-03）════════
@@ -401,7 +405,7 @@ const ShipPdf={
           if(r.all)Object.assign(y,{st:"done",doneAt:t,doneBy:tag,doneDate:o.date,chk:{at:t,date:o.date,miss:[]}});else y.chk={at:t,date:o.date,miss};});return ch?undefined:false;});}}catch(e){console.warn("chk",e);}
     }catch(e){busy(false);toast("⚠ 沒有上傳成功："+(e.message||e),true);return false;}
     busy(false);toast(`✓ 已上傳 ${fmtD(o.date)} 版，比對表已更新`);S.tab="chk";try{await load();}catch(e){paint();}
-    if(R.length)setTimeout(()=>modal("🔎 自動核對送出中的修改",R.map(r=>`<div style="margin:8px 0 4px;font-weight:800;color:var(--navy)">${esc(HL.VL(SHIP,r.x))}　${r.all?'<span style="color:var(--ok)">✓ 全部生效</span>':'<span style="color:var(--bad)">⚠ 有沒改到的（公司會處理）</span>'}</div>${r.rows.length?`<table><thead><tr><th>題號</th><th>送出的值</th><th>新 PDF</th><th>結果</th></tr></thead><tbody>${r.rows.map(x=>`<tr><td class="qn">${esc(x.n)}</td><td>${esc(x.v||"（空白）")}</td><td>${x.pdf==null?"（找不到）":esc(x.pdf||"（空白）")}</td><td style="font-weight:800;color:${x.ok===true?"var(--ok)":"var(--bad)"}">${x.ok===true?"✓":"⚠"}</td></tr>`).join("")}</tbody></table>`:""}`).join("")),300);
+    if(R.length)setTimeout(()=>modal("🔎 自動核對送出中的修改",R.map(r=>`<div style="margin:8px 0 4px;font-weight:800;color:var(--navy)">${esc(HL.VL(SHIP,r.x))}　${r.all?'<span style="color:var(--ok)">✓ 全部生效</span>':'<span style="color:var(--bad)">⚠ 有沒改到的（公司會處理）</span>'}</div>${r.rows.length?`<table><thead><tr><th>題號</th><th>送出的值</th><th>更新後的 PDF</th><th>結果</th></tr></thead><tbody>${r.rows.map(x=>`<tr><td class="qn">${esc(x.n)}</td><td>${esc(x.v||"（空白）")}</td><td>${x.pdf==null?"（找不到）":esc(x.pdf||"（空白）")}</td><td style="font-weight:800;color:${x.ok===true?"var(--ok)":"var(--bad)"}">${x.ok===true?"✓":"⚠"}</td></tr>`).join("")}</tbody></table>`:""}`).join("")),300);
     return true;}
 };
 function paint(){if(!({chk:1,list:1,mx:1,ed:1,mine:1,note:1,memo:1,date:1})[S.tab])S.tab="chk";document.documentElement.classList.toggle("pgmx",S.tab==="mx");
@@ -484,7 +488,7 @@ function ownOk(k,v){const n=((S.ownNote||{})[SHIP]||{})[k];return !!(n&&NZ(n.val
 /* 不一樣清單＝需確認（空白＋不一樣），扣掉已註記「本船確實不同」（值沒變）的 */
 function listItems(){const m=S.mine;return rank(m.r).concat(rank(m.o)).filter(x=>!ownOk(x.k,x.vals[x.i]));}
 /* 已送出、還沒套用到比對表的題目：PDF 題號 → 最新那一版 */
-/* 2026-12-08 改成：已送出、還沒在 OCIMF PDF 生效的題目（新 PDF 已經是送出的值就不算） */
+/* 2026-12-08 改成：已送出、還沒在 OCIMF PDF 生效的題目（更新後的 PDF 已經是送出的值就不算） */
 function sentMap(){const P=HL.pend(SHIP,S.docs[SHIP]);const m={};Object.entries(P.map).forEach(([n,p])=>{m[n]=p.x;});return m;}
 function badges(){const sm=sentMap();const open=listItems().filter(x=>!sm[baseQ(x.k)]).length;const set=(id,txt,show)=>{const b=$(id);if(!b)return;b.textContent=txt;b.style.display=show?"":"none";};
   {const pm=HM.pending(SHIP).length;set("#nMemo",pm,pm);}
@@ -495,7 +499,7 @@ function badges(){const sm=sentMap();const open=listItems().filter(x=>!sm[baseQ(
   /* 其他 ▾ 上的數字：收在選單裡、需要處理的（退回、公司提醒、日期紅、建議未讀） */
   {let dn=0;try{dn=DateChk.list().filter(x=>x.lv==="r").length;}catch(e){}const t=(ro?1:0)+HM.pending(SHIP).length+dn+u;set("#nMore",t,t);}}
 function banner(){const el=$("#bn");if(!el)return;const ro=HL.retOpen(SHIP);const whole=HL.advList(SHIP,"").filter(a=>!a.done);
-  /* 2026-12-08 流程狀態列：PDF → 船上送出 → 海技審核後上傳 OCIMF → 下載新 PDF 上傳平台 → 自動核對 */
+  /* 2026-12-08 流程狀態列：PDF → 船上送出 → 海技審核後上傳 OCIMF → 下載更新後的 PDF 上傳平台 → 自動核對 */
   el.innerHTML=(S.tab==="mine"&&S.docs[SHIP]?HL.flowHtml(SHIP,S.docs[SHIP],{fmtD}):"")+(S.tab!=="memo"?HM.bannerHtml(SHIP):"")+(ro&&S.tab!=="mine"?`<div class="callout red">↩ 公司退回了 <b>${esc(HL.VL(SHIP,ro))}</b>（${esc(ro.by||"")} ${esc(HL.t(ro.byAt))}）：${esc(ro.adv||"")}　<a class="lnk" onclick="HL.open(SHIP,'')">看建議事項</a>　<a class="lnk" onclick="S.tab='ed';paint()">✏️ 去編輯器修改</a></div>`:"")
     +(whole.length?`<div style="margin-bottom:10px">${HL.advHtml(SHIP,"","ship")}</div>`:"");}
 /* ── 📋 不一樣清單（原本「本船待確認」併進來）：每題 ☑ 要改 → 帶到編輯器；或 📌 本船確實不同 ── */
@@ -504,14 +508,14 @@ function paintList(){const L=listItems(),sm=sentMap(),ownL=Object.entries((S.own
   const row=x=>{const c=x.cats[x.i],qn=Tool.qnOf(x.k),s=sm[baseQ(x.k)],rp=S.reply[x.k],n=noteOf(x.k);
     return `<tr class="${s?"pend":""}" data-c="${s?"sent":c}"><td class="qn">${esc(x.k)}</td>
       <td data-l=""><b>${esc(x.q)}</b> <span class="tag ${c==="r"?"t-r":"t-o"}">${c==="r"?"空白":"不一樣"}</span>${citedTag(x.k)}${MUST.includes(baseQ(x.k))?`<span class="tag t-r" title="公司指定每艘船都一定要填的題目，同型船沒填也一樣要補">公司指定必填</span>`:""} <a class="lnk" data-sis="${esc(x.k)}">看同型船 ▸</a>${(()=>{const g=window.HvpqGuide?HvpqGuide.html(x.k,x.q,true):"";return g?`<details class="hgd"><summary>📝 怎麼填 ▾</summary>${g}</details>`:"";})()}${n?`<div class="tip"><b>公司說明：</b>${esc(n)}</div>`:""}${HL.advHtml(SHIP,qn,"ship")}${HM.qHtml(SHIP,qn)}
-        ${s?`<div style="margin-top:4px">${HL.ST(s)} <span class="hint">已隨 ${esc(HL.VL(SHIP,s))} 送出${s.st==="ok"?"，海技已上傳 OCIMF，等新 PDF":s.st==="new"?"，等海技審核／上傳 OCIMF":""}</span></div>`:""}${rp&&!s?`<div class="hint" style="margin-top:3px">（之前回覆：${rp.st==="updated"?"已更新 HVPQ":"確認維持現況"}${rp.note?"｜"+esc(rp.note):""}，${esc(rp.by||"")} ${esc(fmtT(rp.at))}）</div>`:""}</td>
+        ${s?`<div style="margin-top:4px">${HL.ST(s)} <span class="hint">已隨 ${esc(HL.VL(SHIP,s))} 送出${s.st==="ok"?"，海技已上傳 OCIMF，等更新後的 PDF":s.st==="new"?"，等海技審核／上傳 OCIMF":""}</span></div>`:""}${rp&&!s?`<div class="hint" style="margin-top:3px">（之前回覆：${rp.st==="updated"?"已更新 HVPQ":"確認維持現況"}${rp.note?"｜"+esc(rp.note):""}，${esc(rp.by||"")} ${esc(fmtT(rp.at))}）</div>`:""}</td>
       <td data-l="本船現在" class="${c==="r"?"c-r":"c-o"}">${x.vals[x.i]&&!/ 列$/.test(x.vals[x.i])?HL.mineHtml(x):cellVal(x,x.i)}</td><td data-l="同型船怎麼填">${HL.sisHtml(x)}</td>
       <td style="white-space:nowrap">${HL.chatBtn(SHIP,qn,"💬")} ${s?"":`<div class="ka"><button class="btn sm p" type="button" data-fix="${esc(x.k)}" title="跳到「✏️ 線上 HVPQ 編輯」的這一題修改">✏ 改</button><button class="btn sm" type="button" data-own="${esc(x.k)}" title="本船填的是對的（船型／設備不同），寫原因後不再列進來">✓ 沒錯</button></div>`}</td></tr>`;};
   /* 2026-12-09 簡化（使用者「改」）：一句話＋小進度；不用勾選，每題直接「✏ 改」或「✓ 沒錯」；填寫說明收起來 */
   const nR=can.filter(x=>x.cats[x.i]==="r").length,nO=can.length-nR,nS=L.length-can.length;
   $("#body").innerHTML=`<div class="card"><div class="lbig">${can.length?`本船還有 <b style="color:var(--bad)">${can.length}</b> 題跟同型船不一樣，請確認`:`<span style="color:var(--ok)">✓ 目前沒有要確認的題目</span>`}</div>
       <div class="hint">要改的按「✏ 改」，會帶到編輯器這一題；本船是對的（例如設備不同）按「✓ 沒錯」並寫原因。改完到「✏️ 線上 HVPQ 編輯」按「📤 送出公司」。比對依據：公司上傳 OCIMF 的正式版 PDF（${esc(fmtD(d.date))}）。有疑問請用 LINE／WeChat 問督導。</div>
-      <div class="lsteps"><span class="on">1 確認題目</span><i>→</i><span>2 編輯送出</span><i>→</i><span>3 公司審核、上傳 OCIMF</span><i>→</i><span>4 新版 PDF 生效</span></div></div>
+      <div class="lsteps"><span class="on">1 確認題目</span><i>→</i><span>2 編輯送出</span><i>→</i><span>3 公司審核、上傳 OCIMF</span><i>→</i><span>4 更新後的 PDF 生效</span></div></div>
     ${L.length?`<div class="lchips" id="lsChips">${[["all","全部",L.length],["r","空白",nR],["o","不一樣",nO],["sent","已送出",nS]].map(([k,l,n])=>`<button type="button" data-lf="${k}" class="${(S.lf||"all")===k?"on":""}">${l} ${n}</button>`).join("")}</div>`:""}
     ${L.length?`<div class="card" style="padding:0;overflow:hidden"><div style="overflow-x:auto"><table class="tl" id="lsTb"><thead><tr><th>題號</th><th>題目</th><th>本船現在</th><th>同型船怎麼填</th><th></th></tr></thead><tbody>${L.map(row).join("")}</tbody></table></div></div>`:`<div class="card empty">✓ 本船 HVPQ 跟同型船一致，目前沒有要確認的項目</div>`}
     ${ownL.length?`<details class="card"><summary><b style="color:var(--navy2)">✔ 已確認維持現況（${ownL.length} 題）</b> <span class="hint">不會列在上面；本船這題的值變了會再列出來</span></summary><div style="overflow-x:auto;margin-top:6px"><table class="tl"><thead><tr><th>題號</th><th>註記時的值</th><th>原因</th><th>註記人</th><th></th></tr></thead><tbody>${ownL.map(([k,o])=>`<tr><td class="qn">${esc(k)}</td><td data-l="註記時的值">${esc(o.val||"（空白）")}</td><td data-l="原因">${esc(o.why||"")}</td><td data-l="註記人" style="white-space:nowrap">${esc(o.by||"")} ${esc(fmtT(o.at))}${o.src==="co"?"（公司）":""}</td><td>${PV?"":`<button class="btn sm" type="button" data-unown="${esc(k)}">取消確認</button>`}</td></tr>`).join("")}</tbody></table></div></details>`:""}`;
@@ -551,7 +555,7 @@ function paintEd(){$("#body").innerHTML=`<div class="card"><h3>✏️ 線上 HVP
         <button class="btn" id="tSaveDl" type="button">💾 存檔並下載 .ocimf＋PDF</button><button class="btn" id="edPdf" type="button" onclick="Ed.printPdf()">🖨 列印 PDF</button><button class="btn" id="edExport" type="button" onclick="Ed.exportFile()">⬇ 只下載 .ocimf</button>
         <button class="btn" type="button" onclick="$('#edFile').click()">📂 改載入桌機版 .ocimf</button><button class="btn" id="edList" type="button" onclick="Ed.list()">📋 這次改了哪些</button><button class="btn" id="edApply" type="button" onclick="Ed.applyChg()" disabled>✏️ 套用比對頁的標註</button><button class="btn" id="edUndo" type="button" onclick="Ed.undoAll()">↩ 全部復原</button><button class="btn" type="button" onclick="document.getElementById('edHelp').open=true">❓ 說明</button></span></span></span></h3>
     <div class="hint" id="edStat" style="margin-bottom:6px"></div><div class="savebar" id="tBar"></div>
-    <details class="edhint" id="edHelp"><summary>ℹ️ 這個編輯器怎麼用（點開）</summary>此編輯器根據 SIRE（OCIMF）桌機版 HVPQ 編輯器製作，題目、題型、選項、單位都一樣，存出來的 .ocimf 格式也相同。<br>預設只顯示「要處理的」題目（清單按「✏ 改」的、督導建議的、這次改過的）；改過的欄位會變綠色並標「已改」。<br>按「📤 送出公司」前會列出這次改了哪些（跟公司正式版比），確認後送出，公司馬上看到。<br>也可以用桌機版編輯器改好，按「⋯ → 改載入桌機版 .ocimf」載入後一樣送出；或直接把 .ocimf 用 E-mail 寄回公司。<br>⚠ 修改後「🔍 同型船比對」的答案不會變（比對一律用公司正式版 PDF），只會標「送出中 → 新值」；公司上傳 OCIMF、下載新 PDF 放上平台後才會換新。</details>
+    <details class="edhint" id="edHelp"><summary>ℹ️ 這個編輯器怎麼用（點開）</summary>此編輯器根據 SIRE（OCIMF）桌機版 HVPQ 編輯器製作，題目、題型、選項、單位都一樣，存出來的 .ocimf 格式也相同。<br>預設只顯示「要處理的」題目（清單按「✏ 改」的、督導建議的、這次改過的）；改過的欄位會變綠色並標「已改」。<br>按「📤 送出公司」前會列出這次改了哪些（跟公司正式版比），確認後送出，公司馬上看到。<br>也可以用桌機版編輯器改好，按「⋯ → 改載入桌機版 .ocimf」載入後一樣送出；或直接把 .ocimf 用 E-mail 寄回公司。<br>⚠ 修改後「🔍 同型船比對」的答案不會變（比對一律用公司正式版 PDF），只會標「送出中 → 新值」；公司上傳 OCIMF、下載更新後的 PDF 放上平台後才會換新。</details>
     <div class="edtb"><span class="seg" id="edSeg"></span><input class="in" id="edSearch" placeholder="搜尋題號／題目／說明" style="width:180px" value="${esc(Ed.q||"")}"><label class="hint"><input type="checkbox" id="edGuide" ${window.HvpqGuide&&HvpqGuide.shown()?"checked":""}> 顯示填寫說明</label></div>
     <div id="edBody"><div class="empty">讀取中…</div></div></div>`;
   $("#tSave").onclick=()=>Tool.saveDraft();$("#tSaveDl").onclick=()=>Tool.saveDl();$("#tSubmit").onclick=()=>Tool.askSubmit();
@@ -565,19 +569,33 @@ function paintEd(){$("#body").innerHTML=`<div class="card"><h3>✏️ 線上 HVP
 $("#edFile").onchange=e=>{Tool.loadFile(e.target.files[0]);e.target.value="";};
 /* ── 🗂 送出紀錄 ── */
 function paintMine(){const L=HL.subsOf(SHIP);Tool.sel=(Tool.sel||[]).filter(v=>L.some(x=>x.v===v));
-  $("#body").innerHTML=`<div class="card"><h3>🗂 送出紀錄（本船 ${esc(SHIP)}）<span class="x"><button class="btn" type="button" id="mCmp" ${Tool.sel.length===2?"":"disabled"}>⇄ 比較勾選的 2 版</button></span></h3><div class="hint">每按一次「📤 送出公司」就多一版（版本＝送出日期＋當天第幾次）。流程：⏳ 等海技審核 → ✔ 海技已上傳 OCIMF 網站 → 海技下載新 PDF 上傳平台 → 系統自動核對，送出的修改都在新 PDF 裡就變 ✓ 已生效。</div></div>
+  $("#body").innerHTML=`<div class="card"><h3>🗂 送出紀錄（本船 ${esc(SHIP)}）<span class="x"><button class="btn" type="button" id="mCmp" ${Tool.sel.length===2?"":"disabled"}>⇄ 比較勾選的 2 版</button></span></h3><div class="hint">每按一次「📤 送出公司」就多一版（版本＝送出日期＋當天第幾次）。流程：⏳ 等海技審核 → ✔ 海技已上傳 OCIMF 網站 → 海技下載更新後的 PDF 上傳平台 → 系統自動核對，送出的修改都在更新後的 PDF 裡就變 ✓ 已生效。</div></div>
+    ${coLatest()}
     ${L.length?`<div class="card" style="padding:0;overflow:hidden"><div style="overflow-x:auto"><table class="tl"><thead><tr><th></th><th>版本</th><th>送出時間</th><th>送出人</th><th>改了</th><th>公司處理</th><th></th></tr></thead><tbody>${L.map((x,i)=>{const qs=[...new Set((x.chg||[]).map(c=>c.q))];
       return `<tr class="${x.st==="ret"&&!x.redone?"retx":""}"><td class="ck" data-l=""><input type="checkbox" data-v="${x.v}" ${Tool.sel.includes(x.v)?"checked":""} title="勾 2 版比較"></td>
       <td class="vtag" data-l="">${esc(HL.VL(SHIP,x))}${i===0?' <span class="hl-tag b">最新</span>':""}${x.revOf?`<div class="hint" style="font-weight:400">依 ${esc(HL.VLn(SHIP,x.revOf))} 退回修改</div>`:""}</td>
       <td data-l="送出時間" style="white-space:nowrap">${esc(HL.t(x.at))}</td><td data-l="送出人">${esc(x.rank||"")} ${esc(x.name||"")}${x.note?`<div class="hint">${esc(x.note)}</div>`:""}</td>
       <td data-l="改了"><a class="lnk" data-chg="${x.v}">${(x.chg||[]).length?`${x.chg.length} 個欄位 ▸`:"整份檔案 ▸"}</a><div class="hint">${esc(qs.slice(0,8).join("、"))}${qs.length>8?"…":""}</div></td>
-      <td data-l="公司處理" style="min-width:180px">${HL.ST(x)}${x.chk&&x.chk.miss&&x.chk.miss.length&&HL.act(x)?`<div class="hint" style="color:#b23b3b">⚠ ${esc(fmtD(x.chk.date))} 新 PDF 還有 ${x.chk.miss.length} 題沒改到（海技處理中）</div>`:""}${x.st!=="new"?`<div class="hint">${esc(x.by||"")} ${esc(HL.t(x.byAt))}</div>`:""}${x.st==="ret"?`<div class="hl-adv">${esc(x.adv||"")}　<a onclick="HL.open(SHIP,'')">看建議事項</a></div>${x.redone?`<div class="hint">✓ 已修改送出 ${esc(HL.VLn(SHIP,x.redone))}</div>`:`<button class="btn sm p" type="button" style="margin-top:4px" onclick="S.tab='ed';paint()">✏️ 去編輯器修改</button>`}`:""}</td>
+      <td data-l="公司處理" style="min-width:180px">${HL.ST(x)}${x.chk&&x.chk.miss&&x.chk.miss.length&&HL.act(x)?`<div class="hint" style="color:#b23b3b">⚠ ${esc(fmtD(x.chk.date))} 更新後的 PDF 還有 ${x.chk.miss.length} 題沒改到（海技處理中）</div>`:""}${x.st!=="new"?`<div class="hint">${esc(x.by||"")} ${esc(HL.t(x.byAt))}</div>`:""}${x.st==="ret"?`<div class="hl-adv">${esc(x.adv||"")}　<a onclick="HL.open(SHIP,'')">看建議事項</a></div>${x.redone?`<div class="hint">✓ 已修改送出 ${esc(HL.VLn(SHIP,x.redone))}</div>`:`<button class="btn sm p" type="button" style="margin-top:4px" onclick="S.tab='ed';paint()">✏️ 去編輯器修改</button>`}`:""}</td>
       <td style="white-space:nowrap">${x.file&&x.file.url?`<button class="btn sm" type="button" data-dl="${x.v}">⬇ .ocimf</button>`:""}</td></tr>`;}).join("")}</tbody></table></div></div>`:`<div class="card empty">還沒有用線上編輯器送出過。到「✏️ 線上編輯器」改好後按「📤 送出公司」。</div>`}`;
   const B=$("#body");
   B.querySelectorAll("[data-v]").forEach(c=>c.onchange=()=>{const v=+c.dataset.v;if(c.checked){Tool.sel.push(v);if(Tool.sel.length>2)Tool.sel.shift();}else Tool.sel=Tool.sel.filter(x=>x!==v);paintMine();});
   B.querySelectorAll("[data-chg]").forEach(a=>a.onclick=()=>Tool.showChg(+a.dataset.chg));
   B.querySelectorAll("[data-dl]").forEach(b=>b.onclick=()=>{const x=HL.sub(SHIP,+b.dataset.dl);if(x)Tool.dl(x.file.url,x.file.name);});
-  $("#mCmp").onclick=()=>Tool.cmpVer();}
+  $("#mCmp").onclick=()=>Tool.cmpVer();
+  {const I=(S.index.ships||{})[SHIP]||{};const bp=$("#coPdf"),bo=$("#coOc");
+    if(bp)bp.onclick=()=>{if(I.file&&I.file.url)Tool.dl(I.file.url,I.file.name||(SHIP+" HVPQ.pdf"));};
+    if(bo)bo.onclick=()=>{if(I.ocimf&&I.ocimf.url)Tool.dl(I.ocimf.url,I.ocimf.name||(SHIP+".ocimf"));};}}
+/* 2026-12-17 使用者：送出紀錄上方讓船上下載公司上傳的最新一版（正式版 PDF＋公司雲端 .ocimf） */
+function coLatest(){const I=(S.index.ships||{})[SHIP]||{},p=I.file&&I.file.url?I.file:null,o=I.ocimf&&I.ocimf.url?I.ocimf:null;
+  if(!p&&!o)return `<div class="card co-dl"><b>📥 公司最新版本</b><span class="hint">公司還沒有上傳本船的 HVPQ 檔案</span></div>`;
+  /* 2026-12-17 使用者：送出的版本「已生效」後才給下載（送出中、退回時公司版本還沒含船上的修改） */
+  {const A=HL.subsOf(SHIP).filter(x=>HL.act(x)),ro=HL.retOpen(SHIP);
+    if(A.length||ro){const x=A[0];return `<div class="card co-dl"><b>📥 公司最新版本</b><span class="hint">${ro?"有退回的版本還沒修改送出；":`${esc(HL.VL(SHIP,x))} ${x.st==="ok"?"等更新後的 PDF 上傳":"等海技審核"}；`}送出的版本「✓ 已生效」後就可以在這裡下載公司最新一版 HVPQ</span></div>`;}}
+  const dd=x=>{if(!x)return "";const d=new Date(x);return isNaN(d)?String(x):`${d.getFullYear()}/${d.getMonth()+1}/${d.getDate()}`;};
+  return `<div class="card co-dl"><b>📥 公司最新版本</b>
+    ${p?`<span class="co-it"><span><b>正式版 PDF</b>${I.date?`　${esc(fmtD(I.date))} 版`:""}<small>${esc(p.name||"")}</small></span><button class="btn sm p" type="button" id="coPdf">📄 下載 PDF</button></span>`:""}
+    ${o?`<span class="co-it"><span><b>.ocimf 檔</b>${o.at?`　${esc(dd(o.at))} 更新`:""}<small>可用 OCIMF 桌機版編輯器開啟</small></span><button class="btn sm" type="button" id="coOc">⬇ 下載 .ocimf</button></span>`:""}</div>`;}
 const Tool={pick:{},draft:null,saved:"{}",base:null,loaded:false,_quiet:false,_need:null,afterOpen:null,_qByN:null,sel:[],
   boot(){HL.poll([SHIP],60000);setInterval(()=>this.autoSave(),30000);
     window.addEventListener("beforeunload",e=>{if(this.dirty()&&!PV){e.preventDefault();e.returnValue="";}});
@@ -630,7 +648,7 @@ const Tool={pick:{},draft:null,saved:"{}",base:null,loaded:false,_quiet:false,_n
   async askSubmit(){if(PV||!Ed.doc)return;const L=this.chgList();if(!L.length&&!(this.base&&this.base.src==="file")){toast("這次沒有修改");return;}
     const ro=HL.retOpen(SHIP),w=who();const hitQ=new Set(L.map(x=>x.q));const autoN=HL.advList(SHIP).filter(a=>!a.done&&a.k&&hitQ.has(a.k)).length;
     const PC=this.preCheck(hitQ);
-    modal("📤 送出公司",`${PC.html}<div class="hint">送出後存成新的一版（<b>${esc(HL.nextVL(SHIP))}</b>${ro?`，依 ${esc(HL.VL(SHIP,ro))} 退回建議修改`:""}），公司馬上看到，等海技審核後上傳 OCIMF 網站（比對表的答案要等新 PDF 放上平台才會換）。草稿會清掉。</div>
+    modal("📤 送出公司",`${PC.html}<div class="hint">送出後存成新的一版（<b>${esc(HL.nextVL(SHIP))}</b>${ro?`，依 ${esc(HL.VL(SHIP,ro))} 退回建議修改`:""}），公司馬上看到，等海技審核後上傳 OCIMF 網站（比對表的答案要等更新後的 PDF 放上平台才會換）。草稿會清掉。</div>
       <label>職位 *</label><select id="sbR">${ROLES.map(r=>`<option ${w.rank===r?"selected":""}>${r}</option>`).join("")}</select>
       <label>姓名 *</label><input id="sbN" value="${esc(w.name||"")}" placeholder="請填全名">
       <label>說明（選填）</label><textarea id="sbT" rows="2" placeholder="例：依督導建議修改">${ro?`依 ${esc(HL.VL(SHIP,ro))} 督導建議修改`:""}</textarea>
@@ -700,10 +718,10 @@ function paintMx(){/* 2026-12-08 比對表一律用 OCIMF 正式版 PDF；送出
   $("#body").innerHTML=`<details class="basis bfold"><summary class="t">📌 比對依據：公司上傳 OCIMF 的正式版 PDF（本船 ${esc(d0.date?fmtD(d0.date):"—")}）<span class="bf-h">說明 ▾</span></summary>
       <div class="d">這頁「本船」和「同型船」的答案，都是<b>公司上傳到 OCIMF 的正式版</b>。您在編輯器修改，這裡的答案<b>不會變</b>，只會在格子下面用橘色小字標「送出中 → 新值」。船上不能上傳 PDF。若需調整，有兩種方式：</div>
       <div class="two"><div><b>✏ 用線上編輯器（建議）</b>　到「✏️ 線上 HVPQ 編輯」修改，按「📤 送出公司」就直接送到公司，不用另外寄檔案。</div><div><b>💻 用桌機版編輯器</b>　修改後匯出 .ocimf 檔，<b>用 E-mail 寄回公司</b>。</div></div>
-      <div class="d" style="color:#5b6a75">公司收到後上傳 OCIMF 網站，再下載新的正式版 PDF 更新到平台，這裡的比對才會換成新版。</div></details>
+      <div class="d" style="color:#5b6a75">公司收到後上傳 OCIMF 網站，再下載新的正式版 PDF 更新到平台，這裡的比對才會換成更新後的版本。</div></details>
     <div class="card"><h3>🗂 本船的版本 <span class="hint" style="font-weight:400">名稱和顏色固定，不會搞混</span></h3>
       <div class="vers"><div class="ver n"><span class="vt">公司正式版</span><b>${esc(d0.date?fmtD(d0.date):"—")}</b><span class="hint">公司上傳 OCIMF 的版本，比對都用這版</span></div>
-        <div class="ver o"><span class="vt">本船已送出</span><b>${act?esc(HL.VL(SHIP,act)):"沒有"}</b><span class="hint">${act?`${act.st==="ok"?"海技已上傳 OCIMF，等新 PDF":"等海技審核"}；改了 ${(act.chg||[]).length} 題`:"目前沒有送出中、還沒生效的版本"}</span></div>
+        <div class="ver o"><span class="vt">本船已送出</span><b>${act?esc(HL.VL(SHIP,act)):"沒有"}</b><span class="hint">${act?`${act.st==="ok"?"海技已上傳 OCIMF，等更新後的 PDF":"等海技審核"}；改了 ${(act.chg||[]).length} 題`:"目前沒有送出中、還沒生效的版本"}</span></div>
         <div class="ver g"><span class="vt">本船修改中</span><b>${dr?"有修改還沒送出":"沒有"}</b><span class="hint">${dr?"在「✏️ 線上 HVPQ 編輯」，送出前會列出跟正式版比改了哪些":"還沒開始修改"}</span></div></div>
       ${subs.length?`<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:10px"><b>⇄ 版本比較</b><span class="hint">公司正式版 ↔</span><select class="in" id="vCmp">${subs.map(x=>`<option value="${esc(x.v)}">本船已送出 ${esc(HL.VL(SHIP,x))}（${esc(HL.ST(x).replace(/<[^>]+>/g,""))}）</option>`).join("")}</select><span class="hint">只列出不一樣的題目</span></div><div id="vCmpBox"></div>`:""}</div>
     <div class="card" style="padding:10px 12px"><div id="cmpRoot"></div></div>`;
@@ -864,7 +882,7 @@ const VerL={f:"all",cur:null,_ld:0,el:null,
       <div class="vl-sum">${chip("all","這一版改了",K.length,"#1a4c75")}${chip("mine","我改過、還沒送出",nM,"#d97a2b")}${chip("","已送出、等公司處理",act?((act.chg||[]).length||"整份"):0,"#2e7d4f")}</div>
       ${K.length?`<div class="vl-scr"><table class="vl-t"><thead><tr><th>章節</th><th>題號</th><th>題目</th><th>上一版</th><th>這一版</th><th></th></tr></thead><tbody>${body||'<tr><td colspan="6" class="hint">這一類目前沒有</td></tr>'}</tbody></table></div>`:'<div class="empty">這一版跟上一版沒有不一樣的欄位。</div>'}
       ${nE&&!PV?`<div class="vl-bar">📌 你改了 <b>${nE}</b> 個欄位，還沒送出公司<span class="sp"></span>${nM&&this.f!=="mine"?`<button class="btn sm" type="button" onclick="VerL.f='mine';VerL.paint()">看我改了哪些</button>`:""}<button class="btn sm" type="button" onclick="S.tab='ed';paint();window.scrollTo(0,0)">到線上 HVPQ 編輯</button><button class="btn o" type="button" onclick="VerL.send()">📤 送出公司</button></div>`
-        :act&&!PV?`<div class="vl-bar ok">✓ 已送出 ${e(HL.VL(SHIP,act))}，${act.st==="ok"?"海技已上傳 OCIMF，等新 PDF":"等海技審核"}<span class="sp"></span><button class="btn sm" type="button" onclick="S.tab='mine';paint();window.scrollTo(0,0)">🗂 送出紀錄</button></div>`:""}</div>`;},
+        :act&&!PV?`<div class="vl-bar ok">✓ 已送出 ${e(HL.VL(SHIP,act))}，${act.st==="ok"?"海技已上傳 OCIMF，等更新後的 PDF":"等海技審核"}<span class="sp"></span><button class="btn sm" type="button" onclick="S.tab='mine';paint();window.scrollTo(0,0)">🗂 送出紀錄</button></div>`:""}</div>`;},
   paint(){if(this.el&&document.body.contains(this.el)&&Cmp.mode==="ver")this.render(this.el);},
   async edit(k){if(!await this.ensureEd())return;const id=this.idOf(k);
     if(!id){toast(`⚠ 編輯器找不到 ${k}，請到「✏️ 線上 HVPQ 編輯」搜尋這一題`,true);return;}
@@ -918,14 +936,14 @@ const One={col:"all",f:"left",open:null,q:"",only:true,ch:"",
       r.ok=!!(r.keep||r.mine!=null||r.sent||r.done);return r;});},
   F:{left:{t:"還沒確認",d:"全部要看的題目，確認一題少一題",c:"#1a4c75",f:r=>r.need&&!r.ok,tot:1},
      cf:{t:"跟姊妹船不一樣",d:"或空白，確認本船對不對",c:"#d97a2b",f:r=>!!r.cat},
-     ch:{t:"這一版改了",d:"公司上傳新 PDF 時變了，確認改對",c:"#c9a000",f:r=>r.chg},
+     ch:{t:"這一版改了",d:"公司上傳更新後的 PDF 時變了，確認改對",c:"#c9a000",f:r=>r.chg},
      dt:{t:"日期要更新",d:"證書／檢驗過期或快到期",c:"#c0392b",f:r=>!!r.dt},
      nt:{t:"以前被開過",d:"本船／同型船被 SIRE 開過，多看一眼",c:"#5b3a8c",f:r=>!!r.ck}},
   cell(v,k,s){if(v==null)return "";if(/^\d+ 列$/.test(v))return `<a class="lnk" onclick="event.stopPropagation();Tbl.show('${esc(k)}')">${esc(v)} ▸</a>`;return v?esc(v):'<span class="o1-bl">（空白）</span>';},
   stat(r){const e=esc;
-    if(r.miss)return `<span class="o1-st x">✗ 新 PDF 還沒改到，公司補改中</span>`;
-    if(r.done)return `<span class="o1-st g">✓ 已生效（${e(fmtD(S.docs[SHIP].date))} 新 PDF）</span>`;
-    if(r.sent){const c=(r.sent.chg||[]).find(c=>c.n===baseQ(r.k));return `<span class="o1-st s">📤 已送出${c?"「"+e(String(c.v||"（清空）").slice(0,60))+"」":""}<small>${e(HL.VL(SHIP,r.sent))}，${r.sent.st==="ok"?"海技已上傳 OCIMF，等新 PDF":"等海技上傳 OCIMF"}</small></span>`;}
+    if(r.miss)return `<span class="o1-st x">✗ 更新後的 PDF 還沒改到，公司補改中</span>`;
+    if(r.done)return `<span class="o1-st g">✓ 已生效（${e(fmtD(S.docs[SHIP].date))} 更新後的 PDF）</span>`;
+    if(r.sent){const c=(r.sent.chg||[]).find(c=>c.n===baseQ(r.k));return `<span class="o1-st s">📤 已送出${c?"「"+e(String(c.v||"（清空）").slice(0,60))+"」":""}<small>${e(HL.VL(SHIP,r.sent))}，${r.sent.st==="ok"?"海技已上傳 OCIMF，等更新後的 PDF":"等海技上傳 OCIMF"}</small></span>`;}
     if(r.mine!=null)return `<span class="o1-st o">✏️ 我改成「${e(String(r.mine).slice(0,60))}」<small>還沒送出</small></span>`;
     return "";},
   tags(r){const t=[];if(r.cat)t.push(`<span class="o1-tg cf">${r.cat==="r"?"空白":"跟姊妹船不一樣"}</span>`);if(r.chg)t.push('<span class="o1-tg ch">這一版改了</span>');
@@ -951,7 +969,7 @@ const One={col:"all",f:"left",open:null,q:"",only:true,ch:"",
       if(op)h+=`<tr class="o1-det"><td colspan="${nc}" id="o1det">${this.det(r)}</td></tr>`;});
     const nLeft=N.filter(r=>!r.ok).length,nEd=VerL.nEdit();{const b=$("#nChk");if(b){b.textContent=nLeft;b.style.display=nLeft?"":"none";}}const _u=0,act=HL.subsOf(SHIP).find(x=>HL.act(x));
     const bar=nEd&&!PV?`<div class="o1-bar"><span>📌 你改了 <b>${nEd}</b> 個欄位，還沒送出公司</span><span class="sp"></span><button class="btn" type="button" onclick="S.tab='ed';paint();window.scrollTo(0,0)">到線上 HVPQ 編輯</button><button class="btn o" type="button" onclick="One.send()">📤 送出公司</button></div>`
-      :act?`<div class="o1-bar ok"><span>✅ 已送出 <b>${e(HL.VL(SHIP,act))}</b>，${act.st==="ok"?"海技已上傳 OCIMF，等新 PDF 放上平台後自動核對":"等海技下載 .ocimf、上傳 OCIMF 網站"}</span><span class="sp"></span><button class="btn" type="button" onclick="S.tab='mine';paint();window.scrollTo(0,0)">🗂 送出紀錄</button></div>`
+      :act?`<div class="o1-bar ok"><span>✅ 已送出 <b>${e(HL.VL(SHIP,act))}</b>，${act.st==="ok"?"海技已上傳 OCIMF，等更新後的 PDF 放上平台後自動核對":"等海技下載 .ocimf、上傳 OCIMF 網站"}</span><span class="sp"></span><button class="btn" type="button" onclick="S.tab='mine';paint();window.scrollTo(0,0)">🗂 送出紀錄</button></div>`
       :`<div class="o1-bar nt"><span>確認進度 <b>${N.length-nLeft} / ${N.length}</b></span><span class="o1-prog"><i style="width:${N.length?(N.length-nLeft)/N.length*100:0}%"></i></span><span class="sp"></span>${PV?"":`<button class="btn" type="button" title="用桌機版 OCIMF 編輯器改好的 .ocimf，載入後一樣從這裡送出（不用 E-mail）" onclick="One.loadOc()">📂 載入桌機版 .ocimf</button><button class="btn o" type="button" onclick="One.send()">📤 送出公司</button>`}</div>`;
     const vbtn=(c,mini,t,s,dis)=>`<button type="button" class="${this.col===c?"on":""}" ${dis?"disabled title='公司還沒有上一版 PDF'":""} onclick="One.col='${c}';One.paint()"><span class="mini">${mini}</span><b>${t}</b><small>${s}</small></button>`;
     B.innerHTML=`<div class="o1-basis">📌 比對依據：公司上傳 OCIMF 的正式版 PDF　本船 <b>這一版 ${e(fmtD(d.date))}</b>${hp?`　vs　上一版 ${e(fmtD(d.prev.date))}`:"　（還沒有上一版）"}　｜同型船 ${sis.map(s=>`${e(s)}（${e(fmtD(S.docs[s].date))}）`).join("、")||"—"}</div>
