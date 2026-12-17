@@ -695,12 +695,14 @@ async function loadAll(code){
       const d=await getKey(`vgp_ar_${y}_${n}`).catch(()=>null);const h=(d&&d.hist)||[];const last=h.length?h[h.length-1]:null;const au=(c.uploads||[]).filter(u=>(u.ships||[]).includes(n)&&(u.files||[]).length).sort((a,b)=>b.year-a.year)[0];D.vgp={y,arch:au?au.year:0,st:(d&&d.st)||"none",nerr:d?d.nerr||0:0,note:d&&d.st==="ret"&&last?last.note||"":""};}).catch(()=>{D.vgp=null;}),
     /* 2026-12-03 HVPQ：本船需確認題號（主系統 HVPQ 分析整理）＋本船已回覆的題目 */
     /* 2026-12-04 HVPQ 工具：另加公司退回待重送、督導新訊息（hvpq_sub_／hvpq_chat_） */
-    Promise.all([getKey("hvpq_ship_sum"),getKey("hvpq_reply_"+code),getKey("hvpq_index"),getKey("hvpq_sub_"+code).catch(()=>null),getKey("hvpq_chat_"+code).catch(()=>null),getKey("hvpq_memo").catch(()=>null),getKey("hvpq_memo_st_"+code).catch(()=>null)]).then(([s,r,ix,sub,chat,memo,mst])=>{const m=s&&s.ships&&s.ships[code];const off=ix&&ix.ships&&ix.ships[code]&&ix.ships[code].shipOff;
+    Promise.all([getKey("hvpq_ship_sum"),getKey("hvpq_reply_"+code),getKey("hvpq_index"),getKey("hvpq_sub_"+code).catch(()=>null),getKey("hvpq_chat_"+code).catch(()=>null),getKey("hvpq_memo").catch(()=>null),getKey("hvpq_memo_st_"+code).catch(()=>null),getKey("hvpq_left_"+code).catch(()=>null)]).then(([s,r,ix,sub,chat,memo,mst,lf])=>{const m=s&&s.ships&&s.ships[code];const off=ix&&ix.ships&&ix.ships[code]&&ix.ships[code].shipOff;
       const ret=!!((sub&&sub.list)||[]).find(x=>x.st==="ret"&&!x.redone);const un=((chat&&chat.msgs)||[]).filter(x=>x.adv&&!x.wd&&x.side!=="ship"&&!(x.seen||{}).ship).length;
       /* 2026-12-04 📢 HVPQ 公司提醒（hvpq_memo）：對象是本船、沒結案、沒過期、還沒確認完的（規則同 hvpq-memo.js HM.pending） */
       const HG={VLCC:["CI","CJ","CL"],VLCC2:["CM","CN","CO"],OCA:["F27","F28","F29","F30"],OCB:["F31","F32","F33","F34","F35","F36"],ROC:["SA","SE","SR","SS"],MR:["F25","F26"],LR:["PH","PI"]};
       const mm=(mst&&mst.m)||{};const mp=((memo&&memo.list)||[]).filter(x=>{const t=x.to||{};const tg=t.all||(t.ships||[]).includes(code)||(t.groups||[]).some(g=>(HG[g]||[]).includes(code)||(g==="VLCC"&&(x.at||0)<1796950000000&&HG.VLCC2.includes(code)));if(!tg||x.closed)return false;if(x.due&&Date.now()>new Date(x.due+"T23:59:59").getTime())return false;const st=mm[x.id]||{};if(st.ack)return false;if(x.mode==="each")return !(x.items||[]).every(i=>((st.it||{})[i.k]||{}).st);return true;}).length;
-      D.hvpq=m&&!off?{r:(m.r||[]).filter(k=>!(r&&r[k])).length,o:(m.o||[]).filter(k=>!(r&&r[k])).length,ret,un,mp}:((ret||un||mp)&&!off?{r:0,o:0,ret,un,mp}:null);}).catch(()=>{D.hvpq=null;})
+      /* 2026-12-17 使用者：跟 HVPQ 工具「還沒確認」一致 → 船上打開工具時存的 hvpq_left_<船>（同一版 PDF 才用，不然用公司整理的清單） */
+      const lo=lf&&m&&lf.date===m.date&&Array.isArray(lf.ks)?new Set(lf.ks):null;
+      D.hvpq=m&&!off?(lo?{r:(m.r||[]).filter(k=>lo.has(k)).length,o:(m.o||[]).filter(k=>lo.has(k)).length,n:lo.size,ret,un,mp}:{r:(m.r||[]).filter(k=>!(r&&r[k])).length,o:(m.o||[]).filter(k=>!(r&&r[k])).length,ret,un,mp}):((ret||un||mp)&&!off?{r:0,o:0,ret,un,mp}:null);}).catch(()=>{D.hvpq=null;})
   ];
   await Promise.all(tasks.map(p=>p.catch(e=>console.warn(e))));
 }
@@ -774,7 +776,7 @@ function renderMarquee(){
     D.hvpq&&D.hvpq.ret?`🧰 HVPQ：公司退回了本船送出的版本，請看督導建議修改後重送`:"",
     D.hvpq&&D.hvpq.un?`💬 HVPQ：督導有 ${D.hvpq.un} 則新的建議事項`:"",
     D.hvpq&&D.hvpq.mp?`📢 HVPQ：公司提醒 ${D.hvpq.mp} 則待確認`:"",
-    D.hvpq&&(D.hvpq.r+D.hvpq.o)?`📑 HVPQ：本船有 ${D.hvpq.r+D.hvpq.o} 項跟同型船不一致，請確認並回覆`:"",
+    D.hvpq&&D.hvpq.n!=null?(D.hvpq.n?`📑 HVPQ：本船還有 ${D.hvpq.n} 題還沒確認，請到 HVPQ 工具確認`:""):D.hvpq&&(D.hvpq.r+D.hvpq.o)?`📑 HVPQ：本船有 ${D.hvpq.r+D.hvpq.o} 項跟同型船不一致，請確認並回覆`:"",
     (D.fu||[]).filter(x=>x.status!=="closed").length?`🔖 Follow Up 追蹤：${(D.fu||[]).filter(x=>x.status!=="closed").length} 項追蹤中，改善有進度請補傳證據`:"",
     ntfNeedsPrint()?"🔔 緊急通報名單已更新，請重新列印":"",
     refPending().filter(d=>d.marquee!==false).length?`📋 其他資訊：${refPending().filter(d=>d.marquee!==false).map(d=>d.title).join("、")}`:"" /* 「顯示在跑馬燈」沒勾的（例：LISCR 彙整）只靠紅點提醒 */
@@ -812,8 +814,8 @@ function renderHome(){
     ...(D.vgp?[{ic:"🧾",t:"US VGP年報",has:D.vgp.st==="none"||D.vgp.st==="draft"||D.vgp.st==="ret",
      st:(D.vgp.st==="ret"?`公司退回，請修改後重送${D.vgp.note?"：「"+D.vgp.note+"」":""}`:D.vgp.st==="none"?`${D.vgp.y} 年度還沒開始填（${D.vgp.y+1}/02/28 前送出）`:D.vgp.st==="draft"?`草稿中${D.vgp.nerr?`，還有 ${D.vgp.nerr} 項要處理`:""}`:D.vgp.st==="sub"?"📤 已送出，等公司確認":D.vgp.st==="chk"?"🔎 公司確認中":D.vgp.st==="up"?"✅ 公司已上傳 EPA":"✔ 公司已確認，等公司上傳 EPA")+(D.vgp.arch?`｜📁 ${D.vgp.arch} 年度 EPA 存檔已放上平台，請下載存檔`:""),
      d:"EPA 每年要報的年報（Annual Report＋DMR）。系統已帶出本船上次上傳 EPA 的資料，逐段確認、改成今年情況後送出；可以匯出 Excel／XML 存檔備份。",go:"vgp",b:"前往"}]:[]),
-    ...(D.hvpq?[{ic:"🧰",t:"HVPQ 工具",has:(D.hvpq.r+D.hvpq.o)>0||D.hvpq.ret||D.hvpq.un>0||D.hvpq.mp>0,
-     st:[D.hvpq.ret?"公司退回待重送":"",D.hvpq.mp?`公司提醒 ${D.hvpq.mp} 則待確認`:"",D.hvpq.un?`督導新建議 ${D.hvpq.un} 則`:"",(D.hvpq.r+D.hvpq.o)?`需確認：空白 ${D.hvpq.r}、不一樣 ${D.hvpq.o} 項`:""].filter(Boolean).join("；")||"✓ 都已回覆／一致",
+    ...(D.hvpq?[{ic:"🧰",t:"HVPQ 工具",has:(D.hvpq.n!=null?D.hvpq.n:D.hvpq.r+D.hvpq.o)>0||D.hvpq.ret||D.hvpq.un>0||D.hvpq.mp>0,
+     st:[D.hvpq.ret?"公司退回待重送":"",D.hvpq.mp?`公司提醒 ${D.hvpq.mp} 則待確認`:"",D.hvpq.un?`督導新建議 ${D.hvpq.un} 則`:"",D.hvpq.n!=null?(D.hvpq.n?`需確認：還沒確認 ${D.hvpq.n} 題${D.hvpq.r+D.hvpq.o?`（${[D.hvpq.r?"空白 "+D.hvpq.r:"",D.hvpq.o?"不一樣 "+D.hvpq.o:""].filter(Boolean).join("、")}）`:""}`:""):(D.hvpq.r+D.hvpq.o)?`需確認：空白 ${D.hvpq.r}、不一樣 ${D.hvpq.o} 項`:""].filter(Boolean).join("；")||"✓ 都已回覆／一致",
      d:"跟同型船逐章比對、不一樣清單、線上編輯器（改完直接送公司）、督導建議事項；也有本船以前被開過的「交接注意清單」，接任船長請留意。",go:"hvpq",b:"前往"}]:[]),
     {ic:"↩",t:"線上填單・公司退回／請重填",has:airRetN()>0,
      st:airRetN()?`${airRetN()} 份需要修改`:"✓ 沒有退回的填單",

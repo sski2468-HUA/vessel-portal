@@ -551,7 +551,7 @@ Ed.onlyFlag=true;
   Ed.qMatch=function(qk){const q=this.ix.q[qk];const s=this.q.toLowerCase();if(s&&!(q.n.includes(s)||q.t.toLowerCase().includes(s)||(window.HvpqGuide&&HvpqGuide.get(q.n).toLowerCase().includes(s))))return false;
     if(this.onlyFlag&&!s){if(!(Tool._need||new Set()).has(q.n)&&!(this.ix.cByQ[qk]||[]).some(c=>Object.prototype.hasOwnProperty.call(this.edits,c.k)))return false;}return true;};}
 /* 2026-12-09 簡化（使用者「改」）：上面只留 💾 儲存＋📤 送出公司，其他收進「⋯」；說明收起來；按鈕 id 不變（Ed／Tool 會控制 disabled） */
-function paintEd(){$("#body").innerHTML=`<div class="card"><h3>✏️ 線上 HVPQ 編輯（本船 ${esc(SHIP)}）<span class="x"><button class="btn" id="tDlOc" type="button" title="下載本船 HVPQ 檔（.ocimf），可用 OCIMF 桌機版編輯器開啟">⬇ 下載 .ocimf</button><button class="btn" id="tDlPdf" type="button" title="公司上傳的 OCIMF 正式版 PDF，僅供參考">📄 HVPQ PDF（僅供參考）</button><button class="btn" id="tSave" type="button">💾 儲存</button><button class="btn o" id="tSubmit" type="button">📤 送出公司</button>
+function paintEd(){$("#body").innerHTML=`<div class="card"><h3>✏️ 線上 HVPQ 編輯（本船 ${esc(SHIP)}）<span class="x"><button class="btn" id="tDlOc" type="button" title="下載目前線上編輯器裡的草稿（含還沒送出的修改），可用 OCIMF 桌機版編輯器開啟。公司正式檔案請到「送出紀錄／下載 HVPQ」">⬇ 下載草稿 .ocimf</button><button class="btn" id="tDlPdf" type="button" title="把目前線上編輯器裡的草稿印成 PDF（草稿，不是正式版）。公司正式檔案請到「送出紀錄／下載 HVPQ」">🖨 草稿 PDF</button><button class="btn" id="tSave" type="button">💾 儲存</button><button class="btn o" id="tSubmit" type="button">📤 送出公司</button>
       <span class="edmore" id="edMore"><button class="btn" type="button" id="edMoreBtn" title="更多">⋯</button><span class="menu">
         <button class="btn" id="tSaveDl" type="button">💾 存檔並下載 .ocimf＋PDF</button><button class="btn" id="edPdf" type="button" onclick="Ed.printPdf()">🖨 列印 PDF</button><button class="btn" id="edExport" type="button" onclick="Ed.exportFile()">⬇ 只下載 .ocimf</button>
         <button class="btn" type="button" onclick="$('#edFile').click()">📂 改載入桌機版 .ocimf</button><button class="btn" id="edList" type="button" onclick="Ed.list()">📋 這次改了哪些</button><button class="btn" id="edApply" type="button" onclick="Ed.applyChg()" disabled>✏️ 套用比對頁的標註</button><button class="btn" id="edUndo" type="button" onclick="Ed.undoAll()">↩ 全部復原</button><button class="btn" type="button" onclick="document.getElementById('edHelp').open=true">❓ 說明</button></span></span></span></h3>
@@ -561,8 +561,9 @@ function paintEd(){$("#body").innerHTML=`<div class="card"><h3>✏️ 線上 HVP
     <div id="edBody"><div class="empty">讀取中…</div></div></div>`;
   $("#tSave").onclick=()=>Tool.saveDraft();$("#tSaveDl").onclick=()=>Tool.saveDl();$("#tSubmit").onclick=()=>Tool.askSubmit();
   /* 2026-12-09 使用者：船上也可自行下載 .ocimf 和僅供參考的 HVPQ PDF（只限本船） */
-  $("#tDlOc").onclick=()=>{if(Ed.doc){Ed.exportFile();return;}const b=Tool.latestBase();if(b&&b.url){const a=document.createElement("a");a.href=b.url;a.download=b.name||SHIP+".ocimf";a.target="_blank";a.rel="noopener";document.body.appendChild(a);a.click();a.remove();}else toast("雲端還沒有本船的 .ocimf",true);};
-  $("#tDlPdf").onclick=()=>{const f=((S.index.ships||{})[SHIP]||{}).file;if(f&&f.url){window.open(f.url,"_blank","noopener");toast("📄 這份 PDF 僅供參考，正式版以 OCIMF 網站為準");}else toast("公司還沒有上傳本船的 HVPQ PDF",true);};
+  /* 2026-12-17 使用者：線上編輯器只下載「草稿」；公司正式檔案只能在「送出紀錄／下載 HVPQ」下載（已生效後） */
+  $("#tDlOc").onclick=()=>{if(!Ed.doc){toast("編輯器還在讀取草稿，請稍候再按",true);return;}const x=Ed.build(),a=document.createElement("a");a.href=URL.createObjectURL(new Blob([x],{type:"application/xml"}));a.download=Ed.fname().replace(/\.ocimf$/i,"")+"-DRAFT.ocimf";a.click();setTimeout(()=>URL.revokeObjectURL(a.href),3000);toast("⬇ 已下載草稿 .ocimf（不是正式版；正式檔案請到「送出紀錄／下載 HVPQ」）");};
+  $("#tDlPdf").onclick=()=>{if(!Ed.doc){toast("編輯器還在讀取草稿，請稍候再按",true);return;}Ed.printPdf();};
   {const m=$("#edMore");$("#edMoreBtn").onclick=e=>{e.stopPropagation();m.classList.toggle("open");};m.querySelector(".menu").addEventListener("click",()=>m.classList.remove("open"));}
   $("#edSearch").oninput=e=>{Ed.q=e.target.value.trim();if(Ed.doc){Tool._need=Tool.needQ();Tool.fixSec();Ed.paintToc();Ed.paintSec();}};
   $("#edGuide").onchange=e=>{if(window.HvpqGuide)HvpqGuide.setShown(e.target.checked);if(Ed.doc)Ed.paintSec();};
@@ -914,6 +915,9 @@ load().catch(e=>{$("#body").innerHTML=`<div class="empty">讀取失敗：${esc(e
    要確認的題目＋比對（上一版／同型船）＋日期健檢＋交接注意 合成一頁；點一列在下面展開：✔ 維持現況（hvpq_own_<本船>，同「✓ 沒錯」）
    或 ✏️ 要修改（直接改 HVPQ 欄位＝線上編輯器同一份草稿 hvpq_draft_<本船>），最後 📤 送出公司（Tool.askSubmit）。舊分頁保留在「舊畫面」。 ════ */
 const One={col:"all",f:"left",open:null,q:"",only:true,ch:"",
+  /* 2026-12-17 使用者：平台首頁「需確認」要跟這裡「還沒確認」一樣 → 船上打開時把還沒確認的題目存 app_db hvpq_left_<船>（預覽不存；同一版 PDF 才用） */
+  pubLeft(date,N){if(PV)return 0;const ks=N.filter(r=>!r.ok).map(r=>r.k),sig=JSON.stringify([date,ks,N.length]);if(sig===this._ls)return 0;this._ls=sig;clearTimeout(this._lt);
+    this._lt=setTimeout(async()=>{try{const c=await getKey("hvpq_left_"+SHIP);if(c&&JSON.stringify([c.date,c.ks,c.tot])===sig)return;await setKey("hvpq_left_"+SHIP,{date,ks,n:ks.length,tot:N.length,at:Date.now()});}catch(e){console.warn("pubLeft",e);}},2500);return 0;},
   /* 2026-12-17 使用者：選「跟上一版比」→ 只看「這一版改了」；「跟同型船比」→ 只看「跟姊妹船不一樣」；「都比」→ 全部卡片 */
   setCol(c){this.col=c;this.f=c==="ver"?"ch":c==="sis"?"cf":"left";this.only=true;this.open=null;this.paint();},
   cardOk(k){return this.col==="all"||(this.col==="ver"?k==="ch":k==="cf");},
@@ -971,7 +975,7 @@ const One={col:"all",f:"left",open:null,q:"",only:true,ch:"",
         <td class="o1-v me ${r.chg?"chg":""} ${r.cat==="o"?"df":""} ${r.cat==="r"?"bk":""}" data-l="本船這一版">${this.cell(r.v,r.k)}${r.dt?`<div><span class="o1-dp ${r.dt.lv}">📅 ${r.dt.lv==="r"?"異常":"留意"}</span></div>`:""}${this.stat(r)}</td>
         ${ss?sis.map(s=>{const x=valOf(S.docs[s],r.k);return `<td class="o1-v ss ${NZ(x)!==NZ(r.v)?"df":""}" data-l="同型船 ${e(s)}">${this.cell(x,r.k)}</td>`;}).join(""):""}</tr>`;
       if(op)h+=`<tr class="o1-det"><td colspan="${nc}" id="o1det">${this.det(r)}</td></tr>`;});
-    const nLeft=N.filter(r=>!r.ok).length,nEd=VerL.nEdit();{const b=$("#nChk");if(b){b.textContent=nLeft;b.style.display=nLeft?"":"none";}}const _u=0,act=HL.subsOf(SHIP).find(x=>HL.act(x));
+    const nLeft=N.filter(r=>!r.ok).length,_pl=this.pubLeft(fmtD(d.date),N),nEd=VerL.nEdit();{const b=$("#nChk");if(b){b.textContent=nLeft;b.style.display=nLeft?"":"none";}}const _u=0,act=HL.subsOf(SHIP).find(x=>HL.act(x));
     const bar=nEd&&!PV?`<div class="o1-bar"><span>📌 你改了 <b>${nEd}</b> 個欄位，還沒送出公司</span><span class="sp"></span><button class="btn" type="button" onclick="S.tab='ed';paint();window.scrollTo(0,0)">到線上 HVPQ 編輯</button><button class="btn o" type="button" onclick="One.send()">📤 送出公司</button></div>`
       :act?`<div class="o1-bar ok"><span>✅ 已送出 <b>${e(HL.VL(SHIP,act))}</b>，${act.st==="ok"?"海技已上傳 OCIMF，等更新後的 PDF 放上平台後自動核對":"等海技下載 .ocimf、上傳 OCIMF 網站"}</span><span class="sp"></span><button class="btn" type="button" onclick="S.tab='mine';paint();window.scrollTo(0,0)">🗂 送出紀錄／下載 HVPQ</button></div>`
       :`<div class="o1-bar nt"><span>確認進度 <b>${N.length-nLeft} / ${N.length}</b></span><span class="o1-prog"><i style="width:${N.length?(N.length-nLeft)/N.length*100:0}%"></i></span><span class="sp"></span>${PV?"":`<button class="btn" type="button" title="用桌機版 OCIMF 編輯器改好的 .ocimf，載入後一樣從這裡送出（不用 E-mail）" onclick="One.loadOc()">📂 載入桌機版 .ocimf</button><button class="btn o" type="button" onclick="One.send()">📤 送出公司</button>`}</div>`;
