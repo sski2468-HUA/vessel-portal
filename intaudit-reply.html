@@ -1100,6 +1100,10 @@ header #iaFull{position:absolute;right:16px;top:16px;border-radius:20px;backgrou
 header #iaFull.o{background:#fff;border-color:#fff;color:#1a4c75}
 header h1{padding-right:120px}
 @media(max-width:600px){header #iaFull{font-size:12px;padding:4px 10px;right:10px;top:12px}header h1{padding-right:96px}}
+/* 2026-12-18 使用者：全螢幕往下捲，「↩ 返回平台」被上方深藍總計列蓋住 → 全螢幕時固定在右下角，永遠看得到 */
+html.iafull header #iaFull{position:fixed;top:auto;right:16px;bottom:16px;z-index:2147483000;background:#1a4c75;border-color:#1a4c75;color:#fff;font-size:14px;padding:8px 16px;box-shadow:0 4px 14px rgba(20,40,60,.3)}
+html.iafull body:has(.ia3-send) header #iaFull{bottom:84px}
+@media(max-width:600px){html.iafull header #iaFull{right:10px;bottom:12px;font-size:13px;padding:7px 13px}html.iafull body:has(.ia3-send) header #iaFull{bottom:80px}}
 </style>
 <script>
 const IAFull={on:false,_st:"",_want:"",
