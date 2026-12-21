@@ -866,6 +866,13 @@ const VerL={f:"all",cur:null,_ld:0,el:null,
   mine(k){if(!Ed.doc)return null;const id=this.idOf(k);if(!id)return null;const c=Ed.ix.c[id];const q=Ed.ix.q[c.q];const cs=(Ed.ix.cByQ[q.k]||[]);
     if(Object.prototype.hasOwnProperty.call(Ed.edits,id))return HL.disp(Ed,c,Ed.edits[id])||"（清空）";
     return cs.some(x=>Object.prototype.hasOwnProperty.call(Ed.edits,x.k))?"（這題有修改）":null;},
+  /* 2026-12-21 船長反映「明明空白，改 M/E、A/E 卻跳紅色還沒改」：編輯是從本船的 .ocimf 開始（例如 12/21 送出的版本），
+     那個檔這一格本來就已經是新的值，跟公司 PDF 不同 → 勾一樣的值不算修改。這裡找出「沒改、但 .ocimf 跟 PDF 不一樣」的格子（數字 16.70＝16.7 不算） */
+  baseDiff(k){if(!Ed.doc||!Ed.ix)return null;const id=this.idOf(k);if(!id||Object.prototype.hasOwnProperty.call(Ed.edits,id))return null;const c=Ed.ix.c[id];
+    if(!c||c.type==="gridentry"||c.type==="multientry"||c.type==="date")return null;const pv=valOf(S.docs[SHIP],k);if(/^\d+ 列$/.test(pv||""))return null;
+    const bv=HL.disp(Ed,c,Ed.resp[id]);const nz=v=>String(v==null?"":v).replace(/\d+\.\d+/g,m=>String(parseFloat(m))).toLowerCase().replace(/[^a-z0-9.]/g,"");
+    const set=v=>String(v||"").split(/\s*,\s*/).map(nz).filter(Boolean).sort().join("|");
+    if(c.type==="multiselect"?set(pv)===set(bv):nz(pv)===nz(bv))return null;return {v:bv||"",pdf:pv||""};},
   nEdit(){return Ed.doc?Object.keys(Ed.edits).length:(Tool.draft&&Tool.draft.n)||0;},
   /* 不切到編輯器分頁，在背景把本船 HVPQ 開起來（跟 Tool.open 一樣：有草稿用草稿，沒有用最新底稿） */
   async ensureEd(){try{await Ed.loadT();}catch(e){toast("⚠ 題庫讀取失敗："+e.message,true);return false;}if(Tool.loaded&&Ed.doc)return true;
@@ -1024,14 +1031,19 @@ const One={col:"all",f:"left",open:null,q:"",only:true,ch:"",
   /* 編輯器同一個欄位元件（Ed.qHtml），只顯示這一格 */
   edBox(k){const box=$("#o1ed");if(!box||!Ed.ix||!Ed.doc)return;const id=VerL.idOf(k);if(!id){box.innerHTML=`<div class="hint">編輯器找不到 ${esc(k)}，請到「✏️ 線上 HVPQ 編輯」搜尋這一題</div>`;return;}
     const c=Ed.ix.c[id],q=Ed.ix.q[c.q];box.innerHTML=`<style>#o1ed .eq .qL{display:none}#o1ed .eq{border:0;padding:0;margin:0;background:none;box-shadow:none;display:block}${this.allF?"":`#o1ed .ec:not([data-ec="${id}"]){display:none}`}</style>${Ed.qHtml(q)}`;
-    const f=box.querySelector(`[data-ec="${id}"]`);if(f)f.classList.add("o1-hit");},
+    const f=box.querySelector(`[data-ec="${id}"]`);if(f)f.classList.add("o1-hit");
+    const bd=VerL.baseDiff(k);if(bd)box.insertAdjacentHTML("afterbegin",`<div class="hint" style="background:#fff6ea;border:1px solid #f1cf9f;border-radius:8px;padding:6px 10px;margin:0 0 6px;color:#7a4a10">ℹ 本船的 .ocimf 檔（${Tool.draft?"編輯中的底稿":"最近送出的版本"}）這一格<b>已經是「${esc(bd.v||"空白")}」</b>，跟公司 PDF（${esc(bd.pdf||"空白")}）不一樣。<br>如果這就是正確答案，直接按「💾 存，下一題」確認即可（送出時會一起送）；要改成別的再修改。</div>`);},
   next(k){const L=this.rows(),F=this.F[this.f]||this.F.left;const i=L.findIndex(r=>r.k===k);const nx=(L.slice(i+1).find(r=>r.need&&!r.ok&&F.f(r))||{}).k;
     this.open=nx||null;this.mode=null;this.paint();if(nx){const el=document.querySelector(`tr.o1-row[data-k="${nx}"]`);if(el)el.scrollIntoView({block:"center",behavior:"smooth"});}},
   async keep(k){const why=(($("#o1why")||{}).value||"").trim();if(!why){toast("⚠ 請寫原因（例：本船設備不同）",true);const i=$("#o1why");if(i)i.focus();return;}
     const by=await needWho();if(!by)return;const v=valOf(S.docs[SHIP],k);
     try{await ownSet(k,{val:v,why,by,at:Date.now(),src:"ship"});toast("✔ 已確認維持現況");this.next(k);}catch(e){toast("⚠ 沒有存進雲端："+e.message,true);}},
   async unkeep(k){try{await ownSet(k,null);this.mode=null;this.paint();}catch(e){toast("⚠ "+e.message,true);}},
-  async saveFix(k){if(PV)return;const id=VerL.idOf(k);if(id&&!Object.prototype.hasOwnProperty.call(Ed.edits,id)&&VerL.mine(k)==null){toast("這一格還沒改；不用改請選「✔ 維持現況」",true);return;}
+  async saveFix(k){if(PV)return;const id=VerL.idOf(k);if(id&&!Object.prototype.hasOwnProperty.call(Ed.edits,id)&&VerL.mine(k)==null){
+      /* 2026-12-21 .ocimf 已經是這個值（跟 PDF 不同）→ 當作確認，記下來，這一題就不再列「還沒確認」 */
+      const bd=VerL.baseDiff(k);if(bd){const by=await needWho();if(!by)return;
+        try{await ownSet(k,{val:valOf(S.docs[SHIP],k),why:`本船 .ocimf 已經是「${bd.v||"空白"}」（PDF 還是「${bd.pdf||"空白"}」），以 .ocimf 為準`,by,at:Date.now(),src:"ship"});toast(`✔ 已確認：本船 .ocimf 已經是「${bd.v||"空白"}」，送出時會一起送`);this.next(k);}catch(e){toast("⚠ 沒有存進雲端："+e.message,true);}return;}
+      toast("這一格還沒改；不用改請選「✔ 維持現況」",true);return;}
     const ok=await Tool.saveDraft(true);if(!ok)return;toast(`✓ 已存到草稿（共 ${VerL.nEdit()} 個欄位），全部看完記得送出公司`);this.next(k);},
   async send(){if(PV)return;if(!await VerL.ensureEd())return;if(Tool.dirty()){const ok=await Tool.saveDraft(true);if(!ok)return;}Tool.askSubmit();},
   loadOc(){if(PV)return;S.tab="ed";paint();setTimeout(()=>{const f=$("#edFile");if(f)f.click();},300);}
@@ -1054,6 +1066,7 @@ function paintChk(){One.paint();}
 html.pqm #bn{display:none}
 html.iafull #hpSw,html.pgfull #hpSw{display:none}
 .o1-sum.pq6{grid-template-columns:repeat(6,minmax(0,1fr))}
+.pq-ms{display:flex;flex-wrap:wrap;gap:4px 6px}.pq-ms label{display:inline-flex;align-items:center;gap:4px;border:1px solid #c9d5e0;border-radius:8px;padding:4px 9px;font-size:13px;background:#fff;cursor:pointer}.pq-ms label.on{border-color:#0f7a8a;background:#e6f4f6;color:#0b5c68;font-weight:700}.pq-ms input{margin:0}
 .pq-t .o1-v{font-size:12.5px;min-width:190px;max-width:360px}.pq-t .pq-mt td,.pq-t .pq-mt th{white-space:nowrap}.pq-en{color:#7d8b96;font-size:11.5px;margin-top:2px}
 .pq-f{display:flex;gap:6px;flex-wrap:wrap;line-height:1.45}.pq-f span{color:#6b7883}.pq-f b{font-weight:700}
 table.pq-mt{border-collapse:collapse;margin:3px 0;font-size:11.5px}.pq-mt th,.pq-mt td{border:1px solid #e3e8ec;padding:2px 5px;text-align:left;font-weight:400}.pq-mt th{background:#f4f7fa;color:#5b6a75}
