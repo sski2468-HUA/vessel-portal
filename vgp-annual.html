@@ -56,6 +56,7 @@ nav.steps .grp{font-size:11.5px;color:var(--mut);padding:8px 9px 2px;font-weight
 .sub>.hd{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:4px}
 .sub>.hd b{color:var(--navy)}
 .lead{color:var(--mut);font-size:13px;line-height:1.65;margin:2px 0 8px}
+.askdl{display:inline-flex;align-items:center;gap:4px;font-weight:700;color:#b5600f;border:1.5px solid #f1cf9f;background:#fff;border-radius:8px;padding:3px 9px;cursor:pointer}.askdl input{margin:0}
 .ban{border-radius:10px;padding:9px 12px;margin-bottom:12px;font-size:13px;line-height:1.65}
 .ban.i{background:#eaf1f8;border:1px solid #c6d8ea;color:#21486b}
 .ban.w{background:#fff6ea;border:1px solid #f1cf9f;color:#7a4a10}
@@ -513,7 +514,7 @@ const SECS=[
   {id:"cert",t:"✍ 認證人",g:"送出"},
   {id:"review",t:"✅ 檢查與送出"},
   {id:"arch",t:"📁 歷年存檔下載",g:"存檔"}];
-const secOn=s=>(s.id!=="arch"||(!OFFICE&&archYears().length>0))&&(s.id!=="cert"||OFFICE)&&(!s.w||(M.usw==="Y"&&(!s.c||s.c(M)))); /* 2026-12-17 使用者：認證人船上不用填 → 船舶平台不顯示，只有公司端看得到 */
+const secOn=s=>s.id!=="arch"&&(s.id!=="cert"||OFFICE)&&(!s.w||(M.usw==="Y"&&(!s.c||s.c(M)))); /* 2026-12-17 使用者：認證人船上不用填 → 船舶平台不顯示，只有公司端看得到 */
 const visSecs=()=>SECS.filter(secOn);
 
 /* ================= 表單元件 ================= */
@@ -764,10 +765,12 @@ function diffTable(){collectLabels();const a=flat(BASE),b=flat(M);const ks=[...n
 function paintTop(){$("tShip").textContent=VNAME||"（未選船）";$("tShip").className="pill p-draft";
   $("tYear").innerHTML=VIEW==="edit"?`<span class="pill p-none">${YEAR} 年度（${YEAR+1} 年上傳）</span>`:"";
   $("tSt").innerHTML=VIEW==="edit"?stPill(DOC&&DOC.st):"";
-  $("tBtns").innerHTML=VIEW==="edit"?`${OFFICE?`<button class="btn sm" data-act="toList">‹ 回各船清單</button> `:""}${RO?"":`<button class="btn sm" data-act="undo" id="undoBtn" title="復原上一個修改（Ctrl+Z）" ${UNDO.st.length?"":"disabled"}>↶ 上一步${UNDO.st.length?`（${UNDO.st.length}）`:""}</button> <button class="btn sm navy" data-act="save">💾 儲存</button>`}`:"";
+  /* 2026-12-21 使用者：歷年存檔下載移到上面（左邊選單不放）；公司勾「請船上下載」且還沒下載的年度才標「待下載」 */
+  const nd=!OFFICE?needYears().length:0;
+  $("tBtns").innerHTML=VIEW==="edit"?`${OFFICE?`<button class="btn sm" data-act="toList">‹ 回各船清單</button> `:""}${!OFFICE&&archYears().length?`<button class="btn sm${nd?" org":""}${CUR==="arch"?" navy":""}" data-act="arch" title="公司上傳 EPA 後放上來的本輪檔案">📁 歷年存檔下載${nd?`（待下載 ${nd}）`:""}</button> `:""}${RO?"":`<button class="btn sm" data-act="undo" id="undoBtn" title="復原上一個修改（Ctrl+Z）" ${UNDO.st.length?"":"disabled"}>↶ 上一步${UNDO.st.length?`（${UNDO.st.length}）`:""}</button> <button class="btn sm navy" data-act="save">💾 儲存</button>`}`:"";
   if(NOWRITE)$("tSave").innerHTML=`<span class="pill p-ret">預覽模式：不寫雲端</span>`;}
 function render(){if(VIEW==="list")return renderList();if(!M){$("app").innerHTML=`<div class="lay" style="display:block"><div class="card">讀取中…</div></div>`;return;}
-  if(!visSecs().some(s=>s.id===CUR))CUR="vessel";
+  if(CUR!=="arch"&&!visSecs().some(s=>s.id===CUR))CUR="vessel";
   LABELS={};ERRS=validate(M);paintTop();
   const secs=visSecs();const ec={};ERRS.forEach(e=>{ec[e.sec]=(ec[e.sec]||0)+1;});
   let g="";const nav=secs.map(s=>{let h="";if(s.g&&s.g!==g){g=s.g;h=`<div class="grp">${s.g}</div>`;}const n=ec[s.id]||0,ok=(M._ok||{})[s.id];
@@ -775,8 +778,8 @@ function render(){if(VIEW==="list")return renderList();if(!M){$("app").innerHTML
   const i=secs.findIndex(s=>s.id===CUR),prev=secs[i-1],next=secs[i+1];
   const bans=[];
   if(RO&&!OFFICE){const s=DOC&&DOC.st;bans.push(`<div class="ban ${s==="ok"||s==="up"?"g":"i"}">${s==="up"?`✅ ${YEAR} 年度公司已上傳 EPA，只能查看。`:locked(YEAR)?`${YEAR} 年度已結束收件，只能查看。`:s==="ok"?"✔ 公司已確認本年度年報，等公司上傳 EPA。如需修改請聯絡公司。":s==="chk"?"🔎 公司確認中，請稍候；如需修改請聯絡公司。":"📤 已送出給公司，等公司確認。公司開始確認前，可以按「✅ 檢查與送出」裡的「撤回修改」。"}</div>`);}
-  if(!OFFICE&&(CUR==="vessel"||CUR==="review")&&archYears().length)bans.push(`<div class="ban g">📁 公司已把 <b>${archYears().map(u=>u.year).join("、")} 年度</b> 上傳 EPA 的年報放上平台給本輪存檔。<button class="btn sm" data-go="arch" style="margin-left:6px">📁 前往下載</button></div>`);
-  if(BASE&&CUR!=="review"&&!RO)bans.push(`<div class="ban i">已帶入 <b>${E(BIDX&&BIDX.year||"上次")} 年度 EPA 收件版</b>的資料；欄位下方「<span style="color:#8a6d2b">去年：</span>」是和上次不一樣的地方。請逐項確認改成今年（${YEAR}）的情況，每段最後勾「本段已確認」。</div>`);
+  if(!OFFICE&&CUR!=="arch"&&needYears().length)bans.push(`<div class="ban g">📁 公司請本輪下載 <b>${needYears().map(u=>u.year).join("、")} 年度</b> 上傳 EPA 的存檔檔案。<button class="btn sm" data-go="arch" style="margin-left:6px">📁 前往下載</button></div>`);
+  if(BASE&&CUR!=="review"&&CUR!=="arch"&&!RO)bans.push(`<div class="ban i">已帶入 <b>${E(BIDX&&BIDX.year||"上次")} 年度 EPA 收件版</b>的資料；欄位下方「<span style="color:#8a6d2b">去年：</span>」是和上次不一樣的地方。請逐項確認改成今年（${YEAR}）的情況，每段最後勾「本段已確認」。</div>`);
   if(!BASE&&!OFFICE&&CUR==="vessel")bans.push(`<div class="ban w">找不到本船上次的 EPA 年報紀錄，請從頭填寫（有問題請聯絡公司）。</div>`);
   $("app").innerHTML=`<div class="lay"><nav class="steps">${nav}</nav><main><div class="card${RO?" ro":""}">${bans.join("")}${CUR==="arch"?R.arch():`<fieldset${RO?" disabled":""}>${R[CUR]()}</fieldset>`}${CUR!=="review"&&CUR!=="cert"&&CUR!=="arch"?confBox(CUR):""}
     <div class="nav2"><span>${prev?`<button class="btn" data-go="${prev.id}">‹ ${prev.t}</button>`:""}</span><span>${next?`<button class="btn org" data-go="${next.id}">${next.t} ›</button>`:""}</span></div></div></main></div>`;
@@ -850,7 +853,7 @@ async function act(a,b){const arr=b.dataset.arr,i=+b.dataset.i,p2=b.dataset.p2;i
     case "recall":{const c=await getKeyP(kDoc(YEAR,NORM)).catch(()=>null);if(c&&c.st!=="sub"){toast("公司已經開始確認，不能撤回；如需修改請聯絡公司",true);DOC=c;RO=true;render();return;}await setSt("draft","船上撤回修改");}break;
     case "chk":await setSt("chk","公司確認中");break;
     case "arch":CUR="arch";render();scrollTo({top:0});break;
-    case "archX":await archDl(+b.dataset.y,b.dataset.k);break;
+    case "archX":await archDl(+b.dataset.y,b.dataset.k);markDl(+b.dataset.y);break;
     case "upFile":upFiles(+b.dataset.y);break;
     case "rmFile":await rmFile(+b.dataset.y,b.dataset.p);break;
     case "approve":await setSt("ok","公司確認");break;
@@ -935,7 +938,7 @@ async function loadFleet(){if(FLEET)return FLEET;try{const r=await api("sync_shi
   FLEET.sort((a,b)=>String(a.name).localeCompare(String(b.name),"en",{numeric:true}));return FLEET;}
 const cfgShips=()=>((CFG||defaultCfg()).ships||[]);
 async function loadList(){VIEW="list";$("app").innerHTML=`<div class="lay" style="display:block"><div class="card">讀取中…</div></div>`;paintTop();
-  await Promise.all([loadBaseIdx(),loadCfg(),loadFleet()]);if(!YEAR_SET){YEAR=curYear();}
+  await Promise.all([loadBaseIdx(),loadCfg(),loadFleet(),loadDlAll()]);if(!YEAR_SET){YEAR=curYear();}
   let docs=[];try{docs=NOWRITE?Object.keys(localStorage).filter(k=>k.startsWith(`vgp_preview_vgp_ar_${YEAR}_`)).map(k=>({k:k.replace("vgp_preview_",""),payload:JSON.parse(localStorage.getItem(k))})):await getLike(`vgp_ar_${YEAR}_`);}catch(e){toast("讀不到系統資料："+e.message,true);}
   const map={};const up=upOf(YEAR);
   cfgShips().forEach(s=>{if(!s.on&&!(up&&(up.ships||[]).includes(norm(s.name))))return;const n=norm(s.name);if(n)map[n]={norm:n,name:s.name,code:s.code,on:s.on};});
@@ -989,6 +992,16 @@ function tabExp(up){const ok=LIST.filter(x=>stOf(x)==="ok"),hist=((CFG&&CFG.uplo
     <button class="btn" data-act="bak">💾 下載本年度備份（JSON）</button></div>
   `;}
 /* 2026-12-17 使用者：歷年上傳紀錄移到 ④，用清單列出所有檔案，年度當分段標頭 */
+/* 2026-12-21 公司端：「☐ 請船上下載」勾選（uploads[].ask），勾了船上首頁才列待辦；顯示各輪下載了沒（app_db vgp_dl_*） */
+let DLALL={};
+async function loadDlAll(){DLALL={};try{const r=NOWRITE?Object.keys(localStorage).filter(k=>k.startsWith("vgp_preview_vgp_dl_")).map(k=>({k:k.replace("vgp_preview_",""),payload:JSON.parse(localStorage.getItem(k))})):await getLike("vgp_dl_");(r||[]).forEach(x=>{if(x.payload)DLALL[String(x.k).replace("vgp_dl_","")]=x.payload;});}catch(e){}}
+function askBox(u,fs,can){if(!upOf(u.year))return "";const sh=[...new Set(fs.filter(f=>f.ship).map(f=>f.ship))],got=sh.filter(n=>dlAt(DLALL[n],u.year)>=(u.askAt||1)).length;
+  return `<label class="askdl" title="勾了以後，有放檔案的船在船舶平台首頁會出現「請下載存檔」待辦；下載後就消失"><input type="checkbox" data-askdl="${u.year}" ${u.ask?"checked":""} ${can?"":"disabled"}> 請船上下載</label>${u.ask?`<span class="mut">已下載 <b>${got}</b>／${sh.length} 艘</span>`:""}`;}
+function dlTag(u,f){if(!u.ask||!f.ship)return "";const t=dlAt(DLALL[f.ship],u.year);return t>=(u.askAt||1)?`<div style="color:#1f7a4a">✔ 船上已下載 ${fmtT(t)}</div>`:`<div style="color:#b5600f">船上還沒下載</div>`;}
+document.addEventListener("change",e=>{const t=e.target;if(VIEW!=="list"||!t.dataset||!t.dataset.askdl)return;const y=+t.dataset.askdl,on=t.checked;
+  if(!CAN()){t.checked=!on;return toast("只有海技組可以設定",true);}
+  byName(async w=>{try{await mutateCfg(c=>{const u=(c.uploads||[]).find(x=>+x.year===y);if(!u)throw new Error("找不到這年度的上傳紀錄");u.ask=on;if(on){u.askAt=Date.now();u.askBy=w;}},w,`${y} 年度給各輪存檔：${on?"請船上下載":"取消請船上下載"}`);
+    toast(on?`已設定：${y} 年度有放檔案的船，首頁會出現「請下載存檔」待辦`:`已取消：${y} 年度不會出現在船上待辦`);loadList();}catch(e){t.checked=!on;toast("設定失敗："+e.message,true);}});});
 function tabHist(){const hist=((CFG&&CFG.uploads)||[]).slice();
   const imp=BIDX&&!hist.some(u=>+u.year===+BIDX.year)?[{year:BIDX.year,date:"（匯入）",n:(BIDX.ships||[]).length,file:BIDX.file,by:BIDX.by,imp:1}]:[];
   const all=hist.concat(imp).sort((a,b)=>b.year-a.year),sh=cfgShips(),can=CAN();
@@ -996,9 +1009,9 @@ function tabHist(){const hist=((CFG&&CFG.uploads)||[]).slice();
   const key=f=>f.ship?String(f.code||f.ship.replace(/^FPMC/,"")):"zzz";
   const body=all.map(u=>{const fs=(u.files||[]).slice().sort((a,b)=>key(a).localeCompare(key(b),"en",{numeric:true}));
     const epa=u.imp?`${E(u.file||"")} <span class="mut">（第一次匯入的上次紀錄）</span>`:`<a href="#" data-act="reDl" data-y="${u.year}">⬇ ${E(u.file||"重新產生 XML")}</a>`;
-    const head=`<tr class="yh"><td colspan="6"><div class="yhw"><span class="pill p-up">${u.year} 年度</span><span>上傳 EPA：<b>${E(u.date||fmtT(u.at))}</b></span><span>${u.n||0} 艘</span><span>EPA 檔：${epa}</span><span>標記人：${E(u.by||"")}</span><span>存檔檔案 <b>${fs.length}</b> 個</span><span style="flex:1"></span>${can?`<button class="btn sm navy" data-act="upFile" data-y="${u.year}">📎 上傳檔案給各輪</button>`:""}</div></td></tr>`;
+    const head=`<tr class="yh"><td colspan="6"><div class="yhw"><span class="pill p-up">${u.year} 年度</span><span>上傳 EPA：<b>${E(u.date||fmtT(u.at))}</b></span><span>${u.n||0} 艘</span><span>EPA 檔：${epa}</span><span>標記人：${E(u.by||"")}</span><span>存檔檔案 <b>${fs.length}</b> 個</span><span style="flex:1"></span>${askBox(u,fs,can)}${can?`<button class="btn sm navy" data-act="upFile" data-y="${u.year}">📎 上傳檔案給各輪</button>`:""}</div></td></tr>`;
     const rows=fs.map(f=>`<tr><td>${f.ship?`<span class="pill p-sub">${E(f.code||f.ship.replace(/^FPMC/,""))}</span> ${E(nameOf(f))}`:'<span class="pill p-ret" title="檔名開頭找不到船舶代號">未對應船舶（船上看不到）</span>'}</td>
-      <td><a href="${E(fUrl(f))}" target="_blank" rel="noopener" download="${E(f.name)}">⬇ ${E(f.name)}</a></td><td class="mut">${fsz(f.size||0)}</td><td class="mut">${f.at?fmtT(f.at):""}</td><td class="mut">${E(f.by||"")}</td>
+      <td><a href="${E(fUrl(f))}" target="_blank" rel="noopener" download="${E(f.name)}">⬇ ${E(f.name)}</a></td><td class="mut">${fsz(f.size||0)}</td><td class="mut">${f.at?fmtT(f.at):""}${dlTag(u,f)}</td><td class="mut">${E(f.by||"")}</td>
       <td>${can?`<a href="#" class="mut" data-act="rmFile" data-y="${u.year}" data-p="${E(f.path)}" title="從清單移除（船上就看不到）">✕ 移除</a>`:""}</td></tr>`).join("");
     return head+(rows||`<tr><td colspan="6" class="mut">還沒放檔案${can?"，按上面「📎 上傳檔案給各輪」":""}</td></tr>`);}).join("");
   return `<p class="mut" style="margin:0 0 8px">上傳 EPA 後，把最後的檔案（例如 EPA 回執 PDF）放上來，各輪在船舶平台 US VGP年報的「📁 歷年存檔下載」就能下載。<b>每艘船只看得到自己的檔案</b>：檔名請用船舶代號開頭（例如 <code>F30-2025-VPBB3998G.pdf</code>），可以一次選多個檔案。</p>
@@ -1041,19 +1054,29 @@ function upFiles(y){if(!CAN())return toast("只有海技組可以上傳",true);c
     await mutateCfg(c=>{let u=(c.uploads||[]).find(x=>+x.year===+y);
       if(!u&&BIDX&&+BIDX.year===+y){u={year:+y,date:"（匯入）",n:(BIDX.ships||[]).length,ships:(BIDX.ships||[]).map(s=>s.norm),file:BIDX.file,by:w,at:Date.now(),imp:1,files:[]};(c.uploads=c.uploads||[]).push(u);}
       if(!u)throw new Error("找不到這年度的上傳紀錄");
-      out.forEach(f=>{if(f.ship&&!(u.ships||[]).includes(f.ship))(u.ships=u.ships||[]).push(f.ship);});u.files=(u.files||[]).filter(f=>!out.some(o=>o.path===f.path)).concat(out);},w,`${y} 年度給各輪存檔：上傳 ${out.map(f=>f.name).join("、")}`);
+      out.forEach(f=>{if(f.ship&&!(u.ships||[]).includes(f.ship))(u.ships=u.ships||[]).push(f.ship);});u.files=(u.files||[]).filter(f=>!out.some(o=>o.path===f.path)).concat(out);if(u.ask)u.askAt=Date.now();},w,`${y} 年度給各輪存檔：上傳 ${out.map(f=>f.name).join("、")}`);
     const nm=out.filter(f=>!f.ship).length;toast(NOWRITE?"預覽模式：檔案只在這台電腦這次開啟有效":`已上傳 ${out.length} 個檔案 ✔ 各輪在平台只看得到自己船的檔案${nm?`；${nm} 個檔名找不到船舶代號，船上看不到（檔名請用「F30-…」開頭）`:""}`,!!nm);loadList();}catch(e){toast("上傳失敗："+e.message,true);}});};inp.click();}
 async function rmFile(y,p){if(!CAN())return;const u=upOf(y),f=u&&(u.files||[]).find(x=>x.path===p);if(!f||!confirm(`從「給各輪存檔」移除 ${f.name}？\n（船上就看不到這個檔案）`))return;
   byName(async w=>{try{await mutateCfg(c=>{const x=(c.uploads||[]).find(v=>+v.year===+y);if(x)x.files=(x.files||[]).filter(v=>v.path!==p);},w,`${y} 年度給各輪存檔：移除 ${f.name}`);toast("已移除");loadList();}catch(e){toast("移除失敗："+e.message,true);}});}
 /* 船上：本船有上傳過 EPA 的年度 */
 function archYears(){if(OFFICE||!NORM)return [];return ((CFG&&CFG.uploads)||[]).filter(u=>(u.ships||[]).includes(NORM)).sort((a,b)=>b.year-a.year);}
+/* 2026-12-21 使用者：公司上傳檔案時勾「請船上下載」(uploads[].ask/askAt)，船上才列待辦；下載過就不再提醒
+   船上下載紀錄 app_db vgp_dl_<EPA船名> = {y:{<年度>:下載時間}}；公司之後再勾一次或補檔（askAt 變新）會再提醒 */
+let DLS=null;const kDl=n=>"vgp_dl_"+n;
+const dlAt=(d,y)=>(d&&d.y&&d.y[y])||0;
+function needYears(){return archYears().filter(u=>u.ask&&(u.files||[]).some(f=>f.ship===NORM)&&dlAt(DLS,u.year)<(u.askAt||1));}
+async function loadDl(){if(OFFICE||!NORM)return;try{DLS=await getKeyP(kDl(NORM));}catch(e){}}
+async function markDl(y){if(OFFICE||!NORM)return;const u=upOf(y);if(!u||!u.ask||dlAt(DLS,y)>=(u.askAt||1))return;
+  try{let d=null;try{d=await getKeyP(kDl(NORM));}catch(e){}d=d||{y:{}};d.y=d.y||{};d.y[y]=Date.now();d.at=d.y[y];d.name=VNAME||"";d.code=SHIP||"";await setKey(kDl(NORM),d,"船上");DLS=d;setTimeout(render,400);}catch(e){}}
+document.addEventListener("click",e=>{const a=e.target.closest&&e.target.closest("a[data-dl]");if(a)markDl(+a.dataset.dl);});
 /* 2026-12-17 使用者：存檔改成左邊選單一頁、清單直接下載，不跳視窗；船上不提 Excel */
 R.arch=()=>{const ys=archYears();
   const rows=ys.flatMap(u=>{const fs=(u.files||[]).filter(f=>f.ship===NORM);
-    const a=fs.map(f=>`<tr><td><span class="pill p-up">${u.year} 年度</span></td><td><b>${E(f.name)}</b></td><td class="mut">${fsz(f.size||0)}</td><td class="mut">${f.at?fmtT(f.at):""}</td><td><a class="btn sm navy" href="${E(fUrl(f))}" target="_blank" rel="noopener" download="${E(f.name)}">⬇ 下載</a></td></tr>`);
+    const need=u.ask&&dlAt(DLS,u.year)<(u.askAt||1),yp=`<span class="pill p-up">${u.year} 年度</span>${need?' <span class="pill p-ret">請下載</span>':u.ask?' <span class="pill p-ok">✔ 已下載</span>':""}`;
+    const a=fs.map(f=>`<tr><td>${yp}</td><td><b>${E(f.name)}</b></td><td class="mut">${fsz(f.size||0)}</td><td class="mut">${f.at?fmtT(f.at):""}</td><td><a class="btn sm navy" href="${E(fUrl(f))}" target="_blank" rel="noopener" download="${E(f.name)}" data-dl="${u.year}">⬇ 下載</a></td></tr>`);
     if(!u.imp)a.push(`<tr><td><span class="pill p-up">${u.year} 年度</span></td><td><b>本船 ${u.year} 年度年報 XML</b><div class="mut">系統依公司上傳 EPA 的資料產生</div></td><td class="mut">小</td><td></td><td><button class="btn sm" data-act="archX" data-y="${u.year}" data-k="xml">⬇ 下載</button></td></tr>`);
     if(!a.length)a.push(`<tr><td><span class="pill p-up">${u.year} 年度</span></td><td colspan="4" class="mut">公司還沒放本輪的檔案。</td></tr>`);return a;});
-  return `<h2>📁 歷年存檔下載</h2><p class="mut" style="margin:0 0 10px">公司上傳 EPA 後放上來的本輪檔案，請下載存檔。</p>
+  return `<div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:6px"><button class="btn sm" data-go="vessel">‹ 回年報</button><h2 style="margin:0">📁 歷年存檔下載</h2></div><p class="mut" style="margin:0 0 10px">公司上傳 EPA 後放上來的本輪檔案，請下載存檔。標「請下載」的是公司請本輪下載的，下載後首頁待辦就會消失。</p>
   <div class="tw"><table class="ol"><thead><tr><th>年度</th><th>檔案</th><th>大小</th><th>放上來的時間</th><th></th></tr></thead><tbody>${rows.join("")||`<tr><td colspan="5" class="mut">還沒有存檔</td></tr>`}</tbody></table></div>`;};
 async function openArch(){const ys=archYears();if(!ys.length)return toast("還沒有存檔",true);
   openPop(`<h3>📁 本輪 US VGP年報 存檔</h3><p class="lead">公司上傳 EPA 後放上來的本輪檔案，請下載存檔。Excel 檔由公司另外用郵件寄給各輪。</p>
@@ -1164,7 +1187,7 @@ window.iaLeave={dirty:()=>DIRTY,save:()=>saveCloud(),ask:cb=>{if(confirm("US VGP
   if(cfg&&!ce){$("app").innerHTML=`<div class="lay" style="display:block"><div class="card">本船目前不在 US VGP年報填報名單，不用填寫。<br><span class="mut">如果本船今年有到美國水域，請聯絡海技組加入名單。</span></div></div>`;return;}
   const nm=(ce&&ce.name)||(sp&&sp.name)||"";let ent=(idx&&idx.ships||[]).find(s=>s.norm===norm(nm))||(idx&&idx.ships||[]).find(s=>s.norm===norm(SHIP));
   VNAME=ce?ce.name:ent?ent.name:(nm?nm.toUpperCase():SHIP);
-  await openShip(ce?norm(ce.name):ent?ent.norm:norm(nm||SHIP));})();
+  await openShip(ce?norm(ce.name):ent?ent.norm:norm(nm||SHIP));await loadDl();if(M)render();})();
 </script>
 <style>
 /* 2026-12-17 使用者：US VGP年報也可以全螢幕，跟 HVPQ 一樣（平台裡 → 框框蓋滿平台畫面；單獨開 → 瀏覽器全螢幕；Esc 回來） */
