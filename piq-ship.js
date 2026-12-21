@@ -115,13 +115,13 @@ const PS={loaded:false,loading:null,docs:{},ix:{ships:{}},ev:{},cited:null,hits:
     if(nx){const el=document.querySelector(`#body tr.o1-row[data-k="${nx}"]`);if(el)el.scrollIntoView({block:"nearest",behavior:"smooth"});}else toast("✓ 這個清單的題目都確認完了");},
   setInsp(v){try{if(v)localStorage.setItem("piq_insp_"+SHIP,v);else localStorage.removeItem("piq_insp_"+SHIP);}catch(err){}this.paint();},
   /* ── 📚 船隊被開過 ── */
-  paintCit(B){const d=this.doc(),m=C.mapOf(d);const L=Object.entries(this.hits).filter(([k,H])=>H.length>=2).sort((a,b)=>b[1].length-a[1].length||a[0].localeCompare(b[0],undefined,{numeric:true}));
-    B.innerHTML=`<div class="o1-basis">📚 船隊在 SIRE 檢查被開過的 PIQ 題目（同一題被開 <b>2 次以上</b>的列在這裡；只開過 1 次的在「🧾 PIQ 檢查 → 以前被開過」）。分本輪／他輪，不顯示日期與他輪船名。右邊是本輪目前填寫，對照看看有沒有同樣的問題。</div>
+  paintCit(B){const d=this.doc(),m=C.mapOf(d);const L=Object.entries(this.hits).filter(([k,H])=>H.length>=1).sort((a,b)=>b[1].length-a[1].length||a[0].localeCompare(b[0],undefined,{numeric:true}));
+    B.innerHTML=`<div class="o1-basis">📚 船隊在 SIRE 檢查被開過的 PIQ 題目（被開過 <b>1 次以上</b>的都列在這裡，開最多次的排前面）。分本輪／他輪，不顯示日期與他輪船名。右邊是本輪目前填寫，對照看看有沒有同樣的問題。</div>
       ${L.length?`<div class="card" style="padding:0;overflow:hidden"><div class="o1-scr"><table class="o1-t pq-t"><thead><tr><th>題號</th><th>題目</th><th>被開</th><th>被開的內容</th><th class="me">本輪目前填寫</th><th></th></tr></thead><tbody>${L.map(([k,H])=>{const o=H.filter(x=>x.own).length,b=m[k];
         return `<tr><td class="qn">${e(k)}</td><td class="o1-q"><b>${e(ZH[k]||"")}</b><div class="pq-en">${e(b?b[2]:"")}</div></td><td data-l="被開" style="white-space:nowrap"><b>${H.length} 次</b><div class="hint">本輪 ${o}・他輪 ${H.length-o}</div></td>
           <td data-l="被開的內容" class="pq-cx">${H.slice(0,3).map(x=>`<div class="pq-ck"><span class="o1-tg ${x.own?"dr":"ck"}">${x.own?"本輪":"他輪"}</span> ${e(String(x.x).slice(0,220))}</div>`).join("")}${H.length>3?`<div class="hint">…還有 ${H.length-3} 筆</div>`:""}</td>
           <td class="o1-v me" data-l="本輪目前填寫">${b?C.ansHtml(b[3]):'<span class="hint">（本輪 PIQ 沒有這題）</span>'}</td><td>${b?`<button class="btn o sm" type="button" onclick="PiqShip.edQ('${e(k)}')">✏️ 去改</button>`:""}</td></tr>`;}).join("")}</tbody></table></div></div>`
-      :`<div class="empty">目前沒有被開 2 次以上的 PIQ 題目。</div>`}`;},
+      :`<div class="empty">目前船隊在 SIRE 沒有被開過的 PIQ 題目。</div>`}`;},
   /* ── ✏️ PIQ 線上編輯 ── */
   edQ(k){this.eq=k;this.ef="all";this.ech=C.chOf(k);this.go("ped");setTimeout(()=>{const el=document.getElementById("pqe_"+k.replace(/[^\w]/g,"_"));if(el){el.scrollIntoView({block:"start"});el.classList.add("hit");}},60);},
   edRows(){const d=this.doc();if(!d)return [];const R=this.rows(),q=this.eq.toLowerCase();

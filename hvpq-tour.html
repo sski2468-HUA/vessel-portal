@@ -140,7 +140,7 @@ function mine(){if(V.side==="p"){const S=["船上送出","海技確認","OCIMF �
     <div class="sub"><b>11/20 第 1 次送出</b><span>改了 5 題</span><span class="sp"></span><span class="pill g">✓ 已生效</span></div>
     <div class="sub" id="hvdl"><b>📄 公司最新正式版 HVPQ</b><span>2026/12/18</span><span class="sp"></span><span class="btn o" id="b-dl">⬇ 下載 PDF</span><span class="btn">⬇ 下載 .ocimf</span></div></div>`;}
 function memo(){return `<div class="pg"><div class="sub" style="display:block" id="memo"><b style="color:#1a4c75">📢 公司提醒（12/15）</b><div style="margin:6px 0">受檢前請確認 1.24 年度檢驗日期、9.4.1 救生艇負荷測試日期，照證書上的日期填。</div>${V.memo?'<span class="pill g">✓ 已確認看過</span>':'<span class="btn o" id="b-memo-ok">✓ 我看過了</span>'}</div>
-  <div class="sub" style="display:block" id="chat"><b style="color:#5b3a8c">📌 督導建議</b><div style="margin-top:6px">3.2.4 錨機製造廠：請到現場看銘牌，跟姊妹船不一樣沒關係，但要填對。</div></div></div>`;}
+  <div class="sub" style="display:block" id="chat"><b style="color:#5b3a8c">📌 督導建議</b><div style="margin-top:6px">3.2.4 錨機製造廠：請到現場核對設備銘牌（Nameplate），跟姊妹船不一樣沒關係，但要填對。</div></div></div>`;}
 function cit(){return `<div class="pg"><div class="tw"><table class="t"><thead><tr><th>題號</th><th>題目</th><th>被開</th><th>被開的內容</th><th class="me">本輪目前填寫</th><th></th></tr></thead><tbody>
   <tr><td class="qn">2.2.1001</td><td><b>機務督導 18 個月內完整檢查</b></td><td>本輪 1 次・他輪 2 次</td><td>PIQ 填的督導檢查日期跟報告不符</td><td class="me">Yes｜Last 24-Mar-2025</td><td><span class="btn o" id="b-goed">✏️ 去改</span></td></tr>
   <tr><td class="qn">5.6.1</td><td><b>過去 12 個月是否有 STS 作業</b></td><td>他輪 3 次</td><td>有 STS 作業但 PIQ 填 No</td><td class="me">No</td><td><span class="btn o">✏️ 去改</span></td></tr>
@@ -170,7 +170,7 @@ const S=[
  {ch:2,cap:"左邊是章節目錄，點了跳到那一章；也可以用搜尋找題號、題目。",cur:"#vw-all",click:1,do:v=>{v.col="all";},hl:"#toc"},
  {ch:3,cap:"點一題，下面就會展開。",cur:"#row-0",click:1,do:v=>{v.open=0;}},
  {ch:3,cap:"本船是對的 → 按「✔ 維持現況」，寫一下原因。",cur:"#b-keep",click:1,do:v=>{v.mode="keep";}},
- {ch:3,cap:"例如：已到現場看銘牌，跟姊妹船不同屬正常。",cur:"#in-reason",type:["reason","已到現場看銘牌，跟姊妹船不同屬正常"]},
+ {ch:3,cap:"例如：已到現場核對設備銘牌（Nameplate），跟姊妹船不同屬正常。",cur:"#in-reason",type:["reason","已到現場核對設備銘牌（Nameplate），跟姊妹船不同屬正常"]},
  {ch:3,cap:"按「💾 存，下一題」，會自動跳到下一題還沒確認的。",cur:"#b-save",click:1,do:v=>{v.q[0]="keep";v.open=1;v.mode=null;v.reason="";}},
  {ch:3,cap:"這一題年度檢驗日期過期了，要改 → 按「✏️ 要修改」，HVPQ 的欄位直接出現（表格題也可以改）。",cur:"#b-edit",click:1,do:v=>{v.mode="edit";}},
  {ch:3,cap:"照證書改成正確的日期。",cur:"#in-val",type:["val","15-Feb-2026"]},
@@ -204,7 +204,7 @@ const S=[
  {ch:9,cap:"被退回時會寫原因，按「✏️ 帶回編輯器修改」改好再送。",hl:"#ret"},
  {ch:9,cap:"送出後按「📄 下載修改草稿」，可以看完整的 PIQ，改過的地方用紅字標出來，背景有 DRAFT 字樣，自己核對或列印都可以。",cur:"#b-draft",hl:"#b-draft"},
  {ch:9,cap:"最重要：公司核對完成後，按「📥 下載 PDF 存檔」下載最新的正式版 PIQ。受檢時給檢查官看的就是這一份，請確認船上存的是最新版。",cur:"#b-pdl",hl:"#b-pdl"},
- {ch:10,cap:"「📚 船隊被開過」：船隊被 SIRE 開過 2 次以上的 PIQ 題目，旁邊就是本輪目前填寫的內容。",cur:"#t-cit",click:1,do:v=>{v.tab="cit";}},
+ {ch:10,cap:"「📚 船隊被開過」：船隊被 SIRE 開過的 PIQ 題目（開最多次的在前面），旁邊就是本輪目前填寫的內容。",cur:"#t-cit",click:1,do:v=>{v.tab="cit";}},
  {ch:10,cap:"看到本輪填的不對，直接按「✏️ 去改」。",cur:"#b-goed",hl:"#b-goed"},
  {ch:10,cap:"受檢前最少做這四件事。有疑問請用 LINE／WeChat 詢問督導。",do:v=>{v.end=1;}}];
 
