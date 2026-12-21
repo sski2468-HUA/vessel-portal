@@ -20,7 +20,7 @@ const PS={loaded:false,loading:null,docs:{},ix:{ships:{}},ev:{},cited:null,hits:
   col:"all",f:"left",only:true,q:"",ch:"",opk:null,eq:"",ef:"all",ech:"",pm:null,stay:new Set(),OK:{},
   async load(force){if(this.loaded&&!force)return;if(this.loading)return this.loading;
     this.loading=(async()=>{const G=(S.G&&S.G.ships)||[SHIP],ok=p=>p.catch(err=>{console.warn("piq",err);return null;});
-      const [docs,ix,ev,cit,dr,sub,tpl]=await Promise.all([ok(api(`app_db?select=k,payload&k=in.(${G.map(s=>"piq_doc_"+s).join(",")})`)),ok(getKey("piq_index")),ok(getKey("piq_ev_"+SHIP)),ok(getKey("piq_cited")),ok(getKey("piq_draft_"+SHIP)),ok(getKey("piq_sub_"+SHIP)),ok(getKey("piq_tpl")),ok(getKey("piq_ok_"+SHIP))]).then(a=>{this.OK=(a[7]&&a[7].k)?a[7]:{k:{}};return a;});this.tpl=(tpl&&tpl.q)||{};
+      const [docs,ix,ev,cit,dr,sub,tpl]=await Promise.all([ok(api(`app_db?select=k,payload&k=in.(${G.map(s=>"piq_doc_"+s).join(",")})`)),ok(getKey("piq_index")),ok(getKey("piq_ev_"+SHIP)),ok(getKey("piq_cited")),ok(getKey("piq_draft_"+SHIP)),ok(getKey("piq_sub_"+SHIP)),ok(getKey("piq_tpl")),ok(getKey("piq_ok_"+SHIP)),ok(getKey("piq_pol_off"))]).then(a=>{this.polOff=(a[8]&&typeof a[8]==="object")?a[8]:{};this.OK=(a[7]&&a[7].k)?a[7]:{k:{}};return a;});this.tpl=(tpl&&tpl.q)||{};
       this.docs={};(docs||[]).forEach(r=>{if(r.payload&&Array.isArray(r.payload.blocks))this.docs[r.k.replace("piq_doc_","")]=r.payload;});
       this.ix=ix&&ix.ships?ix:{ships:{}};this.ev=ev||{};this.cited=cit;this.subs=(sub&&sub.list)||[];
       /* 被開過：題號 → [{own,ty,x}]（不顯示日期、他輪不顯示船名） */
@@ -34,7 +34,7 @@ const PS={loaded:false,loading:null,docs:{},ix:{ships:{}},ev:{},cited:null,hits:
   sis(){return ((S.G&&S.G.ships)||[]).filter(s=>s!==SHIP&&this.docs[s]);},
   insp(){try{const v=localStorage.getItem("piq_insp_"+SHIP);if(v){const d=new Date(v);if(!isNaN(d))return d;}}catch(err){}return C.today();},
   rows(){const d=this.doc();if(!d)return [];
-    return C.rows({doc:d,sis:this.sis().map(s=>({s,doc:this.docs[s]})),insp:this.insp(),ev:this.ev,hits:this.hits,
+    return C.rows({doc:d,sis:this.sis().map(s=>({s,doc:this.docs[s]})),insp:this.insp(),ev:this.ev,hits:this.hits,polOff:this.polOff,
       hvA:hk=>{const hd=S.docs&&S.docs[SHIP];if(!hd||!hd.map)return null;const b=hd.map[hk];return b?(b.n>0?b.n+" 列":b.a||""):"";}});},
   fleetL(k){const L=Object.keys(this.docs).filter(s=>s!==SHIP).map(s=>{const b=C.mapOf(this.docs[s])[k];return b?b[3]:null;}).filter(Boolean);if(this.tpl&&this.tpl[k])L.push(this.tpl[k]);return L;},
   edCount(){return Object.keys(this.ED).reduce((n,k)=>n+this.diffK(k).length,0);},
@@ -59,9 +59,9 @@ const PS={loaded:false,loading:null,docs:{},ix:{ships:{}},ev:{},cited:null,hits:
     let h="",last="";show.forEach(r=>{if(r.ch!==last){last=r.ch;h+=`<tr class="o1-chap" id="pqch_${e(r.ch)}"><td colspan="${nc}">${e(CHN[r.ch]||r.ch)} <small>${e(CHE[r.ch]||"")}</small></td></tr>`;}
       const op=this.opk===r.k,ed=this.diffK(r.k).length,okr=r.need&&this.isOk(r),kp=this.keepOf(r.k);
       h+=`<tr class="o1-row ${op?"open":""} ${okr?"okd":""} ${okr&&this.stay.has(r.k)?"stay":""}" data-k="${e(r.k)}"><td class="qn">${e(r.k)}</td><td class="o1-q"><div><b>${e(r.zh)}</b></div><div class="pq-en">${e(r.q)}</div><div class="o1-tgs">${this.tagH(r)}${ed?`<span class="o1-tg ok">✏️ 你改了 ${ed} 格（還沒送出）</span>`:""}</div></td>
-        ${sp?`<td class="o1-v pv ${r.chg?"chg":""}" data-l="上一版">${r.chg?(r.chg==="（上一版沒有這題）"?'<span class="hint">（上一版沒有這題）</span>':`<s>${C.ansHtml(String(r.chg).split(" ## "))}</s>`):'<span class="hint">（沒變）</span>'}</td>`:""}
-        <td class="o1-v me ${r.chg?"chg":""} ${r.sisDiff?"df":""}" data-l="本船這一版">${C.ansHtml(r.b[3])}${kp?`<span class="o1-st g">✔ 已確認沒問題${kp.why?`<small>${e(String(kp.why).slice(0,80))}</small>`:""}</span>`:ed?`<span class="o1-st o">✏️ 改了 ${ed} 格<small>還沒送出</small></span>`:this.sentK(r.k)?`<span class="o1-st s">📤 已送出<small>等公司處理</small></span>`:this.vfK(r.k)?`<span class="o1-st g">✓ 船上改的已生效<small>新 PDF 已核對</small></span>`:""}</td>
-        ${ss?r.sv.map(y=>{const df=y.b&&C.NZ(C.vals(y.b[3]).filter(v=>!C.DRE.test(v)).join("|"))!==C.NZ(C.vals(r.b[3]).filter(v=>!C.DRE.test(v)).join("|"));return `<td class="o1-v ss ${df?"df":""}" data-l="同型船 ${e(y.s)}">${y.b?C.ansHtml(y.b[3]):'<span class="hint">（沒有這題）</span>'}</td>`;}).join(""):""}</tr>`;
+        ${sp?`<td class="o1-v pv ${r.chg?"chg":""}" data-l="上一版">${r.chg?(r.chg==="（上一版沒有這題）"?'<span class="hint">（上一版沒有這題）</span>':`<s>${C.ansC(String(r.chg).split(" ## "))}</s>`):'<span class="hint">（沒變）</span>'}</td>`:""}
+        <td class="o1-v me ${r.chg?"chg":""} ${r.sisDiff?"df":""}" data-l="本船這一版">${C.ansC(r.b[3])}${kp?`<span class="o1-st g">✔ 已確認沒問題${kp.why?`<small>${e(String(kp.why).slice(0,80))}</small>`:""}</span>`:ed?`<span class="o1-st o">✏️ 改了 ${ed} 格<small>還沒送出</small></span>`:this.sentK(r.k)?`<span class="o1-st s">📤 已送出<small>等公司處理</small></span>`:this.vfK(r.k)?`<span class="o1-st g">✓ 船上改的已生效<small>新 PDF 已核對</small></span>`:""}</td>
+        ${ss?r.sv.map(y=>{const df=y.b&&C.NZ(C.vals(y.b[3]).filter(v=>!C.DRE.test(v)).join("|"))!==C.NZ(C.vals(r.b[3]).filter(v=>!C.DRE.test(v)).join("|"));return `<td class="o1-v ss ${df?"df":""}" data-l="同型船 ${e(y.s)}">${y.b?C.ansC(y.b[3]):'<span class="hint">（沒有這題）</span>'}</td>`;}).join(""):""}</tr>`;
       if(op)h+=`<tr class="o1-det"><td colspan="${nc}">${this.det(r)}</td></tr>`;});
     const vb=(k,ic,t,d,dis)=>`<button type="button" class="${this.col===k?"on":""}" ${dis?"disabled":""} onclick="PiqShip.col='${k}';PiqShip.paint()"><span class="mini">${ic}</span><b>${t}</b><small>${d}</small></button>`;
     const nE=this.edCount(),act=this.pend()[0],ret=this.subs.find(x=>x.st==="ret");

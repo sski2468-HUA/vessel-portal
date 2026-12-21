@@ -51,7 +51,7 @@ const EV={"3.2.1":{doc:"靜態航行評估報告",need:["評估人是公司岸�
 "3.2.8":{doc:"BCA 評估紀錄＋船上評估員訓練證明",need:["船上評估員受過公司規定的評估員訓練","評估範圍跟 PIQ 填的一樣（只填有做的領域）"]}};
 
 /* 公司規定類：同型船應一致 */
-const POL=new Set(["2.3.3001","2.3.3002","2.3.3003","2.7.1001","2.7.1002","3.1.3002","3.1.3003","3.1.3004","3.1.3005","3.1.3006","3.1.3007","3.3.1","3.3.3","3.3.4","3.4.2003","3.5.1","4.1.1","4.1.11","4.2.2","5.2.4","5.2.5","5.2.13","5.8.3","5.8.7001","5.8.7002","5.10.4","6.3.1","8.3.10","8.3.13","8.3.15","8.99.8","10.2.1","10.2.3","10.3.6","10.4.2","10.5.2","10.7.300","10.7.300~2","12.1.1","12.1.2","12.1.3"]);
+const POL=new Set(["2.3.3001","2.3.3002","2.3.3003","2.7.1001","2.7.1002","3.1.3002","3.1.3003","3.1.3004","3.1.3005","3.1.3006","3.3.1","3.3.3","3.3.4","3.4.2003","3.5.1","4.1.1","4.1.11","5.2.4","5.2.5","5.2.13","5.8.3","5.8.7001","5.8.7002","5.10.4","6.3.1","8.3.10","8.3.13","8.3.15","8.99.8","10.2.1","10.2.3","10.3.6","10.4.2","10.5.2","10.7.300","10.7.300~2","12.1.1","12.1.2","12.1.3"]);
 
 /* PIQ × HVPQ 同類題（初稿，待海技確認） */
 const HV={"1.1.1":["1.1.8","船型"],"2.1.1":["1.5.11","最近一次年度檢驗"],"10.2.1":["11.3.3","緊急電源"],"8.3.10":["9.9.10","VEC"],"6.3.1":["8.2.3","BWTS"],"12.1.2":["1.5.2","冰級"]};
@@ -76,7 +76,8 @@ function rows(o){const d=o.doc;if(!d||!Array.isArray(d.blocks))return [];const i
       else if(due<addM(ins,2))r.tags.push(["soon",`快到期：${fd(due)} 到期，受檢後 2 個月內，請提早安排`]);}}
     if(EV[k]&&/^Yes\b/.test(yn)){const x=evs[k];r.ev={need:EV[k],st:x&&x.ok?(x.sig===sig(L)?"ok":"re"):"no",x};if(r.ev.st!=="ok")r.tags.push(["ev",r.ev.st==="re"?"答案變了，報告要重新確認":`要有報告：${EV[k].doc}`]);}
     r.sv=sis.map(x=>({s:x.s,b:mapOf(x.doc)[k]||null}));
-    if(POL.has(k)&&sis.length){const mine=NZ(vals(L).filter(v=>!DRE.test(v)).join("|"));const oth=r.sv.filter(y=>y.b).map(y=>NZ(vals(y.b[3]).filter(v=>!DRE.test(v)).join("|")));
+    /* 2026-12-21 使用者：公司規定類也有依各船狀況調整的（3.1.3007、4.2.2 已從 POL 拿掉）；其他題可在主系統關掉同型船比對（app_db piq_pol_off {題號:{by,at}}） */
+    if(POL.has(k)&&!(o.polOff&&o.polOff[k])&&sis.length){const mine=NZ(vals(L).filter(v=>!DRE.test(v)).join("|"));const oth=r.sv.filter(y=>y.b).map(y=>NZ(vals(y.b[3]).filter(v=>!DRE.test(v)).join("|")));
       if(oth.length&&!oth.includes(mine)){r.tags.push(["sis","公司規定類，跟同型船都不一樣"]);r.sisDiff=true;}}
     if(prev&&prev[k]!=null&&prev[k]!==sig(L)){r.chg=prev[k];r.tags.push(["chg","這一版改了"]);}
     else if(prev&&prev[k]==null){r.chg="（上一版沒有這題）";r.tags.push(["chg","這一版新增"]);}
@@ -88,6 +89,10 @@ function rows(o){const d=o.doc;if(!d||!Array.isArray(d.blocks))return [];const i
 /* 答案畫成欄位＋小表格 */
 function ansHtml(L){L=L||[];if(!L.length)return '<span class="pq-bl">（空白）</span>';let h="",tb=null;const flush=()=>{if(tb){h+=`<table class="pq-mt"><thead><tr>${tb.h.map(x=>`<th>${esc(x)}</th>`).join("")}</tr></thead><tbody>${tb.r.map(r=>`<tr>${r.map(x=>`<td>${esc(x)}</td>`).join("")}</tr>`).join("")}</tbody></table>`;tb=null;}};
   L.forEach(l=>{const p=l.split(" | ");if(p[0]==="（列）"){flush();tb={h:[""].concat(p.slice(1)),r:[]};return;}if(tb&&p.length>1){tb.r.push(p);return;}if(tb&&p.length===1){tb.r.push([p[0]]);return;}
+    h+=p.length>1?`<div class="pq-f"><span>${esc(p[0])}</span><b>${esc(p.slice(1).join(" | "))}</b></div>`:`<div class="pq-f"><span>${esc(p[0])}</span></div>`;});flush();return h;}
+/* 2026-12-21 比對畫面用：小表格改成一列一行（表頭一行灰字，每列「Last 值｜值」），欄窄也不用左右拖拉 */
+function ansC(L){L=L||[];if(!L.length)return '<span class="pq-bl">（空白）</span>';let h="",tb=null;const flush=()=>{if(tb){h+=`<div class="pq-mc"><div class="h">${tb.h.map(esc).join("｜")}</div>${tb.r.map(r=>`<div><b>${esc(r[0])}</b> ${r.slice(1).filter(x=>x!=="").map(esc).join("｜")||'<span class="pq-bl">—</span>'}</div>`).join("")}</div>`;tb=null;}};
+  L.forEach(l=>{const p=l.split(" | ");if(p[0]==="（列）"){flush();tb={h:p.slice(1),r:[]};return;}if(tb&&p.length>1){tb.r.push(p);return;}if(tb&&p.length===1){tb.r.push([p[0]]);return;}
     h+=p.length>1?`<div class="pq-f"><span>${esc(p[0])}</span><b>${esc(p.slice(1).join(" | "))}</b></div>`:`<div class="pq-f"><span>${esc(p[0])}</span></div>`;});flush();return h;}
 function short(L){const v=vals(L);return v.length?esc(v.slice(0,3).join("・").slice(0,120)):'<span class="pq-bl">（空白）</span>';}
 
@@ -196,5 +201,5 @@ function check(doc,ch){const m=mapOf(doc);return (ch||[]).filter(c=>{if(c.key===
   /* 選 No 收起來的子欄位：新 PDF 沒有這格就算對 */
   if(c.n===""&&(v==null||v===""))return false;return v==null||!same(v,c.n);});}
 
-window.PiqCore={OPTS,choices,TPLD,MO,MN,DRE,pd,fd,ocDate,iso,addM,today,NZ,esc,ZH,CHN,CHE,NUMW,DUE_X,dueRule,EV,POL,HV,sig,vals,first,dueDate,freqM,mapOf,chOf,rows,ansHtml,short,parse,unparse,model,applyEdits,diff,cellOf,same,check};
+window.PiqCore={OPTS,choices,TPLD,MO,MN,DRE,pd,fd,ocDate,iso,addM,today,NZ,esc,ZH,CHN,CHE,NUMW,DUE_X,dueRule,EV,POL,HV,sig,vals,first,dueDate,freqM,mapOf,chOf,rows,ansHtml,ansC,short,parse,unparse,model,applyEdits,diff,cellOf,same,check};
 })();
