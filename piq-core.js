@@ -102,9 +102,62 @@ function parse(L){const out=[];let tb=null;(L||[]).forEach(l=>{const p=l.split("
 function unparse(items){const L=[];items.forEach(it=>{if(it.t==="f")L.push(it.val!==""&&it.val!=null?`${it.label} | ${it.val}`:it.label);
   else{L.push(["（列）"].concat(it.hdr).join(" | "));it.rows.forEach(r=>{const c=it.hdr.map((h,i)=>r.cells[i]==null?"":r.cells[i]);L.push(c.some(x=>x!=="")?[r.label].concat(c).join(" | "):r.label);});}});return L;}
 /* 欄位選項：同船隊這一欄填過的值（Yes／No 題給下拉） */
+/* ── OCIMF 官方下拉選項（2026-12-18）──
+   來源：OCIMF「SIRE 2.0 - Instructions for Completing the Pre-Inspection Questionnaire」Version 1.0 的 Response options。
+   官方文件是 2022 版，OCIMF 網站字樣有些已改（例 Annual Survey → Annual surveys、0 - 3 months → 0-3 months）：
+   船隊 PDF 裡實際出現的寫法優先（大小寫、單複數、空白不同視為同一個），船隊有、文件沒有的也補進來；都不對可選「其他（自己輸入）」。
+   [題號開頭(可空), 欄位名稱規則, 選項, 可複選] 由上往下第一個符合的為準 */
+const OPT_N=n=>Array.from({length:n},(_,i)=>String(i+1));
+const OPT_LANG=["English","Chinese - Mandarin","Chinese - Yue","Chinese - Wu","Chinese - Min Nan","Hindi","Spanish","Standard Arabic","Bengali","French","Portuguese","Russian","Urdu","Indonesian","German","Japanese","Marathi","Telugu","Turkish","Tamil","Korean","Vietnamese","Hausa","Iranian Persian","Swahili","Javanese","Italian","Western Punjabi","Gujarati","Thai","Kannada","Amharic","Bhojpuri","Eastern Punjabi","Nigerian Pidgin","Filipino"];
+const OPT_NAV=["Channel/Straits","Pilotage","Coastal","Deep Sea","Berthing","Unberthing","Anchoring","STS Operations","Restricted Visibility"];
+const OPT_ECDIS=["Shore based manufacturer training followed by installation-specific Familiarisation onboard","Independent training on specific systems followed by installation specific Familiarisation","Computer Based Training (CBT), followed by installation-specific Familiarisation onboard","Internet/Intranet Based Training (eLearning) followed by installation specific Familiarisation onboard","Onboard training by appropriately trained crew or training personnel (Trickle down training is not considered acceptable)","Manufacturer provided training mode on the ECDIS, followed by installation-specific Familiarisation onboard","Company bridge procedures and manuals"];
+const OPTS=[
+ ["",/^vessel type$/i,["Crude Tanker","Crude/Products Tanker","Products Tanker","Products/Chemical Tanker","Chemical carrier Type I","Chemical carrier Type II","Chemical carrier Type III","LPG Type 1G","LPG Type 2G","LPG Type 2PG","LPG Type 3G","LNG SPB / Moss Type","LNG Membrane","LNG Type C","OBO","Ore-Oil","DP Shuttle tanker (bow loading)","Shuttle tanker (bow loading)","Bitumen tanker","Sulphur tanker","Other"]],
+ ["",/^purpose of visit/i,["Damage survey","Annual surveys","Renewal surveys","Other"]],
+ ["",/^type of inspection/i,["Physical","Remote"]],
+ ["",/^required frequency of inspection/i,["3 months","6 months","12 months","18 months","24 months","30 months","36 months","60 months"]],
+ ["",/^(cap rating for|overall rating)/i,["1","2","3","4","Not applicable"]],
+ ["",/^classification society$/i,["American Bureau of Shipping","Bulgarian Register of Shipping","Croatian Register","Hellenic Register of Shipping","Lloyds Register","Polski Register","Registro Italiano Navale","Russian Maritime Register of Shipping","Vietnamese Register","China Classification Society","Bureau Colombo","DNV","Indian Register of Shipping","Nippon Kaiji Kyokai","Registro Brasileiro de Navios e Aeronaves","Registru Naval Roman","Taiwan Register","Yugoslav Register","Biro Klasifikasi Indonesia","Bureau Veritas","Deutsche Schiffs - Revision Und Klassn","Korean Register","The People's Republic of China Register of Shipping","Registro Cubana De Buques","Rinave Portugesa","Turk Loydu","Other (Please specify)"]],
+ ["",/^language \d/i,OPT_LANG.concat(["None"])],
+ ["",/^(primary language|alternate languages?|common working language)/i,OPT_LANG],
+ ["",/psc mou|^under which/i,["Abuja MoU","AMSA","Black Sea MoU","Caribbean MoU","Indian Ocean MoU","Mediterranean MoU","Paris MoU","Riyadh MoU","Tokyo MoU","US Coastguard","Vina Del Mar"]],
+ ["3.1.3",/^additional (deck officers|engineer(ing)? officers)/i,["1","2","3","None"]],
+ ["3.1.3",/^additional (deck|engine room) ratings/i,["1","2","3","4","5","None"]],
+ ["3.1.3",/^deck officers/i,OPT_N(7)],
+ ["3.1.3",/^watchkeeping engineer.*ums/i,OPT_N(7).concat(["Not applicable"])],
+ ["3.1.3",/^watchkeeping engineer/i,OPT_N(7)],
+ ["3.1.3",/^electricians/i,OPT_N(5).concat(["None"])],
+ ["3.1.3",/ratings/i,OPT_N(10).concat(["Not applicable"])],
+ ["3.2.4",/^activities assessed/i,["Channel/Straits","Pilotage","Coastal","Berthing","Unberthing","Anchoring","STS Operations","Restricted Visibility"],1],
+ ["3.2.2",/^activities assessed/i,OPT_NAV,1],["3.2.3",/^activities assessed/i,OPT_NAV,1],
+ ["3.2.5",/^activities assessed/i,["Loading","Discharging","Tank cleaning","COW","Bunkering","Ballasting","Gassing up","Cooling down","Warming up","Purging","Gas freeing","Inerting","Cargo heating","LPG grade change"],1],
+ ["3.2.6",/^activities assessed/i,["Manoeuvring","Manned operations","Unmanned operations","Cargo operations","Bunkering operation","Fuel grade change","Oily water separator use","Machinery maintenance processes"],1],
+ ["3.2.7",/^activities assessed/i,["Standard tanker berth","Non-standard tanker berth","SBM mooring operation","SBM or SAL mooring operation - DP","Tandem mooring operation - DP","Tandem mooring operation - non-DP","Multi-buoy mooring (without anchors)","Conventional Buoy Mooring (with anchors)","Mediterranean mooring (stern too with anchors)","Deep water anchoring (more than 40m)","Shallow water anchoring (less than 40m)"],1],
+ ["",/^operational areas assessed/i,["Cargo operations","Engineering","Mooring operations","Navigation"],1],
+ ["",/primary delivery method/i,OPT_ECDIS.concat(["Not applicable, no ECDIS"])],
+ ["",/secondary delivery method/i,OPT_ECDIS.concat(["Not applicable"])],
+ ["",/^primary means of navigation/i,["ECDIS with ECDIS back up","ECDIS with paper chart back up","Paper chart with ECDIS carried","Paper charts with no ECDIS required to be carried (vessel <3,000 grt)"]],
+ ["",/fixed fire ?fighting system - machinery space/i,["CO2","Foam","Water","None"]],
+ ["",/fixed fire ?fighting system - cargo pumproom/i,["CO2","Foam","Water","None","Not applicable"]],
+ ["",/^secondary venting arrangements/i,["Two full flow p/v valves fitted on each cargo tank","One full flow p/v valve and a pressure sensor with readout in the ccr fitted on each cargo tank","Other - provide details"]],
+ ["",/^primary source of emergency power/i,["Emergency batteries","Emergency generator"]],
+ ["",/^type of egcs/i,["Open loop system","Closed loop system"]],
+ ["",/^frequency - /i,["0-3 months","4-6 months","7-12 months"]],
+ ["",/^means provided/i,["Crankcase pressure monitor","Engine bearing temperature monitor","Oil mist detector","Recirculation arrangements","Splash-oil temperature monitor"],1],
+ ["",/fire protection measures/i,["Contained within a specially designed space","Contained within encapsulating casings","In main machinery space with oil mist detector fitted","None"]],
+ ["",/^means to detect ice/i,["Dedicated ice radar with 12 Bit processor","Halogen searchlight(s)","Heated forward lookout post","Thermal imaging","Xenon searchlight(s)"],1],
+ ["",/^means to prevent icing/i,["Heating elements in glass","Heated clear view screens","Hot air blowers","Heated window wiper systems"],1],
+ ["",/^ice navigation training - master/i,["Polar code - Open waters","Polar code - Other waters","Basic ice navigation - CBT","Basic ice navigation - Shore based course","None"]],
+ ["",/^ice navigation training - officers/i,["Polar code - Open & Other waters","Basic ice navigation - CBT","Basic ice navigation - Shore based course","None"]],
+ ["",/^ice navigation training - ratings/i,["Basic ice navigation - CBT","Basic ice navigation - Shore based course","None"]]];
+const optKey=s=>String(s||"").toLowerCase().replace(/[^a-z0-9]/g,"").replace(/s$/,"");
+/* 選項（官方＋船隊實際寫法）：{o:[...], multi} 或 null */
+function choices(k,label,vals){const L=String(label||"").replace(/[?:：\s]+$/,"").trim();const r=OPTS.find(x=>(!x[0]||String(k||"").startsWith(x[0]))&&x[1].test(L));if(!r)return null;
+  const multi=!!r[3],fv=[];(vals||[]).forEach(v=>{if(!v||v===TPLD)return;(multi?String(v).split(/,\s+/):[String(v)]).forEach(x=>{x=x.trim();if(x&&!fv.includes(x))fv.push(x);});});
+  const o=r[2].map(x=>fv.find(f=>optKey(f)===optKey(x))||x);fv.forEach(f=>{if(!o.some(x=>optKey(x)===optKey(f)))o.push(f);});return {o,multi};}
 const YN=/^(yes|no)$/i;
 /* model(本船 rowText, 船隊各船 rowText 陣列) → 本船欄位＋船隊有人填過、本船沒有的欄位（選 Yes 才要填的子欄位） */
-function model(own,fleet){const mine=parse(own);let tpl=mine;(fleet||[]).forEach(L=>{const p=parse(L);if(cnt(p)>cnt(tpl))tpl=p;});
+function model(own,fleet,k){const mine=parse(own);let tpl=mine;(fleet||[]).forEach(L=>{const p=parse(L);if(cnt(p)>cnt(tpl))tpl=p;});
   const items=[],seen=new Set();
   tpl.forEach(it=>{if(it.t==="f"){const m=mine.find(x=>x.t==="f"&&x.label===it.label);items.push({t:"f",label:it.label,val:m?m.val:"",isNew:!m,key:"f:"+it.label});seen.add("f:"+it.label);}
     else{const m=mine.find(x=>x.t==="tb"&&x.hdr.join("|")===it.hdr.join("|"));const rws=(it.rows.length>=((m&&m.rows.length)||0)?it.rows:m.rows).map(r=>{const mr=m&&m.rows.find(x=>x.label===r.label);return {label:r.label,cells:it.hdr.map((h,i)=>mr&&mr.cells[i]!=null?mr.cells[i]:""),isNew:!mr};});
@@ -112,8 +165,9 @@ function model(own,fleet){const mine=parse(own);let tpl=mine;(fleet||[]).forEach
   mine.forEach(it=>{const k=it.t==="f"?"f:"+it.label:"t:"+it.hdr.join("|");if(!seen.has(k)){items.push(Object.assign({},it,{key:k,isNew:false}));}});
   /* 欄位值的種類：日期、是／否、數字 */
   const fv={};(fleet||[]).concat([own]).forEach(L=>parse(L).forEach(it=>{if(it.t==="f"){(fv[it.label]=fv[it.label]||[]).push(it.val);}}));
-  items.forEach(it=>{if(it.t==="f"){const V=(fv[it.label]||[]).filter(Boolean);it.kind=V.some(v=>YN.test(v))&&V.every(v=>YN.test(v))?"yn":V.some(v=>DRE.test(v))&&!V.some(v=>v&&!DRE.test(v))?"date":"txt";it.opts=[...new Set(V)].filter(v=>v!==TPLD).slice(0,8);}
-    else it.dateCol=it.hdr.map((h,i)=>/date/i.test(h));});
+  items.forEach(it=>{if(it.t==="f"){const V=(fv[it.label]||[]).filter(Boolean);it.kind=V.some(v=>YN.test(v))&&V.every(v=>YN.test(v))?"yn":V.some(v=>DRE.test(v))&&!V.some(v=>v&&!DRE.test(v))?"date":"txt";it.opts=[...new Set(V)].filter(v=>v!==TPLD).slice(0,8);
+      /* OCIMF 官方有選項的欄位 → 下拉（sel）或勾選（multi） */if(it.kind==="txt"){const c=choices(k,it.label,V);if(c){it.kind=c.multi?"multi":"sel";it.opts=c.o;}}}
+    else{it.dateCol=it.hdr.map((h,i)=>/date/i.test(h));const tk=it.hdr.join("|");it.colCh=it.hdr.map((h,i)=>{if(it.dateCol[i])return null;const V=[];(fleet||[]).concat([own]).forEach(L=>parse(L).forEach(x=>{if(x.t==="tb"&&x.hdr.join("|")===tk)x.rows.forEach(r=>V.push(r.cells[i]));}));return choices(k,h,V);});}});
   /* 第一欄是 Yes／No：其他欄位要選 Yes 才出現 */
   const f0=items[0];const gate=f0&&f0.t==="f"&&f0.kind==="yn"?f0.key:null;
   /* 船隊沒有人填過 Yes（不知道 OCIMF 的子欄位）：給一個說明欄，海技照 OCIMF 網站的欄位填 */
@@ -142,5 +196,5 @@ function check(doc,ch){const m=mapOf(doc);return (ch||[]).filter(c=>{if(c.key===
   /* 選 No 收起來的子欄位：新 PDF 沒有這格就算對 */
   if(c.n===""&&(v==null||v===""))return false;return v==null||!same(v,c.n);});}
 
-window.PiqCore={TPLD,MO,MN,DRE,pd,fd,ocDate,iso,addM,today,NZ,esc,ZH,CHN,CHE,NUMW,DUE_X,dueRule,EV,POL,HV,sig,vals,first,dueDate,freqM,mapOf,chOf,rows,ansHtml,short,parse,unparse,model,applyEdits,diff,cellOf,same,check};
+window.PiqCore={OPTS,choices,TPLD,MO,MN,DRE,pd,fd,ocDate,iso,addM,today,NZ,esc,ZH,CHN,CHE,NUMW,DUE_X,dueRule,EV,POL,HV,sig,vals,first,dueDate,freqM,mapOf,chOf,rows,ansHtml,short,parse,unparse,model,applyEdits,diff,cellOf,same,check};
 })();

@@ -110,30 +110,39 @@ const PS={loaded:false,loading:null,docs:{},ix:{ships:{}},ev:{},cited:null,hits:
           ${show.map(r=>this.qCard(r)).join("")||'<div class="empty">沒有符合的題目</div>'}</div></div>`;
     const si=B.querySelector("#pqeSrc");if(si)si.oninput=()=>{this.eq=si.value;clearTimeout(this._qt);this._qt=setTimeout(()=>{this.paint();const s=document.getElementById("pqeSrc");if(s){s.focus();s.setSelectionRange(s.value.length,s.value.length);}},300);};
     this.bindEd(B);},
-  qCard(r){const k=r.k,M=C.model(r.b[3],this.fleetL(k)),ed=this.ED[k]||{},v=it=>ed[it.key]!=null?ed[it.key]:it.val;
+  qCard(r){const k=r.k,M=C.model(r.b[3],this.fleetL(k),k),ed=this.ED[k]||{},v=it=>ed[it.key]!=null?ed[it.key]:it.val;
     const g=M.gate?v(M.items[0]):"",g0=M.gate?M.items[0].val:"",off=M.gate&&/^no$/i.test(g),df=this.diffK(k),id="pqe_"+k.replace(/[^\w]/g,"_");
     const inp=(key,val,orig,kind,opts,isNew)=>{const ch=val!==orig,cl=`pq-in ${ch?"chg":""}`,da=`data-k="${e(k)}" data-key="${e(key)}"`;
       if(kind==="yn")return `<select class="${cl}" ${da}><option value="" ${!val?"selected":""}>—</option>${["Yes","No"].map(o=>`<option ${NZ(val)===NZ(o)?"selected":""}>${o}</option>`).join("")}</select>`;
+      /* OCIMF 官方選項：單選下拉；最後一項「其他（自己輸入）」 */
+      if(kind==="sel"){const has=!val||opts.some(o=>NZ(o)===NZ(val));return `<select class="${cl}" ${da}><option value="" ${!val?"selected":""}>—</option>${opts.map(o=>`<option ${NZ(val)===NZ(o)?"selected":""}>${e(o)}</option>`).join("")}${has?"":`<option selected>${e(val)}</option>`}<option value="__other">✎ 其他（自己輸入）</option></select>`;}
+      /* 可複選：勾選，存成「A, B, C」（跟 OCIMF PDF 一樣） */
+      if(kind==="multi"){const cur=String(val||"").split(/,\s+/).map(s=>s.trim()).filter(Boolean),all=opts.concat(cur.filter(c=>!opts.some(o=>NZ(o)===NZ(c))));return `<span class="pq-ms"><input type="hidden" class="${cl}" ${da} value="${e(val)}">${all.map(o=>`<label class="${cur.some(c=>NZ(c)===NZ(o))?"on":""}"><input type="checkbox" class="pq-mc" value="${e(o)}" ${cur.some(c=>NZ(c)===NZ(o))?"checked":""}> ${e(o)}</label>`).join("")}</span>`;}
       if(kind==="date"){const dt=pd(val);return `<input type="date" class="${cl}" ${da} data-date="1" value="${dt?C.iso(dt):""}">${val&&!dt?`<small class="hint">${e(val)}</small>`:""}`;}
       const dl=opts&&opts.length?`list="pqdl_${e(id+key.replace(/[^\w]/g,"_"))}"`:"";return `<input class="${cl}" ${da} value="${e(val)}" ${dl}>${dl?`<datalist id="pqdl_${e(id+key.replace(/[^\w]/g,"_"))}">${opts.map(o=>`<option value="${e(o)}">`).join("")}</datalist>`:""}`;};
     const body=M.items.map((it,i)=>{const hide=off&&i>0,gone=hide&&/^yes$/i.test(g0)&&!it.isNew;if(hide&&!gone)return "";
       const lab=`${e(it.t==="f"?it.label:"")}${it.isNew?' <span class="o1-tg ch">本船原本沒有這欄</span>':""}`;
       if(gone)return `<div class="pq-fl gone"><span>${it.t==="f"?e(it.label):"（表格）"}</span><s>${it.t==="f"?e(it.val):"…"}</s><small class="hint">選 No 後 OCIMF 會自動收起這欄</small></div>`;
       if(it.t==="f")return `<div class="pq-fl"><span>${lab}</span>${inp(it.key,v(it),it.val,it.kind,it.opts,it.isNew)}</div>`;
-      return `<div class="pq-tbw"><table class="pq-et"><thead><tr><th></th>${it.hdr.map(h=>`<th>${e(h)}</th>`).join("")}</tr></thead><tbody>${it.rows.map(rw=>`<tr><th>${e(rw.label)}</th>${rw.cells.map((c,j)=>{const key=it.key+"#"+rw.label+"#"+(j+1),val=ed[key]!=null?ed[key]:c;return `<td>${inp(key,val,c,it.dateCol[j]?"date":"txt",null)}</td>`;}).join("")}</tr>`).join("")}</tbody></table></div>`;}).join("");
+      return `<div class="pq-tbw"><table class="pq-et"><thead><tr><th></th>${it.hdr.map(h=>`<th>${e(h)}</th>`).join("")}</tr></thead><tbody>${it.rows.map(rw=>`<tr><th>${e(rw.label)}</th>${rw.cells.map((c,j)=>{const key=it.key+"#"+rw.label+"#"+(j+1),val=ed[key]!=null?ed[key]:c;const cc=it.colCh&&it.colCh[j];return `<td>${inp(key,val,c,it.dateCol[j]?"date":cc?(cc.multi?"multi":"sel"):"txt",cc?cc.o:null)}</td>`;}).join("")}</tr>`).join("")}</tbody></table></div>`;}).join("");
     const evq=C.EV[k]&&/^yes$/i.test(g||C.first(r.b[3]));
     return `<div class="card pq-q ${df.length?"edited":""}" id="${id}"><div class="o1-dr"><b class="qn">${e(k)}</b><b>${e(r.zh)}</b><span class="sp"></span>${df.length?`<span class="o1-tg ok">改了 ${df.length} 格</span><button class="btn sm" type="button" onclick="PiqShip.undo('${e(k)}')">↺ 還原這題</button>`:""}</div>
       <div class="pq-en">${e(r.q)}</div><div class="o1-tgs">${this.tagH(r)}</div>
       <div class="pq-fs">${body}</div>
       ${evq?`<label class="pq-evk"><input type="checkbox" data-ev="${e(k)}" ${this.EVK[k]?"checked":""}> 📎 <b>${e(C.EV[k].doc)}</b> 正本在船上，內容跟 PIQ 填的一樣<small class="hint">（檢查官會看：${C.EV[k].need.map(e).join("；")}）</small></label>`:""}
       ${df.length?`<div class="pq-dfl">${df.map(x=>`<div>✏️ ${e(x.lb)}：<s>${e(x.o||"（空白）")}</s> → <b>${e(x.n||"（清空）")}</b></div>`).join("")}</div>`:""}</div>`;},
-  bindEd(B){B.querySelectorAll(".pq-in").forEach(el=>{const h=()=>{const k=el.dataset.k,key=el.dataset.key;let v=el.value;if(el.dataset.date)v=v?C.ocDate(new Date(v+"T00:00:00")):"";
-      this.ED[k]=this.ED[k]||{};const b=C.mapOf(this.doc())[k];const M=C.model(b[3],this.fleetL(k));const it=M.items.find(x=>key===x.key||key.startsWith(x.key+"#"));
+  bindEd(B){/* 勾選 → 合成「A, B」放進隱藏欄位，再走一般存檔 */
+    B.querySelectorAll(".pq-ms").forEach(w=>{const hid=w.querySelector(".pq-in");w.querySelectorAll(".pq-mc").forEach(cb=>cb.addEventListener("change",()=>{hid.value=[...w.querySelectorAll(".pq-mc:checked")].map(x=>x.value).join(", ");hid.dispatchEvent(new Event("change"));}));});
+    /* 下拉選「其他（自己輸入）」→ 換成文字框 */
+    B.querySelectorAll("select.pq-in").forEach(el=>el.addEventListener("change",ev=>{if(el.value!=="__other")return;ev.stopImmediatePropagation();const t=document.createElement("input");t.className=el.className;t.dataset.k=el.dataset.k;t.dataset.key=el.dataset.key;t.placeholder="自己輸入（照 OCIMF 網站的寫法）";el.replaceWith(t);this.bindIn(t);t.focus();},true));
+    B.querySelectorAll(".pq-in").forEach(el=>this.bindIn(el));
+    B.querySelectorAll("input[data-ev]").forEach(el=>el.onchange=()=>{const k=el.dataset.ev;if(el.checked)this.EVK[k]=true;else delete this.EVK[k];this.touch();});},
+  bindIn(el){const h=()=>{const k=el.dataset.k,key=el.dataset.key;let v=el.value;if(el.dataset.date)v=v?C.ocDate(new Date(v+"T00:00:00")):"";
+      this.ED[k]=this.ED[k]||{};const b=C.mapOf(this.doc())[k];const M=C.model(b[3],this.fleetL(k),k);const it=M.items.find(x=>key===x.key||key.startsWith(x.key+"#"));
       let orig="";if(it){if(it.t==="f")orig=it.val;else{const m=/#(.*)#(\d+)$/.exec(key);const rw=m&&it.rows.find(x=>x.label===m[1]);orig=rw?(rw.cells[+m[2]-1]||""):"";}}
       if(v===orig||(el.dataset.date&&v&&orig&&C.same(v,orig)))delete this.ED[k][key];else this.ED[k][key]=v;if(!Object.keys(this.ED[k]).length)delete this.ED[k];
       this.touch();/* Yes／No 會開關子欄位、改了幾格要更新 → 只重畫這一題 */this.reCard(k);};
-      el.addEventListener("change",h);});
-    B.querySelectorAll("input[data-ev]").forEach(el=>el.onchange=()=>{const k=el.dataset.ev;if(el.checked)this.EVK[k]=true;else delete this.EVK[k];this.touch();});},
+      el.addEventListener("change",h);},
   reCard(k){const el=document.getElementById("pqe_"+k.replace(/[^\w]/g,"_"));const r=this.rows().find(x=>x.k===k);if(!el||!r)return;const w=document.createElement("div");w.innerHTML=this.qCard(r);const n=w.firstElementChild;el.replaceWith(n);this.bindEd(n);this.bar();},
   edBar(){const nE=this.edCount(),nv=Object.keys(this.EVK).filter(k=>this.EVK[k]).length;
     return `<div class="o1-bar ${nE||nv?"":"nt"}" id="pqEdBar"><span>${nE||nv?`📌 你改了 <b>${nE}</b> 格${nv?`、勾了 ${nv} 份報告在船上`:""}，還沒送出公司`:"還沒有修改"}${this.dAt?`<small class="hint">　草稿 ${e(fmtT(this.dAt))}${this.dirty?"（只存在這台電腦）":"（已存雲端）"}</small>`:""}</span><span class="sp"></span>
