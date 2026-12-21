@@ -197,6 +197,10 @@ table.o1-t{width:100%;border-collapse:separate;border-spacing:0;font-size:13px}
 .o1-t th.pv{background:#eef0f2}.o1-t th.me{background:#fff1e2;color:#8a4a10}.o1-t th.ss{background:#e9f1f9;color:#1f4f7d}
 .o1-t td{padding:6px 8px;border-bottom:1px solid #edf1f4;vertical-align:top}
 .o1-chap td{background:#f7f9fb;font-weight:800;color:var(--navy);font-size:12.5px;padding:5px 8px;scroll-margin-top:110px}
+.o1-row.stay td{background:#f1faf4}.o1-row.stay td.qn::after{content:" ✔";color:var(--ok)}
+.o1-sum.c6{grid-template-columns:repeat(6,minmax(0,1fr))}
+@media(max-width:1000px){.o1-sum.c6{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:700px){.o1-sum.c6{grid-template-columns:repeat(2,minmax(0,1fr))}.o1-sum.c6 button:first-child{grid-column:auto}}
 .o1-row{cursor:pointer}.o1-row:hover td{background:#fafcfe}.o1-row.open td{background:#f2f7fc}.o1-row.okd td.qn{color:var(--ok)}
 .o1-q{min-width:200px;max-width:380px}.o1-tgs{margin-top:2px;display:flex;flex-wrap:wrap;gap:3px}
 .o1-tg{font-size:11px;font-weight:700;border-radius:99px;padding:0 7px;border:1px solid}.o1-tg.cf{background:#fff0de;color:#8a4a10;border-color:#f0d2b0}.o1-tg.ch{background:#fff8d6;color:#7a6000;border-color:#ecdc8c}
@@ -927,7 +931,7 @@ load().catch(e=>{$("#body").innerHTML=`<div class="empty">讀取失敗：${esc(e
 /* ════ 2026-12-15 使用者「改」：🔍 HVPQ 檢查（單一畫面）
    要確認的題目＋比對（上一版／同型船）＋日期健檢＋交接注意 合成一頁；點一列在下面展開：✔ 維持現況（hvpq_own_<本船>，同「✓ 沒錯」）
    或 ✏️ 要修改（直接改 HVPQ 欄位＝線上編輯器同一份草稿 hvpq_draft_<本船>），最後 📤 送出公司（Tool.askSubmit）。舊分頁保留在「舊畫面」。 ════ */
-const One={col:"all",f:"left",open:null,q:"",only:true,ch:"",
+const One={col:"all",f:"left",open:null,q:"",only:true,ch:"",stay:new Set(), /* 2026-12-21 使用者：確認／修改後不要馬上從清單消失 → 這次打開確認過的題目留在「還沒確認」清單、標 ✔，重新整理才收掉；另有「已確認／已修改」卡片 */
   /* 2026-12-17 使用者：平台首頁「需確認」要跟這裡「還沒確認」一樣 → 船上打開時把還沒確認的題目存 app_db hvpq_left_<船>（預覽不存；同一版 PDF 才用） */
   pubLeft(date,N){if(PV)return 0;const ks=N.filter(r=>!r.ok).map(r=>r.k),sig=JSON.stringify([date,ks,N.length]);if(sig===this._ls)return 0;this._ls=sig;clearTimeout(this._lt);
     this._lt=setTimeout(async()=>{try{const c=await getKey("hvpq_left_"+SHIP);if(c&&JSON.stringify([c.date,c.ks,c.tot])===sig)return;await setKey("hvpq_left_"+SHIP,{date,ks,n:ks.length,tot:N.length,at:Date.now()});}catch(e){console.warn("pubLeft",e);}},2500);return 0;},
@@ -956,6 +960,7 @@ const One={col:"all",f:"left",open:null,q:"",only:true,ch:"",
       r.mine=VerL.mine(k);
       r.ok=!!(r.keep||r.mine!=null||r.sent||r.done);return r;});},
   F:{left:{t:"還沒確認",d:"全部要看的題目，確認一題少一題",c:"#1a4c75",f:r=>r.need&&!r.ok,tot:1},
+     okd:{t:"已確認／已修改",d:"確認過、改過或已送出的題目",c:"#2e7d4f",f:r=>r.ok},
      cf:{t:"跟姊妹船不一樣",d:"或空白，確認本船對不對",c:"#d97a2b",f:r=>!!r.cat},
      ch:{t:"這一版改了",d:"公司上傳更新後的 PDF 時變了，確認改對",c:"#c9a000",f:r=>r.chg},
      dt:{t:"日期要更新",d:"證書／檢驗過期或快到期",c:"#c0392b",f:r=>!!r.dt},
@@ -966,6 +971,7 @@ const One={col:"all",f:"left",open:null,q:"",only:true,ch:"",
     if(r.done)return `<span class="o1-st g">✓ 已生效（${e(fmtD(S.docs[SHIP].date))} 更新後的 PDF）</span>`;
     if(r.sent){const c=(r.sent.chg||[]).find(c=>c.n===baseQ(r.k));return `<span class="o1-st s">📤 已送出${c?"「"+e(String(c.v||"（清空）").slice(0,60))+"」":""}<small>${e(HL.VL(SHIP,r.sent))}，${r.sent.st==="ok"?"海技已上傳 OCIMF，等更新後的 PDF":"等海技上傳 OCIMF"}</small></span>`;}
     if(r.mine!=null)return `<span class="o1-st o">✏️ 我改成「${e(String(r.mine).slice(0,60))}」<small>還沒送出</small></span>`;
+    if(r.keep)return `<span class="o1-st g">✔ 已確認維持現況${r.keep.why?`<small>${e(String(r.keep.why).slice(0,80))}</small>`:""}</span>`;
     return "";},
   tags(r){const t=[];if(r.cat&&this.col!=="ver")t.push(`<span class="o1-tg cf">${r.cat==="r"?"空白":"跟姊妹船不一樣"}</span>`);if(r.chg&&this.col!=="sis")t.push('<span class="o1-tg ch">這一版改了</span>');
     if(r.dt)t.push(`<span class="o1-tg ${r.dt.lv==="r"?"dr":"do"}">📅 ${r.dt.lv==="r"?"日期異常":"日期請留意"}</span>`);if(r.ca)t.push(citedTag(r.k));
@@ -976,14 +982,14 @@ const One={col:"all",f:"left",open:null,q:"",only:true,ch:"",
     if(!this.hasPrev()&&(this.col==="all"||this.col==="ver")){if(this.col==="ver"&&this.f==="ch")this.f="cf";this.col=this.col==="ver"?"sis":this.col;}
     const d=S.docs[SHIP],e=esc,L=this.rows(),sis=this.sis(),hp=this.hasPrev();
     const N=L.filter(r=>r.need),q=this.q.toLowerCase();const F=this.F[this.f]||this.F.left;
-    const show=L.filter(r=>(!q||(r.k+" "+r.q).toLowerCase().includes(q))&&(this.only?(r.need&&F.f(r)):true));
+    const show=L.filter(r=>(!q||(r.k+" "+r.q).toLowerCase().includes(q))&&(this.only?(r.need&&(F.f(r)||(this.f==="left"&&this.stay.has(r.k)))):true));
     const sp=hp&&(this.col==="all"||this.col==="ver"),ss=sis.length&&(this.col==="all"||this.col==="sis");
     const nc=3+(sp?1:0)+(ss?sis.length:0);
     /* 章節目錄 */
     const CH=[];show.forEach(r=>{let c=CH.find(x=>x.n===r.ch);if(!c){c={n:r.ch,left:0,bad:0,cnt:0};CH.push(c);}c.cnt++;if(r.need&&!r.ok)c.left++;if(r.dt&&r.dt.lv==="r")c.bad++;});
     let h="",last="";show.forEach(r=>{if(r.ch!==last){last=r.ch;h+=`<tr class="o1-chap" id="o1ch_${e(r.ch)}"><td colspan="${nc}">${e(this.chName(r.ch))}</td></tr>`;}
       const op=this.open===r.k;
-      h+=`<tr class="o1-row ${op?"open":""} ${r.ok?"okd":""}" data-k="${e(r.k)}"><td class="qn">${e(r.k)}</td><td class="o1-q"><div>${e(r.q)}</div><div class="o1-tgs">${this.tags(r)}</div></td>
+      h+=`<tr class="o1-row ${op?"open":""} ${r.ok?"okd":""} ${this.stay.has(r.k)&&r.ok?"stay":""}" data-k="${e(r.k)}"><td class="qn">${e(r.k)}</td><td class="o1-q"><div>${e(r.q)}</div><div class="o1-tgs">${this.tags(r)}</div></td>
         ${sp?`<td class="o1-v pv ${r.chg?"chg":""}" data-l="上一版">${r.chg?`<s>${this.cell(r.p,r.k)}</s>`:this.cell(r.p,r.k)}</td>`:""}
         <td class="o1-v me ${r.chg?"chg":""} ${r.cat==="o"?"df":""} ${r.cat==="r"?"bk":""}" data-l="本船這一版">${this.cell(r.v,r.k)}${r.dt?`<div><span class="o1-dp ${r.dt.lv}">📅 ${r.dt.lv==="r"?"異常":"留意"}</span></div>`:""}${this.stat(r)}</td>
         ${ss?sis.map(s=>{const x=valOf(S.docs[s],r.k);return `<td class="o1-v ss ${NZ(x)!==NZ(r.v)?"df":""}" data-l="同型船 ${e(s)}">${this.cell(x,r.k)}</td>`;}).join(""):""}</tr>`;
@@ -996,7 +1002,7 @@ const One={col:"all",f:"left",open:null,q:"",only:true,ch:"",
     B.innerHTML=`<div class="o1-basis">📌 比對依據：公司上傳 OCIMF 的正式版 PDF　本船 <b>這一版 ${e(fmtD(d.date))}</b>${hp?`　vs　上一版 ${e(fmtD(d.prev.date))}`:"　（還沒有上一版）"}　｜同型船 ${sis.map(s=>`${e(s)}（${e(fmtD(S.docs[s].date))}）`).join("、")||"—"}</div>
       <div class="o1-ctl"><span class="o1-lab">本船這一版要跟誰比？</span><span class="o1-vw">${vbtn("all",'<i class="g"></i><i class="o"></i><i class="b"></i><i class="b"></i>',"都比","上一版＋同型船",!hp)}${vbtn("ver",'<i class="g"></i><i class="o"></i>',"跟上一版比","這一版改了什麼",!hp)}${vbtn("sis",'<i class="o"></i><i class="b"></i><i class="b"></i>',"跟同型船比","跟姊妹船哪裡不一樣")}</span>
         <input class="in" id="o1q" placeholder="🔍 搜尋題號／題目" value="${e(this.q)}"><label class="hint"><input type="checkbox" id="o1only" ${this.only?"checked":""}> 只列需要看的題目</label></div>
-      <div class="o1-sum">${Object.entries(this.F).filter(([k])=>this.cardOk(k)).map(([k,x])=>`<button type="button" style="--c:${x.c}" class="${this.f===k&&this.only?"on":""}" onclick="One.f='${k}';One.only=true;One.open=null;One.paint()"><b>${L.filter(r=>x.tot?x.f(r):r.need&&x.f(r)).length}${x.tot?`<small> / ${N.length} 題</small>`:""}</b><span class="ft">${x.t}</span><span class="fd">${x.d}</span></button>`).join("")}</div>
+      <div class="o1-sum${this.col==="all"?" c6":""}">${Object.entries(this.F).filter(([k])=>this.cardOk(k)).map(([k,x])=>`<button type="button" style="--c:${x.c}" class="${this.f===k&&this.only?"on":""}" onclick="One.f='${k}';One.only=true;One.open=null;One.paint()"><b>${L.filter(r=>x.tot?x.f(r):r.need&&x.f(r)).length}${x.tot?`<small> / ${N.length} 題</small>`:""}</b><span class="ft">${x.t}</span><span class="fd">${x.d}</span></button>`).join("")}</div>
       ${this.col!=="all"?`<div class="o1-mh">${this.col==="ver"?"📋 只看<b>這一版改了</b>的題目（上一版 → 這一版）":"🚢 只看<b>跟姊妹船不一樣</b>、空白的題目"}；還沒確認、日期、以前被開過等全部項目，請按「都比」。</div>`:""}
       ${bar}
       <div class="o1-lay"><aside class="o1-toc"><div class="th">章節<span>還沒確認</span></div>${CH.map(c=>`<button type="button" class="${this.ch===c.n?"on":""}" onclick="One.go('${e(c.n)}')"><span>${HVPQ_ZH.chHtml(c.n)}</span>${c.bad?`<i class="b r" title="日期異常">${c.bad}</i>`:""}${c.left?`<i class="b">${c.left}</i>`:'<i class="b g">✓</i>'}</button>`).join("")||'<div class="hint" style="padding:8px;color:#9fb6c9">沒有題目</div>'}</aside>
@@ -1037,14 +1043,14 @@ const One={col:"all",f:"left",open:null,q:"",only:true,ch:"",
     this.open=nx||null;this.mode=null;this.paint();if(nx){const el=document.querySelector(`tr.o1-row[data-k="${nx}"]`);if(el)el.scrollIntoView({block:"center",behavior:"smooth"});}},
   async keep(k){const why=(($("#o1why")||{}).value||"").trim();if(!why){toast("⚠ 請寫原因（例：本船設備不同）",true);const i=$("#o1why");if(i)i.focus();return;}
     const by=await needWho();if(!by)return;const v=valOf(S.docs[SHIP],k);
-    try{await ownSet(k,{val:v,why,by,at:Date.now(),src:"ship"});toast("✔ 已確認維持現況");this.next(k);}catch(e){toast("⚠ 沒有存進雲端："+e.message,true);}},
+    try{await ownSet(k,{val:v,why,by,at:Date.now(),src:"ship"});this.stay.add(k);toast(`✔ 已確認 ${k}（維持現況），清單上會留著標 ✔`);this.next(k);}catch(e){toast("⚠ 沒有存進雲端："+e.message,true);}},
   async unkeep(k){try{await ownSet(k,null);this.mode=null;this.paint();}catch(e){toast("⚠ "+e.message,true);}},
   async saveFix(k){if(PV)return;const id=VerL.idOf(k);if(id&&!Object.prototype.hasOwnProperty.call(Ed.edits,id)&&VerL.mine(k)==null){
       /* 2026-12-21 .ocimf 已經是這個值（跟 PDF 不同）→ 當作確認，記下來，這一題就不再列「還沒確認」 */
       const bd=VerL.baseDiff(k);if(bd){const by=await needWho();if(!by)return;
-        try{await ownSet(k,{val:valOf(S.docs[SHIP],k),why:`本船 .ocimf 已經是「${bd.v||"空白"}」（PDF 還是「${bd.pdf||"空白"}」），以 .ocimf 為準`,by,at:Date.now(),src:"ship"});toast(`✔ 已確認：本船 .ocimf 已經是「${bd.v||"空白"}」，送出時會一起送`);this.next(k);}catch(e){toast("⚠ 沒有存進雲端："+e.message,true);}return;}
+        try{await ownSet(k,{val:valOf(S.docs[SHIP],k),why:`本船 .ocimf 已經是「${bd.v||"空白"}」（PDF 還是「${bd.pdf||"空白"}」），以 .ocimf 為準`,by,at:Date.now(),src:"ship"});this.stay.add(k);toast(`✔ 已確認：本船 .ocimf 已經是「${bd.v||"空白"}」，送出時會一起送`);this.next(k);}catch(e){toast("⚠ 沒有存進雲端："+e.message,true);}return;}
       toast("這一格還沒改；不用改請選「✔ 維持現況」",true);return;}
-    const ok=await Tool.saveDraft(true);if(!ok)return;toast(`✓ 已存到草稿（共 ${VerL.nEdit()} 個欄位），全部看完記得送出公司`);this.next(k);},
+    const ok=await Tool.saveDraft(true);if(!ok)return;this.stay.add(k);toast(`✓ ${k} 已存到草稿（共 ${VerL.nEdit()} 個欄位），清單上會留著標 ✏️；全部看完記得送出公司`);this.next(k);},
   async send(){if(PV)return;if(!await VerL.ensureEd())return;if(Tool.dirty()){const ok=await Tool.saveDraft(true);if(!ok)return;}Tool.askSubmit();},
   loadOc(){if(PV)return;S.tab="ed";paint();setTimeout(()=>{const f=$("#edFile");if(f)f.click();},300);}
 };
