@@ -1996,6 +1996,8 @@ document.getElementById("btnSubmit").addEventListener("click", async ()=>{
     });
     if(!res.ok){ const t = await res.text().catch(()=>""); throw new Error(t.slice(0,200)); }
     try{ localStorage.removeItem(LS_KEY); localStorage.removeItem(LS_KEY+"_co"); }catch(e){}
+    /* 2026-12-21 在船上平台右邊打開時：送出成功就通知左邊清單重新讀 */
+    try{ if(window.parent!==window&&parent.PSplit&&parent.PSplit.refresh) parent.PSplit.refresh(true); }catch(e){}
     downloadExcelFile(payload, true); // 送出成功後自動連帶下載一份 Excel 存底，船上不用再多按一次
     exportDraftWordFile(true); // 同時下載一份 Word（.doc），可直接閱讀列印，方便船上/督導留存查看
     exportDraftFile(true); // 同時自動下載一份 .json 完整備份（含照片本尊），萬一雲端那筆之後有疑義，手邊仍有原始資料可查對

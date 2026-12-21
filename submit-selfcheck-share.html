@@ -1622,6 +1622,8 @@ async function reviewSubmit(){
   document.getElementById("reviewBody").innerHTML=`<div style="text-align:center;padding:30px 10px"><div style="font-size:36px">⏳</div><h3 style="margin:8px 0;color:var(--navy)">送出中…</h3><p class="hint">請稍候，正在送出給公司</p></div>`;
   const ok=await submitAll();
   if(ok){
+    /* 2026-12-21 在船上平台右邊打開時：送出成功就通知左邊清單重新讀（船長反映要重新登入才更新） */
+    try{if(window.parent!==window&&parent.PSplit&&parent.PSplit.refresh)parent.PSplit.refresh(true);}catch(e){}
     const openN=(draft.items||[]).filter(it=>it.status==="similar"&&!it.closed).length;
     document.getElementById("reviewBody").innerHTML=`<div style="text-align:center;padding:24px 10px"><div style="font-size:40px;color:var(--ok)">✓</div><h3 style="margin:8px 0;color:var(--ok)">已完成送出</h3>
       <p class="hint" style="text-align:left;background:#f7f9f9;border-radius:8px;padding:10px 12px;line-height:1.8">公司端已經收到本船這次的作答。${openN?`<br>📌 還有 <b>${openN}</b> 項「需後續追蹤」尚未結案，處理完成後請回到同一條連結勾選「已完成改善（結案）」，再按一次送出。`:"<br>目前沒有未結案的項目，不需要再做任何事。"}<br>如需留存，可按頁面上的「下載 Excel／PDF」。</p></div>`;

@@ -1617,6 +1617,8 @@ $("#refMonth").addEventListener("change",renderRef);
       document.body.classList.toggle("ps-full",innerWidth<1100);this.sync();
     },
     full(){document.body.classList.toggle("ps-full");this.sync();},
+    /* 2026-12-21 右邊送出成功 → 左邊清單馬上重新讀（不用關右邊、不用重新登入）；送出後關閉不再問「還在填寫中」 */
+    refresh(sent){if(sent)this.editing=false;try{if(typeof loadAll==="function"&&D&&D.ship)loadAll(D.ship).then(()=>{const on=document.querySelector(".page.on");const k=on&&on.id.replace("p-","");if(k&&RENDER[k])RENDER[k]();});}catch(e){}},
     close(force){
       if(!force&&!this.leaveOk())return;
       const p=$("#psPanel");if(p)p.remove();const v=$("#airViewOv");if(v)v.remove();
