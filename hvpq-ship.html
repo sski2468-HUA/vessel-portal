@@ -145,7 +145,7 @@ html.pgfull.pgmx #bn{display:none!important}
 html.pgfull.pgmx #st{display:flex!important;flex:none}html.pgfull.pgmx #fullBack{display:none!important}html.pgfull.pgmx main{padding-top:8px!important}html.pgfull.pgmx .st-man{display:inline-flex!important}
 /* 2026-12-09 畫面窄時「操作說明」被右邊全螢幕鈕蓋住 → 窄畫面縮成「📖 說明」，並留出全螢幕鈕的位置 */
 @media(max-width:1180px){.st .stg{display:none!important}.st button{padding:6px 8px!important}.st .st-man{font-size:0!important;padding:5px 9px!important}.st .st-man::before{content:"📖 說明";font-size:12.5px}}
-.st .st-man{position:relative;z-index:1}.st .st-man+button#pgFullBtn{margin-left:6px!important}
+.st .st-man{position:relative;z-index:1}.st .st-tour{margin-left:6px}@media(max-width:1180px){.st .st-man.st-tour::before{content:"🎬 動畫"}}.st .st-man+button#pgFullBtn{margin-left:6px!important}
 .nt-tl{color:#2f6690;font-weight:700;text-decoration:underline;cursor:pointer;white-space:nowrap}
 /* 2026-12-16 右視窗改成分割：左邊內容讓出空間；左緣把手可拖拉寬度（記在這台電腦） */
 #side{width:var(--sw,min(560px,46vw))}#side.vl-wide{width:var(--sw,min(640px,60vw))}
@@ -168,7 +168,7 @@ body.rzing{user-select:none;cursor:col-resize}body.rzing iframe{pointer-events:n
   <!-- 2026-12-09 使用者：比照主系統，功能欄全部展開，前面註記 檢查前／參考／其他（原「其他 ▾」下拉拿掉；id 不變） -->
   <div class="st" id="st"><span class="stg">檢查前</span><button class="on" data-t="chk" title="上一版、這一版、同型船一起比；日期健檢、交接注意也在這一頁">🔍 HVPQ 檢查<span class="n" id="nChk" style="display:none"></span></button><span class="o1-old" style="display:none"><button data-t="list">📋 要確認的題目<span class="n" id="nTodo" style="display:none"></span></button><button data-t="mx">🔍 比對<span class="n" id="nChg" style="display:none;background:var(--ok)"></span></button><button data-t="date">📅 日期健檢<span class="n" id="nDate" style="display:none"></span></button></span>
     <span class="stg">參考</span><button data-t="note" style="display:none">📝 交接注意</button><button data-t="memo">📢 公司提醒<span class="n" id="nMemo" style="display:none"></span></button>
-    <span class="stg">其他</span><button data-t="ed">✏️ 線上 HVPQ 編輯<span class="n or" id="nDraft" style="display:none">草稿</span></button><button data-t="mine">🗂 送出紀錄／下載 HVPQ<span class="n bl" id="nMine" style="display:none"></span></button><button class="chat" id="chatBtn" type="button">📌 督導建議<span class="n" id="nChat" style="display:none"></span></button><span id="nMore" style="display:none"></span><a class="st-man" href="hvpq-manual-ship.html" target="_blank" rel="noopener" title="HVPQ 工具操作說明（另開視窗，可列印）">📖 操作說明</a><button class="fs" id="pgFullBtn" type="button" title="HVPQ 工具放大蓋滿整個船上平台畫面（Esc 回來）">⛶ 全螢幕</button></div>
+    <span class="stg">其他</span><button data-t="ed">✏️ 線上 HVPQ 編輯<span class="n or" id="nDraft" style="display:none">草稿</span></button><button data-t="mine">🗂 送出紀錄／下載 HVPQ<span class="n bl" id="nMine" style="display:none"></span></button><button class="chat" id="chatBtn" type="button">📌 督導建議<span class="n" id="nChat" style="display:none"></span></button><span id="nMore" style="display:none"></span><a class="st-man" href="hvpq-manual-ship.html" target="_blank" rel="noopener" title="HVPQ 工具操作說明（另開視窗，可列印）">📖 操作說明</a><a class="st-man st-tour" href="hvpq-tour.html" target="_blank" rel="noopener" title="HVPQ／PIQ 操作動畫（另開視窗，像影片一步一步示範）">🎬 操作動畫</a><button class="fs" id="pgFullBtn" type="button" title="HVPQ 工具放大蓋滿整個船上平台畫面（Esc 回來）">⛶ 全螢幕</button></div>
   <div id="bn"></div>
 <style>/* 2026-12-15 🔍 HVPQ 檢查（單一畫面） */
 .o1-basis{font-size:12.5px;color:#4a5a66;background:#fff;border:1px solid var(--line);border-radius:10px;padding:7px 12px;margin-bottom:8px}
@@ -1103,5 +1103,5 @@ table.pq-sumt{width:100%;border-collapse:collapse;font-size:12.5px;margin-top:6p
   .pq-t td.o1-v::before,.pq-t td[data-l]::before{content:attr(data-l);display:block;font-size:11px;color:var(--ink2);font-weight:700}}
 </style>
 <script src="piq-core.js?v=20261221"></script>
-<script src="piq-ship.js?v=20261221"></script>
+<script src="piq-ship.js?v=20261221c"></script>
 </body></html>
