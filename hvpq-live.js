@@ -179,7 +179,9 @@ const HL={o:null,subs:{},chat:{},cur:null,_poll:null,
   /* 更新後的 PDF 上傳後逐筆核對（同一欄位後來又改過，以最新那版為準，舊版那欄算通過） */
   check(s,doc){const A=this.subsOf(s).filter(x=>this.act(x)),own={};A.slice().reverse().forEach(x=>(x.chg||[]).forEach(c=>{if(c&&c.n)own[c.n]=x.v;}));
     return A.map(x=>{const rows=(x.chg||[]).filter(c=>c&&c.n).map(c=>{const b=this.pdfB(doc,c.n);const later=own[c.n]!==x.v;
-      return {n:c.n,q:c.q,t:c.t,v:c.v,pdf:b?(b.n>0?b.n+" 列":b.a||""):null,ok:later?true:this.pdfHas(doc,c),later:later?own[c.n]:0};});
+      /* 2026-12-22 1.1.1（HVPQ 完成日期）上傳 OCIMF 時公司會改成當天，PDF 日期不早於船上送的日期就算對 */
+      let ok=later?true:this.pdfHas(doc,c);if(ok!==true&&!later&&c.n==="1.1.1"&&b){const D=x=>{const t=Date.parse(String(x||"").trim().replace(/(\d{1,2})[-\/ ]([A-Za-z]{3,})[-\/ ](\d{4})/,"$1 $2 $3"));return isNaN(t)?null:t;};const pa=D(b.a),sv=D(c.v);if(pa!==null&&(sv===null||pa>=sv-864e5))ok=true;}
+      return {n:c.n,q:c.q,t:c.t,v:c.v,pdf:b?(b.n>0?b.n+" 列":b.a||""):null,ok,later:later?own[c.n]:0};});
       return {x,rows,all:rows.length?rows.every(r=>r.ok===true):x.st==="ok"};});},
   /* 流程狀態列：PDF → 船上送出 → 海技審核後上傳 OCIMF → 下載更新後的 PDF 上傳平台 → 自動核對 */
   flowHtml(s,doc,o){o=o||{};const e=x=>this.esc(x),fd=o.fmtD||(x=>x),days=t=>t?Math.max(0,Math.floor((Date.now()-t)/864e5)):0,wt=t=>{const d=days(t);return d?`已等 ${d} 天`:"今天剛到這一步"};
