@@ -267,7 +267,7 @@ function ui(){$("#bPlay").textContent=playing?"⏸ 暫停":"▶ 播放";$("#no")
   [...$("#chs").querySelectorAll("button")].forEach(b=>b.classList.toggle("on",+b.dataset.c===S[I].ch));}
 function play(){playing=!playing;if(!playing&&synth)synth.cancel();ui();if(playing){if(done)run(I<S.length-1?I+1:0);else run(I);}}
 function go(n){if(synth)synth.cancel();run(n);}
-$("#chs").innerHTML=`<span class="g">⚓ HVPQ</span>`+CH.map((c,j)=>(j===6?`<span class="g">🧾 PIQ</span>`:"")+`<button type="button" class="${c[1]}" data-c="${j}">${j+1}. ${c[0]}</button>`).join("");
+$("#chs").innerHTML=`<span class="g">⚓ HVPQ</span>`+CH.map((c,j)=>(j===6?`<span style="flex-basis:100%;height:0"></span><span class="g">🧾 PIQ</span>`:"")+`<button type="button" class="${c[1]}" data-c="${j}">${j+1}. ${c[0]}</button>`).join("");
 $("#chs").onclick=ev=>{const b=ev.target.closest("button");if(b)go(S.findIndex(s=>s.ch===+b.dataset.c));};
 $("#bar").innerHTML=S.map(s=>`<i class="${CH[s.ch][1]==="p"?"p":""}" title="${s.cap.replace(/"/g,"")}"></i>`).join("");
 $("#bar").onclick=ev=>{const j=[...$("#bar").children].indexOf(ev.target);if(j>=0)go(j);};
