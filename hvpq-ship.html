@@ -166,7 +166,7 @@ body.rzing{user-select:none;cursor:col-resize}body.rzing iframe{pointer-events:n
   <div id="pv" style="display:none;background:#efe7f8;border:1px solid #7b4fa8;color:#3d2160;border-radius:8px;padding:8px 12px;margin-bottom:8px">👁 預覽模式：這是船上看到的畫面，不會寫入任何資料。</div>
   <!-- 2026-12-08 簡化（使用者「改」）：3 個主分頁（照清單改 → 比對參考 → 編輯器送出）＋其他 ▾ -->
   <!-- 2026-12-09 使用者：比照主系統，功能欄全部展開，前面註記 檢查前／參考／其他（原「其他 ▾」下拉拿掉；id 不變） -->
-  <div class="st" id="st"><span class="stg">檢查前</span><button class="on" data-t="chk" title="上一版、這一版、同型船一起比；日期健檢、交接注意也在這一頁">🔍 HVPQ 檢查<span class="n" id="nChk" style="display:none"></span></button><span class="o1-old" style="display:none"><button data-t="list">📋 要確認的題目<span class="n" id="nTodo" style="display:none"></span></button><button data-t="mx">🔍 比對<span class="n" id="nChg" style="display:none;background:var(--ok)"></span></button><button data-t="date">📅 日期健檢<span class="n" id="nDate" style="display:none"></span></button></span>
+  <div class="st" id="st"><span class="stg">檢查前</span><button class="on" data-t="chk" title="上一版、這一版、同型船一起比；日期健檢、交接注意也在這一頁">🔍 HVPQ 檢查<span class="n rdot" id="nChk" title="還有題目還沒確認" style="display:none"></span></button><span class="o1-old" style="display:none"><button data-t="list">📋 要確認的題目<span class="n" id="nTodo" style="display:none"></span></button><button data-t="mx">🔍 比對<span class="n" id="nChg" style="display:none;background:var(--ok)"></span></button><button data-t="date">📅 日期健檢<span class="n" id="nDate" style="display:none"></span></button></span>
     <span class="stg">參考</span><button data-t="note" style="display:none">📝 交接注意</button><button data-t="memo">📢 公司提醒<span class="n" id="nMemo" style="display:none"></span></button>
     <span class="stg">其他</span><button data-t="ed">✏️ 線上 HVPQ 編輯<span class="n or" id="nDraft" style="display:none">草稿</span></button><button data-t="mine">🗂 送出紀錄／下載 HVPQ<span class="n bl" id="nMine" style="display:none"></span></button><button class="chat" id="chatBtn" type="button">📌 督導建議<span class="n" id="nChat" style="display:none"></span></button><span id="nMore" style="display:none"></span><a class="st-man" href="hvpq-manual-ship.html" target="_blank" rel="noopener" title="HVPQ 工具操作說明（另開視窗，可列印）">📖 操作說明</a><a class="st-man st-tour" href="hvpq-tour.html" target="_blank" rel="noopener" title="HVPQ／PIQ 操作動畫（另開視窗，像影片一步一步示範）">🎬 操作動畫</a><button class="fs" id="pgFullBtn" type="button" title="HVPQ 工具放大蓋滿整個船上平台畫面（Esc 回來）">⛶ 全螢幕</button></div>
   <div id="bn"></div>
@@ -1099,6 +1099,8 @@ table.pq-mt{border-collapse:collapse;margin:3px 0;font-size:11.5px}.pq-mt th,.pq
 .pq-evk{display:block;margin-top:8px;background:#faf6fe;border:1px solid #dccbef;border-radius:8px;padding:6px 10px;font-size:13px;cursor:pointer}.pq-evk small{display:block;margin-left:22px}
 .pq-dfl{margin-top:6px;font-size:12.5px;color:#245c3a;background:#eef7f1;border-radius:6px;padding:4px 8px;line-height:1.6}
 .pq-dlc{padding:10px 14px;margin-bottom:10px;border-left:4px solid #0f7a8a}.pq-hl{padding:3px 0;font-size:13px}
+/* 2026-12-22 HVPQ／PIQ 切換鈕、檢查分頁：紅字改紅點（不顯示數字，題數看卡片） */
+.rdot{font-size:0!important;line-height:0!important;width:9px!important;height:9px!important;min-width:0!important;padding:0!important;border-radius:50%!important;background:#d9473b!important;display:inline-block;vertical-align:super;margin-left:4px!important;box-shadow:0 0 0 2px #fff}
 .pq-sub{padding:10px 14px;margin-bottom:10px}.pq-st{font-size:12px;font-weight:800;border-radius:99px;padding:2px 10px}.pq-st.o{background:#fff0de;color:#8a4a10}.pq-st.b{background:#e5effa;color:#22548a}.pq-st.g{background:#e3f4ea;color:#226040}.pq-st.x{background:#fde8e8;color:#a52a1e}
 .pq-flow{display:flex;flex-wrap:wrap;margin:8px 0}.pq-stp{font-size:12px;padding:4px 12px 4px 16px;background:#e9eef2;color:#8195a0;clip-path:polygon(0 0,calc(100% - 8px) 0,100% 50%,calc(100% - 8px) 100%,0 100%,8px 50%);margin-right:-4px}.pq-stp.d{background:#0f7a8a;color:#fff}.pq-stp.c{background:#ffe1c2;color:#8a4b12;font-weight:800}.pq-stp.x{background:#fde8e8;color:#a52a1e;clip-path:none;border-radius:8px}
 table.pq-sumt{width:100%;border-collapse:collapse;font-size:12.5px;margin-top:6px}.pq-sumt th,.pq-sumt td{border-bottom:1px solid #edf1f4;padding:4px 6px;text-align:left;vertical-align:top}.pq-sumt th{background:#f4f7fa}
@@ -1109,5 +1111,5 @@ table.pq-sumt{width:100%;border-collapse:collapse;font-size:12.5px;margin-top:6p
   .pq-t td.o1-v::before,.pq-t td[data-l]::before{content:attr(data-l);display:block;font-size:11px;color:var(--ink2);font-weight:700}}
 </style>
 <script src="piq-core.js?v=20261222d"></script>
-<script src="piq-ship.js?v=20261222a"></script>
+<script src="piq-ship.js?v=20261222c"></script>
 </body></html>

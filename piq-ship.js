@@ -41,7 +41,7 @@ const PS={loaded:false,loading:null,docs:{},ix:{ships:{}},ev:{},cited:null,hits:
   diffK(k){const b=C.mapOf(this.doc())[k];if(!b||!this.ED[k])return [];return C.diff(b[3],this.fleetL(k),this.ED[k]);},
   pend(){return this.subs.filter(x=>x.st==="new"||x.st==="ok"||x.st==="done");},
   /* 要處理的題數（切換鈕、分頁上的紅色數字） */
-  todo(){const L=this.rows();return L.filter(r=>!(r.need&&this.isOk(r))&&r.tags.some(t=>t[0]==="due"||t[0]==="soon")||(r.ev&&r.ev.st!=="ok"&&!this.EVK[r.k])||r.sisDiff).length+this.subs.filter(x=>x.st==="ret").length;},
+  todo(){/* 2026-12-22 紅字＝「還沒確認」卡片的題數（＋被公司退回的次數），跟卡片對得上 */const L=this.rows();return L.filter(r=>r.need&&!this.isOk(r)).length+this.subs.filter(x=>x.st==="ret").length;},
   F:{left:{t:"還沒確認",d:"全部要看的題目，確認一題少一題",c:"#0f7a8a",f:r=>r.need&&!PiqShip.isOk(r),tot:1},
      okd:{t:"已確認／已修改",d:"確認沒問題、改過或已送出的題目",c:"#2e7d4f",f:r=>r.need&&PiqShip.isOk(r)},
      sis:{t:"跟同型船不一樣",d:"公司規定類，確認本船對不對",c:"#d97a2b",f:r=>!!r.sisDiff},
@@ -312,11 +312,11 @@ window.PiqShip=PS;
 const st=document.getElementById("st");if(!st)return;
 const mk=(t,h)=>{const b=document.createElement("button");b.type="button";b.dataset.t=t;b.className="pqb";b.innerHTML=h;b.onclick=()=>{S.tab=t;paint();window.scrollTo(0,0);};return b;};
 const bChk=st.querySelector('button[data-t="chk"]'),bMemo=st.querySelector('button[data-t="memo"]'),bChat=document.getElementById("chatBtn");
-if(bChk)bChk.after(mk("pchk",'🧾 PIQ 檢查<span class="n" id="nPchk" style="display:none"></span>'));
+if(bChk)bChk.after(mk("pchk",'🧾 PIQ 檢查<span class="n rdot" id="nPchk" title="還有題目還沒確認" style="display:none"></span>'));
 if(bMemo)bMemo.before(mk("pcit","📚 船隊被開過"));
 if(bChat){bChat.before(mk("ped",'✏️ PIQ 線上編輯<span class="n or" id="nPed" style="display:none">草稿</span>'));bChat.before(mk("pmine",'🗂 送出紀錄／下載 PIQ<span class="n" id="nPmine" style="display:none"></span>'));}
 const sw=document.createElement("div");sw.id="hpSw";
-sw.innerHTML=`<div class="sw"><button type="button" class="h" data-m="h"><span>⚓ HVPQ<i id="hpHv" style="display:none"></i></span><small>船舶細節問卷・匯出 .ocimf</small></button><button type="button" class="p" data-m="p"><span>🧾 PIQ<i id="hpPq" style="display:none"></i></span><small>檢查前問卷・期限／報告</small></button></div><span class="hp-h" id="hpHint"></span>`;
+sw.innerHTML=`<div class="sw"><button type="button" class="h" data-m="h"><span>⚓ HVPQ<i id="hpHv" class="rdot" title="HVPQ 還有題目還沒確認" style="display:none"></i></span><small>船舶細節問卷・匯出 .ocimf</small></button><button type="button" class="p" data-m="p"><span>🧾 PIQ<i id="hpPq" class="rdot" title="PIQ 還有題目還沒確認" style="display:none"></i></span><small>檢查前問卷・期限／報告</small></button></div><span class="hp-h" id="hpHint"></span>`;
 st.parentNode.insertBefore(sw,st);
 let M=LS("vsm_hvpq_mode")==="p"?"p":"h";const qt=new URLSearchParams(location.search).get("tab")||"";if(/^p(iq|chk|cit|ed|mine)/.test(qt))M="p";else if(qt)M="h";
 const last={h:"chk",p:"pchk"};
