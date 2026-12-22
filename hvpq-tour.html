@@ -47,6 +47,7 @@ button:focus-visible,select:focus-visible{outline:3px solid #ffd08a;outline-offs
 .ctlr{display:flex;align-items:center;gap:8px;margin-bottom:6px}.ctlr .lab{font-weight:800;color:var(--navy)}
 .vw{display:flex;gap:5px}.vw b{border:1.5px solid #cfdae4;background:#fff;border-radius:8px;padding:3px 9px;font-size:12px}.vw b.on{border-color:var(--navy);background:#eef3f8}
 .srch{border:1px solid #c9d5e0;border-radius:7px;padding:3px 9px;background:#fff;color:#9aa6b2;width:200px}
+.onlyck{display:inline-flex;align-items:center;gap:5px;border:1px solid #c9d5e0;border-radius:7px;padding:3px 9px;background:#fff;color:#4a5a68;font-size:12.5px;white-space:nowrap}.onlyck i{width:13px;height:13px;border:1.5px solid #1a4c75;border-radius:3px;display:inline-flex;align-items:center;justify-content:center;font-style:normal;font-size:10px;line-height:1;color:#fff}.onlyck.on i{background:#1a4c75}tr.nn td{color:#7b8896;background:#fafbfc}.tg.ok0{background:#e8f1ea;color:#2e7d4f}
 .cards{display:grid;gap:6px;margin-bottom:6px}.cards b{display:block;background:#fff;border:1px solid var(--line);border-top:4px solid var(--c);border-radius:9px;padding:5px 8px;font-weight:400}
 .cards b em{font-style:normal;font-size:19px;font-weight:800;color:var(--c);display:block;line-height:1.1}.cards b strong{font-size:12px}.cards b small{display:block;font-size:10.5px;color:var(--ink2)}.cards b.on{box-shadow:0 0 0 2px var(--c) inset;background:#f6f9fc}
 .lay{display:grid;grid-template-columns:150px 1fr;gap:8px}
@@ -125,7 +126,7 @@ const PC=[["left","還沒確認","確認一題少一題","#0f7a8a"],["okd","已�
 const CHH=[["1 一般資料",2],["3 甲板設備",1],["6 貨油系統",3],["8 消防",2],["9 救生",4]],CHP=[["2 證書與文件",3],["3 船員管理",1],["4 航行",1],["5 安全管理",2]];
 
 /* ── 畫面狀態 ── */
-const INIT=()=>({pg:"portal",side:"h",tab:"chk",f:"left",col:"all",open:null,mode:null,reason:"",val:"",q:{},modal:null,sent:0,insp:"",yn:"No",memo:0,pst:0,end:0,dl:0});
+const INIT=()=>({pg:"portal",side:"h",tab:"chk",f:"left",col:"all",open:null,mode:null,reason:"",val:"",q:{},modal:null,sent:0,insp:"",yn:"No",memo:0,pst:0,end:0,dl:0,all:0});
 let V=INIT();
 const cnt=(D,id)=>D.filter((r,i)=>id==="left"?!V.q[i]:id==="okd"?!!V.q[i]:r.tg.some(t=>t[0]===id)).length;
 function statH(i){const s=V.q[i];if(!s)return "";if(s==="keep")return '<span class="st g">✔ 已確認沒問題</span>';if(s==="ed")return V.sent?(V.sent===2?'<span class="st g">✓ 已生效</span>':'<span class="st s">📤 已送出，等公司處理</span>'):'<span class="st o">✏️ 改了 1 格（還沒送出）</span>';return "";}
@@ -143,8 +144,10 @@ function chk(){const p=V.side==="p",D=p?P:H,C=p?PC:HC,left=cnt(D,"left"),tot=D.l
       if(V.mode==="edit"){d+=r.gate?`<div class="fld"><span>STS operations in the last 12 months?</span><b class="sel" id="sel-yn">${V.yn}</b></div>${V.yn==="Yes"?`<div class="fld"><span>Date of last STS operation</span><span class="ta ${V.val?"":"e"}" id="in-val" style="min-width:200px">${V.val||"dd-Mmm-yyyy"}</span></div><div class="fld"><span>Location</span><span class="ta" style="min-width:200px">Singapore OPL</span></div>`:""}`
         :`<div class="fld"><span>${r.fl||r.en}</span><span class="ta ${V.val?"":"e"}" id="in-val" style="min-width:200px">${V.val||r.me}</span></div>`;d+=`<div class="row"><span class="btn o" id="b-save">💾 存，下一題</span></div>`;}
       h+=`<tr class="det"><td colspan="${3+(sp?1:0)+(ss?2:0)}">${d}</td></tr>`;}});
+  /* 12/22 取消勾選「只列需要看的題目」→ 也列出不用看的題目 */
+  if(V.all&&V.open==null)h+=[["1.1.2","船名 Vessel name","FPMC A","FPMC B","FPMC C"],["1.1.4","IMO 號碼 IMO number","9xxxxx1","9xxxxx2","9xxxxx3"],["1.2.1","建造船廠 Shipyard","Samsung HI","Samsung HI","Samsung HI"]].map(x=>`<tr class="nn"><td class="qn">${x[0]}</td><td><b>${x[1]}</b><span class="tg ok0">不用看</span></td>${sp?`<td class="pv">${x[2]}</td>`:""}<td class="me">${x[2]}</td>${ss?`<td>${x[3]}</td><td>${x[4]}</td>`:""}</tr>`).join("")+`<tr class="nn"><td colspan="${3+(sp?1:0)+(ss?2:0)}" style="text-align:center">⋯ 其他 2xx 題（跟上一版、姊妹船都一樣，沒有要確認的）⋯</td></tr>`;
   return `<div class="pg"><div class="basis" id="basis">📌 比對依據：公司上傳 OCIMF 網站下載的正式版 ${p?"PIQ":"HVPQ"} PDF　本船 <b>這一版 2026/12/18</b>　vs　上一版 2026/09/02　｜同型船 姊妹船 A、姊妹船 B${p?`<span style="margin-left:auto">預計受檢日</span><span class="in" id="insp" style="margin-left:0">${V.insp||"年 / 月 / 日"}</span>`:""}</div>${bar}
-    <div class="ctlr"><span class="lab">本船這一版要跟誰比？</span><span class="vw" id="vw"><b id="vw-all" class="${V.col==="all"?"on":""}">都比</b><b id="vw-ver" class="${V.col==="ver"?"on":""}">跟上一版比</b><b id="vw-sis" class="${V.col==="sis"?"on":""}">跟同型船比</b></span><span class="srch">🔍 搜尋題號／題目／答案</span></div>
+    <div class="ctlr"><span class="lab">本船這一版要跟誰比？</span><span class="vw" id="vw"><b id="vw-all" class="${V.col==="all"?"on":""}">都比</b><b id="vw-ver" class="${V.col==="ver"?"on":""}">跟上一版比</b><b id="vw-sis" class="${V.col==="sis"?"on":""}">跟同型船比</b></span><span class="srch">🔍 搜尋題號／題目／答案</span><label class="onlyck ${V.all?"":"on"}" id="only"><i>${V.all?"":"✓"}</i>只列需要看的題目</label></div>
     <div class="cards" id="cards" style="grid-template-columns:repeat(${C.length},1fr)">${C.map(c=>{let n=cnt(D,c[0]);if(c[0]==="left"){n=n+(p?11:7);}if(p&&c[0]==="dt"&&!V.insp)n=0;return `<b id="card-${c[0]}" style="--c:${c[3]}" class="${V.f===c[0]?"on":""}"><em>${n}${c[0]==="left"?`<small style="display:inline;font-size:11px;color:#5b6b78"> / ${tot} 題</small>`:""}</em><strong>${c[1]}</strong><small>${c[2]}</small></b>`;}).join("")}</div>
     <div class="lay"><div class="toc ${p?"p":""}" id="toc"><div style="opacity:.7">章節 <span>題數</span></div>${(p?CHP:CHH).map(c=>`<div>${c[0]}<i>${c[1]}</i></div>`).join("")}<div>12 其他<i class="g">✓</i></div></div>
       <div class="tw"><table class="t"><thead><tr><th>題號</th><th>題目</th>${sp?"<th>本船 上一版</th>":""}<th class="me">本船 這一版</th>${ss?'<th class="ss">同型船 姊妹船 A</th><th class="ss">同型船 姊妹船 B</th>':""}</tr></thead><tbody>${h||'<tr><td colspan="6" style="color:#2e7d4f;padding:14px">沒有符合的題目 ✓</td></tr>'}</tbody></table></div></div></div>`;}
@@ -184,6 +187,9 @@ const S=[
  {ch:1,cap:"上方卡片告訴你：還沒確認幾題、跟姊妹船不一樣、這一版改了、日期要更新、以前被開過。",hl:"#cards"},
  {ch:1,cap:"點卡片只列那一類。例如點「日期要更新」，只列證書、檢驗過期或快到期的題目。",cur:"#card-dt",click:1,do:v=>{v.f="dt";}},
  {ch:1,cap:"點回「還沒確認」，列出全部要確認的題目；確認一題少一題。",cur:"#card-left",click:1,do:v=>{v.f="left";}},
+ {ch:1,cap:"搜尋框旁的「只列需要看的題目」預設是勾選的：畫面只列要確認的題目。",cur:"#only",hl:"#only"},
+ {ch:1,cap:"取消勾選，就會列出全部題目，包含跟上一版、姊妹船都一樣、不用看的題目。",cur:"#only",click:1,do:v=>{v.all=1;}},
+ {ch:1,cap:"再勾回「只列需要看的題目」，畫面又只剩要確認的題目，接著逐一處理。",cur:"#only",click:1,do:v=>{v.all=0;}},
  {ch:2,cap:"選要跟誰比：「都比」是上一版＋同型船、「跟上一版比」看這一版改了什麼、「跟同型船比」看跟姊妹船哪裡不一樣。",hl:"#vw"},
  {ch:2,cap:"選「跟同型船比」：本船旁邊就是姊妹船。左邊有橘線的格子＝跟姊妹船不一樣，要確認本船對不對。",cur:"#vw-sis",click:1,do:v=>{v.col="sis";}},
  {ch:2,cap:"左邊是章節目錄，點了跳到那一章；也可以用搜尋找題號、題目。",cur:"#vw-all",click:1,do:v=>{v.col="all";},hl:"#toc"},
