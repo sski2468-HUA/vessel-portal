@@ -205,8 +205,8 @@ const PS={loaded:false,loading:null,docs:{},ix:{ships:{}},ev:{},cited:null,hits:
   redo(id){const x=this.subs.find(y=>y.id===id);if(!x)return;(x.ch||[]).forEach(c=>{(this.ED[c.k]=this.ED[c.k]||{})[c.key]=c.n;});Object.keys(x.ev||{}).forEach(k=>{if(x.ev[k])this.EVK[k]=true;});this.touch();toast("已把退回的修改帶回編輯器，改好再送出");this.ef="mine";this.go("ped");},
   /* ── 🗂 送出紀錄／下載 PIQ ── */
   paintMine(B){const d=this.doc(),ix=(this.ix.ships||{})[SHIP]||{},m=C.mapOf(d);
-    const dlc=`<div class="card pq-dlc"><div class="o1-dr"><b>📄 目前 PIQ 正式版</b>${d?`<span>${e(fd(pd(d.date))||d.date)}</span>`:""}<span class="hint">${ix.at?`公司 ${e(fmtT(ix.at))} 上傳`:""}</span><span class="sp"></span>${ix.file&&ix.file.url?`<button class="btn o" type="button" onclick="PiqShip.dl()">📥 下載 PDF 存檔</button>`:'<span class="hint">公司還沒有上傳 PDF</span>'}</div>
-      ${(ix.hist||[]).length?`<details class="hgd"><summary>以前的版本（${ix.hist.length}）</summary>${ix.hist.map((h,i)=>h.file&&h.file.url?`<div class="pq-hl">${e(fd(pd(h.date))||h.date)} <button class="btn sm" type="button" onclick="PiqShip.dl(${i})">📥 下載</button></div>`:"").join("")}</details>`:""}
+    const dlc=`<div class="card pq-dlc"><div class="o1-dr"><b>📄 目前 PIQ 正式版</b>${d?`<span>${e(fd(pd(d.date))||d.date)}</span>`:""}<span class="hint">${ix.at?`公司 ${e(fmtT(ix.at))} 上傳`:""}</span><span class="sp"></span>${ix.file&&ix.file.url?`<button class="btn" type="button" onclick="PiqShip.pv()">👁 預覽</button> <button class="btn o" type="button" onclick="PiqShip.dl()">📥 下載 PDF 存檔</button>`:'<span class="hint">公司還沒有上傳 PDF</span>'}</div>
+      ${(ix.hist||[]).length?`<details class="hgd"><summary>以前的版本（${ix.hist.length}）</summary>${ix.hist.map((h,i)=>h.file&&h.file.url?`<div class="pq-hl">${e(fd(pd(h.date))||h.date)} <button class="btn sm" type="button" onclick="PiqShip.pv(${i})">👁 預覽</button> <button class="btn sm" type="button" onclick="PiqShip.dl(${i})">📥 下載</button></div>`:"").join("")}</details>`:""}
       <div class="hint">船上改的 PIQ，公司到 OCIMF 網站改好後會上傳新的 PDF；核對完成後請下載最新版存檔。</div></div>`;
     B.innerHTML=dlc+(this.subs.length?this.subs.map(x=>{const si=STEPS.findIndex(s=>s[0]===x.st),mi=new Set((x.chk&&x.chk.miss)||[]);
       const flow=x.st==="ret"?`<span class="pq-stp x">↩ 公司退回：${e((x.ret&&x.ret.why)||"")}</span>`:STEPS.map((s,i)=>`<span class="pq-stp ${i<si||x.st==="vf"?"d":i===si?"c":""}">${i<=si?"✓ ":""}${s[1]}</span>`).join("");
@@ -279,6 +279,25 @@ ${sum}${main||'<section class="chap"><div class="note">還沒有本船 PIQ PDF�
     const nm=`${SHIP}_PIQ_${(fd(pd(h.date))||"").replace(/\//g,"")}.pdf`;busy(true,"下載中…");
     try{const r=await fetch(h.file.url);if(!r.ok)throw new Error("HTTP "+r.status);const b=await r.blob();const u=URL.createObjectURL(b);const a=document.createElement("a");a.href=u;a.download=nm;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000);toast("✓ 已下載 "+nm);}
     catch(err){window.open(h.file.url,"_blank","noopener");}busy(false);},
+  /* 2026-12-22 預覽 PDF：用 pdf.js 一頁一頁畫，手機、平板也看得到；只畫看得到的頁，省記憶體 */
+  async pv(i){const ix=(this.ix.ships||{})[SHIP]||{},h=i==null?{date:ix.date,file:ix.file}:(ix.hist||[])[i];if(!h||!h.file||!h.file.url){toast("沒有 PDF");return;}
+    if(!document.getElementById("pq-pv-css")){const st=document.createElement("style");st.id="pq-pv-css";st.textContent="#pq-pv{position:fixed;inset:0;z-index:9999;background:rgba(20,32,44,.94);display:flex;flex-direction:column}#pq-pv .pv-h{display:flex;align-items:center;gap:8px;padding:10px 14px;background:#1a4c75;color:#fff;flex-wrap:wrap}#pq-pv .pv-h .sp{flex:1}#pq-pv .pv-n{font-size:12px;opacity:.85}#pq-pv .pv-b{flex:1;overflow:auto;-webkit-overflow-scrolling:touch;padding:12px 8px 40px;display:flex;flex-direction:column;align-items:center;gap:10px}#pq-pv .pv-pg{background:#fff;box-shadow:0 2px 10px rgba(0,0,0,.35);max-width:100%;position:relative}#pq-pv .pv-pg canvas{display:block;width:100%;height:100%}#pq-pv .pv-pg i{position:absolute;right:6px;bottom:4px;font-size:11px;color:#8a97a3;font-style:normal}#pq-pv .pv-err{color:#fff;padding:30px;text-align:center}";document.head.appendChild(st);}
+    let ov=document.getElementById("pq-pv");if(ov)ov.remove();ov=document.createElement("div");ov.id="pq-pv";
+    ov.innerHTML=`<div class="pv-h"><b>👁 ${e(SHIP)} PIQ ${e(fd(pd(h.date))||h.date||"")}</b><span class="pv-n">載入中…</span><span class="sp"></span><button class="btn sm" type="button" id="pv-dl">📥 下載</button><button class="btn sm" type="button" id="pv-x">✕ 關閉</button></div><div class="pv-b"></div>`;
+    document.body.appendChild(ov);let io=null;const esc=ev=>{if(ev.key==="Escape")close();},close=()=>{if(io)io.disconnect();ov.remove();document.removeEventListener("keydown",esc);};document.addEventListener("keydown",esc);
+    ov.querySelector("#pv-x").onclick=close;ov.querySelector("#pv-dl").onclick=()=>this.dl(i);
+    const B=ov.querySelector(".pv-b"),N=ov.querySelector(".pv-n");
+    try{if(!window.pdfjsLib)await new Promise((ok,ng)=>{const sc=document.createElement("script");sc.src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js";sc.onload=ok;sc.onerror=()=>ng(new Error("預覽元件載入失敗"));document.head.appendChild(sc);});
+      try{pdfjsLib.GlobalWorkerOptions.workerSrc="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";}catch(err){}
+      const r=await fetch(h.file.url);if(!r.ok)throw new Error("HTTP "+r.status);const pdf=await pdfjsLib.getDocument({data:await r.arrayBuffer()}).promise;
+      if(!document.body.contains(ov))return;N.textContent=`共 ${pdf.numPages} 頁`;
+      const W=Math.min(B.clientWidth-16,900),dpr=Math.min(window.devicePixelRatio||1,2),p1=await pdf.getPage(1),v1=p1.getViewport({scale:1}),H=Math.round(W*v1.height/v1.width);
+      const draw=async el=>{if(el.dataset.st)return;el.dataset.st="1";const pg=await pdf.getPage(+el.dataset.p),v0=pg.getViewport({scale:1}),vp=pg.getViewport({scale:W/v0.width*dpr}),c=document.createElement("canvas");c.width=vp.width;c.height=vp.height;el.insertBefore(c,el.firstChild);await pg.render({canvasContext:c.getContext("2d"),viewport:vp}).promise;el.style.height=Math.round(W*vp.height/vp.width)+"px";};
+      const drop=el=>{if(!el.dataset.st)return;const c=el.querySelector("canvas");if(c){c.width=0;c.height=0;c.remove();}delete el.dataset.st;};
+      io=new IntersectionObserver(es=>es.forEach(x=>{if(x.isIntersecting)draw(x.target).catch(()=>{});else drop(x.target);}),{root:B,rootMargin:"1200px 0px"});
+      for(let p=1;p<=pdf.numPages;p++){const el=document.createElement("div");el.className="pv-pg";el.dataset.p=p;el.style.width=W+"px";el.style.height=H+"px";el.innerHTML=`<i>${p} / ${pdf.numPages}</i>`;B.appendChild(el);io.observe(el);}}
+    catch(err){B.innerHTML=`<div class="pv-err">⚠ 預覽失敗（${e(err.message)}），請改按「📥 下載」。</div>`;}},
+
   /* ── 畫面 ── */
   go(t){S.tab=t;paint();window.scrollTo(0,0);},
   async paint(){const B=document.getElementById("body");if(!B)return;if(!this.loaded){B.innerHTML='<div class="empty">讀取 PIQ 資料中…</div>';try{await this.load();}catch(err){B.innerHTML=`<div class="empty">⚠ 讀不到 PIQ 資料：${e(err.message)}</div>`;return;}if(!isP(S.tab))return;}
