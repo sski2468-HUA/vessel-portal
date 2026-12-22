@@ -169,7 +169,7 @@ function model(own,fleet,k){const mine=parse(own);let tpl=mine;(fleet||[]).forEa
       items.push({t:"tb",hdr:it.hdr,rows:rws,isNew:!m,key:"t:"+it.hdr.join("|")});seen.add("t:"+it.hdr.join("|"));}});
   mine.forEach(it=>{const k=it.t==="f"?"f:"+it.label:"t:"+it.hdr.join("|");if(!seen.has(k)){items.push(Object.assign({},it,{key:k,isNew:false}));}});
   /* 12/22：PDF 上的「1.」「2.」是題目編號（例 10.7.300x 主機／副機），不是欄位 → 拿掉，Yes／No 才會是第一欄（選 No 自動收起） */
-  for(let i=items.length-1;i>=0;i--){const it=items[i];if(it.t==="f"&&/^\d+\.?$/.test(String(it.label||"").trim())&&!String(it.val||"").trim())items.splice(i,1);}
+  for(let i=items.length-1;i>=0;i--){const it=items[i];if(it.t==="f"&&/^\d+\.(\s|$)/.test(String(it.label||"").trim())&&!String(it.val||"").trim())items.splice(i,1);} /* 也含「2. ballast tanks?」＝題號＋題目折行 */
   /* 欄位值的種類：日期、是／否、數字 */
   const fv={};(fleet||[]).concat([own]).forEach(L=>parse(L).forEach(it=>{if(it.t==="f"){(fv[it.label]=fv[it.label]||[]).push(it.val);}}));
   items.forEach(it=>{if(it.t==="f"){const V=(fv[it.label]||[]).filter(Boolean);it.kind=V.some(v=>YN.test(v))&&V.every(v=>YN.test(v))?"yn":V.some(v=>DRE.test(v))&&!V.some(v=>v&&!DRE.test(v))?"date":"txt";it.opts=[...new Set(V)].filter(v=>v!==TPLD).slice(0,8);
