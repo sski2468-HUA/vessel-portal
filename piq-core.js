@@ -203,6 +203,8 @@ function same(a,b){const da=pd(a),db=pd(b);if(da&&db)return da.getTime()===db.ge
 /* ch=[{k,key,n}] → 還沒改到的 */
 function check(doc,ch){const m=mapOf(doc);return (ch||[]).filter(c=>{if(c.key==="f:__note")return false;/* 說明欄不在 PDF 上，不核對 */const b=m[c.k];const v=b?cellOf(b[3],c.key):null;
   /* 選 No 收起來的子欄位：新 PDF 沒有這格就算對 */
+  /* 12/22：新 PDF 這題第一個 Yes／No 是 No → OCIMF 把下面欄位收起來、根本不能填（例 SE 10.7.3002 副機選 No 卻勾了 Means provided）→ 不算沒改到 */
+  if(b&&(v==null||v==="")){const P=parse(b[3]).filter(x=>!(x.t==="f"&&/^\d+\.(\s|$)/.test(String(x.label||"").trim())&&!String(x.val||"").trim()));const g=P[0];if(g&&g.t==="f"&&/^no$/i.test(String(g.val||"").trim())&&c.key!=="f:"+g.label)return false;}
   if(c.n===""&&(v==null||v===""))return false;return v==null||!same(v,c.n);});}
 
 window.PiqCore={OPTS,choices,TPLD,MO,MN,DRE,pd,fd,ocDate,iso,addM,today,NZ,esc,ZH,CHN,CHE,NUMW,DUE_X,dueRule,EV,POL,HV,sig,vals,first,dueDate,freqM,mapOf,chOf,rows,ansHtml,ansC,short,parse,unparse,model,applyEdits,diff,cellOf,same,check};
