@@ -168,6 +168,8 @@ function model(own,fleet,k){const mine=parse(own);let tpl=mine;(fleet||[]).forEa
     else{const m=mine.find(x=>x.t==="tb"&&x.hdr.join("|")===it.hdr.join("|"));const rws=(it.rows.length>=((m&&m.rows.length)||0)?it.rows:m.rows).map(r=>{const mr=m&&m.rows.find(x=>x.label===r.label);return {label:r.label,cells:it.hdr.map((h,i)=>mr&&mr.cells[i]!=null?mr.cells[i]:""),isNew:!mr};});
       items.push({t:"tb",hdr:it.hdr,rows:rws,isNew:!m,key:"t:"+it.hdr.join("|")});seen.add("t:"+it.hdr.join("|"));}});
   mine.forEach(it=>{const k=it.t==="f"?"f:"+it.label:"t:"+it.hdr.join("|");if(!seen.has(k)){items.push(Object.assign({},it,{key:k,isNew:false}));}});
+  /* 12/22：PDF 上的「1.」「2.」是題目編號（例 10.7.300x 主機／副機），不是欄位 → 拿掉，Yes／No 才會是第一欄（選 No 自動收起） */
+  for(let i=items.length-1;i>=0;i--){const it=items[i];if(it.t==="f"&&/^\d+\.?$/.test(String(it.label||"").trim())&&!String(it.val||"").trim())items.splice(i,1);}
   /* 欄位值的種類：日期、是／否、數字 */
   const fv={};(fleet||[]).concat([own]).forEach(L=>parse(L).forEach(it=>{if(it.t==="f"){(fv[it.label]=fv[it.label]||[]).push(it.val);}}));
   items.forEach(it=>{if(it.t==="f"){const V=(fv[it.label]||[]).filter(Boolean);it.kind=V.some(v=>YN.test(v))&&V.every(v=>YN.test(v))?"yn":V.some(v=>DRE.test(v))&&!V.some(v=>v&&!DRE.test(v))?"date":"txt";it.opts=[...new Set(V)].filter(v=>v!==TPLD).slice(0,8);
@@ -176,7 +178,9 @@ function model(own,fleet,k){const mine=parse(own);let tpl=mine;(fleet||[]).forEa
   /* 第一欄是 Yes／No：其他欄位要選 Yes 才出現 */
   const f0=items[0];const gate=f0&&f0.t==="f"&&f0.kind==="yn"?f0.key:null;
   /* 船隊沒有人填過 Yes（不知道 OCIMF 的子欄位）：給一個說明欄，海技照 OCIMF 網站的欄位填 */
-  if(gate&&items.length===1)items.push({t:"f",label:"（選 Yes 的內容：請寫清楚，海技照 OCIMF 網站欄位填）",val:"",isNew:true,key:"f:__note",kind:"txt",opts:[],note:true});
+  /* 12/22：本船或船隊有人選 Yes 且 PDF 上沒有其他欄位（例 5.2.13）＝OCIMF 選 Yes 不用填東西，就不給說明欄 */
+  const yesOnly=(fleet||[]).concat([own]).some(L=>{const p=parse(L);return p.length===1&&p[0].t==="f"&&/^yes$/i.test(String(p[0].val||"").trim());});
+  if(gate&&items.length===1&&!yesOnly)items.push({t:"f",label:"（選填：OCIMF 網站選 Yes 後如果還有要填的欄位，才寫在這裡）",val:"",isNew:true,key:"f:__note",kind:"txt",opts:[],note:true});
   return {items,gate};}
 function cnt(p){return p.reduce((n,it)=>n+(it.t==="f"?1:1+it.rows.length*it.hdr.length),0);}
 /* 套用修改：ed={ "f:欄位":值, "t:表頭#列名#欄":值 }；gate 選 No 時子欄位清掉（OCIMF 會自動收起） */
