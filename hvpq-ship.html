@@ -951,6 +951,8 @@ const One={col:"all",f:"left",open:null,q:"",only:true,ch:"",stay:new Set(), /* 
       /* 只有本船／同型船被開過才算「要看」；船隊其他船被開過只掛標籤 */
       const ck=ca&&citedL(k).some(x=>x.s===SHIP||S.G.ships.includes(x.s))?ca:"";
       const r={k,q:b.q||"",v,p,ch:k.split(".")[0],it,cat:it?it.cats[it.i]:"",chg:p!=null&&NZ(p)!==NZ(v),dt,ck,ca,ig};
+      /* 2026-12-22 1.1.1 HVPQ 完成日期：每次上傳都會變，不算「這一版改了」、也不跟姊妹船比 */
+      if(baseQ(k)==="1.1.1"){r.chg=false;r.cat="";}
       {const m=((S.chg||{})[SHIP]||{})[k];r.mk=m&&m.to&&NZ(m.to)!==NZ(v)?m:null;}
       r.need=!ig&&!!(r.cat||r.chg||dt||ck||r.mk);
       r.keep=ownOk(k,v)?((S.ownNote||{})[SHIP]||{})[k]:null;
