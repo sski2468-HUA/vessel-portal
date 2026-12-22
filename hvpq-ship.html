@@ -558,7 +558,7 @@ Ed.onlyFlag=true;
 function paintEd(){$("#body").innerHTML=`<div class="card"><h3>✏️ 線上 HVPQ 編輯（本船 ${esc(SHIP)}）<span class="x"><button class="btn" id="tDlOc" type="button" title="下載目前線上編輯器裡的草稿（含還沒送出的修改），可用 OCIMF 桌機版編輯器開啟。公司正式檔案請到「送出紀錄／下載 HVPQ」">⬇ 下載草稿 .ocimf</button><button class="btn" id="tDlPdf" type="button" title="把目前線上編輯器裡的草稿印成 PDF（草稿，不是正式版）。公司正式檔案請到「送出紀錄／下載 HVPQ」">🖨 草稿 PDF</button><button class="btn" id="tSave" type="button">💾 儲存</button><button class="btn o" id="tSubmit" type="button">📤 送出公司</button>
       <span class="edmore" id="edMore"><button class="btn" type="button" id="edMoreBtn" title="更多">⋯</button><span class="menu">
         <button class="btn" id="tSaveDl" type="button">💾 存檔並下載 .ocimf＋PDF</button><button class="btn" id="edPdf" type="button" onclick="Ed.printPdf()">🖨 列印 PDF</button><button class="btn" id="edExport" type="button" onclick="Ed.exportFile()">⬇ 只下載 .ocimf</button>
-        <button class="btn" type="button" onclick="$('#edFile').click()">📂 改載入桌機版 .ocimf</button><button class="btn" id="edList" type="button" onclick="Ed.list()">📋 這次改了哪些</button><button class="btn" id="edApply" type="button" onclick="Ed.applyChg()" disabled>✏️ 套用比對頁的標註</button><button class="btn" id="edUndo" type="button" onclick="Ed.undoAll()">↩ 全部復原</button><button class="btn" type="button" onclick="document.getElementById('edHelp').open=true">❓ 說明</button></span></span></span></h3>
+        <button class="btn" type="button" onclick="$('#edFile').click()">📂 改載入桌機版 .ocimf</button><button class="btn" id="edList" type="button" onclick="Tool.listChg()">📋 這次改了哪些</button><button class="btn" id="edApply" type="button" onclick="Ed.applyChg()" disabled>✏️ 套用比對頁的標註</button><button class="btn" id="edUndo" type="button" onclick="Ed.undoAll()">↩ 全部復原</button><button class="btn" type="button" onclick="document.getElementById('edHelp').open=true">❓ 說明</button></span></span></span></h3>
     <div class="hint" id="edStat" style="margin-bottom:6px"></div><div class="savebar" id="tBar"></div>
     <details class="edhint" id="edHelp"><summary>ℹ️ 這個編輯器怎麼用（點開）</summary>此編輯器根據 SIRE（OCIMF）桌機版 HVPQ 編輯器製作，題目、題型、選項、單位都一樣，存出來的 .ocimf 格式也相同。<br>預設只顯示「還沒確認」的題目（跟 HVPQ 檢查的「還沒確認」同一批，含督導建議的）；「我改過的」可以送出前再看一次自己改了哪些；改過的欄位會變綠色並標「已改」。<br>按「📤 送出公司」前會列出這次改了哪些（跟公司正式版比），確認後送出，公司馬上看到。<br>也可以用桌機版編輯器改好，按「⋯ → 改載入桌機版 .ocimf」載入後一樣送出；或直接把 .ocimf 用 E-mail 寄回公司。<br>⚠ 修改後「🔍 同型船比對」的答案不會變（比對一律用公司正式版 PDF），只會標「送出中 → 新值」；公司上傳 OCIMF、下載更新後的 PDF 放上平台後才會換新。</details>
     <div class="edtb"><span class="seg" id="edSeg"></span><input class="in" id="edSearch" placeholder="搜尋題號／題目／說明" style="width:180px" value="${esc(Ed.q||"")}"><label class="hint"><input type="checkbox" id="edGuide" ${window.HvpqGuide&&HvpqGuide.shown()?"checked":""}> 顯示填寫說明</label></div>
@@ -656,7 +656,18 @@ const Tool={pick:{},draft:null,saved:"{}",base:null,loaded:false,_quiet:false,_n
   autoSave(){if(this.dirty()&&whoStr()&&!PV&&!this._saving){this._saving=true;this.saveDraft(true,true).finally(()=>{this._saving=false;});}},
   /* 💾 存檔並下載：存雲端＋下載 .ocimf＋開列印視窗存 PDF */
   async saveDl(){if(!Ed.doc)return;if(this.dirty()&&!PV){const ok=await this.saveDraft(true);if(!ok)return;}Ed.exportFile();setTimeout(()=>Ed.printPdf(),900);toast(PV?"已下載 .ocimf（預覽模式沒有存雲端）":"☁ 已儲存，並下載 .ocimf；接著開列印視窗，請選「另存為 PDF」");},
-  chgList(){const cut=s=>String(s==null?"":s).slice(0,300);return Object.entries(Ed.edits).map(([id,val])=>{const c=Ed.ix.c[id],q=Ed.ix.q[c.q];return {id,n:Ed.pdfKey(q,c),q:q.n,t:cut(q.t+(c.label?"／"+c.label:"")),o:cut(HL.disp(Ed,c,Ed.resp[id])),v:cut(HL.disp(Ed,c,val))};}).sort((a,b)=>a.n.localeCompare(b.n,undefined,{numeric:true}));},
+  /* 2026-12-22 底稿是船上載入的桌機版 .ocimf（雲端沒有公司 .ocimf 底稿）時，改成跟公司正式版 PDF 逐題比，
+     送出時才有逐題清單，公司上傳新 PDF 後的自動核對才對得到（以前會變成「整份檔案」、比不出改了哪幾題） */
+  chgList(){if(this.base&&this.base.src==="file"){const P=this.pdfChgList();if(P)return P;}return this.editChgList();},
+  pdfChgList(){const d=S.docs[SHIP];if(!d||!d.map||!Ed.ix)return null;const cut=s=>String(s==null?"":s).slice(0,300),pi=Ed.pdfIndex(),L=[];
+    Object.entries(pi).forEach(([n,id])=>{if(baseQ(n)==="1.1.1")return;const c=Ed.ix.c[id];if(!c)return;const q=Ed.ix.q[c.q];if(!q)return;
+      const val=Ed.edits[id]!==undefined?Ed.edits[id]:Ed.resp[id],v=HL.disp(Ed,c,val);if(HL.pdfHas(d,{n,v})!==false)return;
+      const b=HL.pdfB(d,n);L.push({id,n,q:q.n,t:cut(q.t+(c.label?"／"+c.label:"")),o:cut(b?(b.n>0?b.n+" 列":b.a||""):""),v:cut(v),pdf:1});});
+    return L.sort((a,b)=>a.n.localeCompare(b.n,undefined,{numeric:true}));},
+  /* 📋 這次改了哪些：載入檔案當底稿時列跟公司正式版 PDF 的差別，其他照原本（編輯器裡的修改） */
+  listChg(){if(!(this.base&&this.base.src==="file"))return Ed.list();const L=this.chgList();
+    Side.open(`這次改了哪些（跟公司正式版 PDF 比，${L.length} 個欄位）`,L.length?`<div class="hint">載入的桌機版檔案跟公司正式版 PDF 不一樣的地方；送出後公司照這份清單上傳 OCIMF，新 PDF 回來會逐題自動核對。</div><div style="overflow-x:auto"><table class="tl"><thead><tr><th>題號</th><th>題目</th><th>公司正式版 PDF</th><th>這個檔案</th></tr></thead><tbody>${L.map(x=>`<tr><td class="qn">${esc(x.n)}</td><td>${esc(x.t)}</td><td>${esc(x.o||"（空白）")}</td><td><b>${esc(x.v||"（空白）")}</b></td></tr>`).join("")}</tbody></table></div>`:"<div class=\"empty\">跟公司正式版 PDF 一樣，沒有修改</div>");},
+  editChgList(){const cut=s=>String(s==null?"":s).slice(0,300);return Object.entries(Ed.edits).map(([id,val])=>{const c=Ed.ix.c[id],q=Ed.ix.q[c.q];return {id,n:Ed.pdfKey(q,c),q:q.n,t:cut(q.t+(c.label?"／"+c.label:"")),o:cut(HL.disp(Ed,c,Ed.resp[id])),v:cut(HL.disp(Ed,c,val))};}).sort((a,b)=>a.n.localeCompare(b.n,undefined,{numeric:true}));},
   async askSubmit(){if(PV||!Ed.doc)return;const L=this.chgList();if(!L.length&&!(this.base&&this.base.src==="file")){toast("這次沒有修改");return;}
     const ro=HL.retOpen(SHIP),w=who();const hitQ=new Set(L.map(x=>x.q));const autoN=HL.advList(SHIP).filter(a=>!a.done&&a.k&&hitQ.has(a.k)).length;
     const PC=this.preCheck(hitQ);
@@ -664,7 +675,7 @@ const Tool={pick:{},draft:null,saved:"{}",base:null,loaded:false,_quiet:false,_n
       <label>職位 *</label><select id="sbR">${ROLES.map(r=>`<option ${w.rank===r?"selected":""}>${r}</option>`).join("")}</select>
       <label>姓名 *</label><input id="sbN" value="${esc(w.name||"")}" placeholder="請填全名">
       <label>說明（選填）</label><textarea id="sbT" rows="2" placeholder="例：依督導建議修改">${ro?`依 ${esc(HL.VL(SHIP,ro))} 督導建議修改`:""}</textarea>
-      <div style="font-weight:700;color:var(--navy);margin-top:8px">這次改了 ${L.length} 個欄位${autoN?`<span class="hint" style="font-weight:400">（${autoN} 則督導建議事項會自動標為已處理）</span>`:""}</div>
+      <div style="font-weight:700;color:var(--navy);margin-top:8px">這次改了 ${L.length} 個欄位${L.length&&L[0].pdf?`<span class="hint" style="font-weight:400">（載入的檔案跟公司正式版 PDF 比）</span>`:""}${autoN?`<span class="hint" style="font-weight:400">（${autoN} 則督導建議事項會自動標為已處理）</span>`:""}</div>
       ${L.length?`<div style="overflow:auto;max-height:36vh;border:1px solid var(--line);border-radius:8px"><table><thead><tr><th>題號</th><th>題目</th><th><span class="vchip n">公司正式版</span> PDF</th><th>原本</th><th><span class="vchip g">改成</span></th></tr></thead><tbody>${L.map(x=>{const dd=S.docs[SHIP],pv=dd&&dd.map[x.n]?valOf(dd,x.n):null;return `<tr><td class="qn">${esc(x.n)}</td><td>${esc(x.t)}</td><td>${pv==null?"—":esc(pv||"（空白）")}</td><td class="old">${esc(x.o||"（空白）")}</td><td style="background:#eef8f1"><b>${esc(x.v||"（空白）")}</b></td></tr>`;}).join("")}</tbody></table></div>`:`<div class="hint">這份是用桌機版編輯器做好、載入的檔案（沒有線上修改），整份送出。</div>`}
       <label style="font-weight:400;display:flex;gap:6px;align-items:center"><input type="checkbox" id="sbDl" checked> 送出時順便下載 .ocimf，並開列印視窗存 PDF</label>`,
       async()=>{const r=$("#sbR").value,n=$("#sbN").value.trim();if(!n){toast("⚠ 請填姓名",true);$("#sbN").focus();return false;}let note=$("#sbT").value.trim();
@@ -709,7 +720,7 @@ const Tool={pick:{},draft:null,saved:"{}",base:null,loaded:false,_quiet:false,_n
     if(!force){const od=this.ocOld(P);if(od){this._oc={f,P};modal("⚠ 這個檔案比公司正式版舊",`<div class="callout red" style="margin:0">這個 .ocimf 是 <b>${esc(od.ex)}</b> 匯出的，比公司正式版 PDF（<b>${esc(od.off)}</b>）還舊，可能是上一版。<br>用它來改並送出，公司已經更新的內容可能會被改回舊的。</div>
       <div style="display:flex;flex-direction:column;gap:8px;margin-top:12px">${Ed.doc?`<button class="btn o" type="button" data-oc="co">✅ 改用公司正式版（建議）<span class="hint" style="display:block;font-weight:400">不載入這個檔案，繼續用現在的底稿修改</span></button><button class="btn" type="button" data-oc="diff">🔍 只看差在哪<span class="hint" style="display:block;font-weight:400">列出這個檔案跟現在底稿不一樣的題目，不會套用</span></button>`:""}<button class="btn" type="button" data-oc="use">我確定要用這個檔案</button></div>`);
       setTimeout(()=>document.querySelectorAll(".modal [data-oc]").forEach(b=>b.onclick=()=>{const k=b.dataset.oc,o=this._oc;b.closest(".modal").remove();if(k==="use")this.loadFile(o.f,true);else if(k==="diff")this.ocDiff(o.P);else toast("已取消載入，繼續用現在的底稿");}),0);return;}}
-    if(!Ed.doc){this.useBase(P,{name:f.name,url:"",src:"file",at:Date.now()});this.saved="{}";this.loaded=true;Ed.paint();toast(`✓ 已載入 ${f.name}；可以直接「📤 送出公司」，或修改後再送`);return;}
+    if(!Ed.doc){this.useBase(P,{name:f.name,url:"",src:"file",at:Date.now()});this.saved="{}";this.loaded=true;Ed.paint();toast(`✓ 已載入 ${f.name}；按「📋 這次改了哪些」看跟公司正式版 PDF 差在哪，再「📤 送出公司」`);return;}
     if(Object.keys(Ed.edits).length&&!confirm("編輯器裡目前的修改會被這個檔案的內容取代，確定載入？"))return;
     const ids=HL.diffIds(Ed.ix,Ed.resp,P.resp);const E={};ids.forEach(id=>{const c=Ed.ix.c[id];const b=P.resp[id];E[id]=b?JSON.parse(JSON.stringify(b)):(c.type==="gridentry"||c.type==="multientry"?{type:c.type,cells:[]}:{type:c.type,lk:"",v:""});});
     Ed.edits=E;Ed.paint();toast(`✓ 已載入 ${f.name}：跟底稿比有 ${ids.length} 個欄位不同，已標「已修改」；確認後按「📤 送出公司」`);},
@@ -1030,7 +1041,7 @@ const One={col:"all",f:"left",open:null,q:"",only:true,ch:"",stay:new Set(), /* 
     if(lock)return `<div class="o1-dx"><div class="o1-dr">${r.sent||r.done?this.stat(r):'<span class="hint">預覽模式不能修改</span>'}<span class="sp"></span><button class="btn sm" type="button" onclick="One.tog('${e(k)}')">✕</button></div><div class="o1-dinfo">${info}</div></div>`;
     const mode=this.mode||(r.mine!=null?"fix":r.keep?"keep":"");
     let ctl="";
-    if(mode==="keep")ctl=`<input class="in o1-why" id="o1why" value="${e(r.keep?r.keep.why||"":"")}" placeholder="原因 *（例：本船設備不同，維持現況）"><button class="btn p sm" type="button" onclick="One.keep('${e(k)}')">💾 存，下一題 ▸</button>${r.keep?`<button class="btn sm" type="button" onclick="One.unkeep('${e(k)}')">取消確認</button>`:""}`;
+    if(mode==="keep")ctl=`<input class="in o1-why" id="o1why" value="${e(r.keep?r.keep.why||"":"")}" placeholder="原因（選填，例：本船設備不同，維持現況）"><button class="btn p sm" type="button" onclick="One.keep('${e(k)}')">💾 存，下一題 ▸</button>${r.keep?`<button class="btn sm" type="button" onclick="One.unkeep('${e(k)}')">取消確認</button>`:""}`;
     else if(mode==="fix")ctl=Ed.ix&&Ed.doc?`<button class="btn p sm" type="button" onclick="One.saveFix('${e(k)}')">💾 存，下一題 ▸</button><a class="lnk" onclick="One.allF=!One.allF;One.edBox('${e(k)}')">${this.allF?"只顯示這一格":"顯示這一題全部欄位"}</a>`:`<span class="hint">讀取本船 HVPQ 中…</span>`;
     return `<div class="o1-dx"><div class="o1-dr"><span class="o1-seg"><button type="button" class="${mode==="keep"?"on k":""}" onclick="One.mode='keep';One.redet('${e(k)}')">✔ 維持現況</button><button type="button" class="${mode==="fix"?"on f":""}" onclick="One.fix('${e(k)}')">✏️ 要修改</button></span>${ctl}<span class="sp"></span><button class="btn sm" type="button" title="收起" onclick="One.tog('${e(k)}')">✕</button></div>
       ${mode==="fix"?`<div class="o1-ed" id="o1ed"></div>`:""}<div class="o1-dinfo">${info}</div></div>`;},
@@ -1043,7 +1054,7 @@ const One={col:"all",f:"left",open:null,q:"",only:true,ch:"",stay:new Set(), /* 
     const bd=VerL.baseDiff(k);if(bd)box.insertAdjacentHTML("afterbegin",`<div class="hint" style="background:#fff6ea;border:1px solid #f1cf9f;border-radius:8px;padding:6px 10px;margin:0 0 6px;color:#7a4a10">ℹ 本船的 .ocimf 檔（${Tool.draft?"編輯中的底稿":"最近送出的版本"}）這一格<b>已經是「${esc(bd.v||"空白")}」</b>，跟公司 PDF（${esc(bd.pdf||"空白")}）不一樣。<br>如果這就是正確答案，直接按「💾 存，下一題」確認即可（送出時會一起送）；要改成別的再修改。</div>`);},
   next(k){const L=this.rows(),F=this.F[this.f]||this.F.left;const i=L.findIndex(r=>r.k===k);const nx=(L.slice(i+1).find(r=>r.need&&!r.ok&&F.f(r))||{}).k;
     this.open=nx||null;this.mode=null;this.paint();if(nx){const el=document.querySelector(`tr.o1-row[data-k="${nx}"]`);if(el)el.scrollIntoView({block:"center",behavior:"smooth"});}},
-  async keep(k){const why=(($("#o1why")||{}).value||"").trim();if(!why){toast("⚠ 請寫原因（例：本船設備不同）",true);const i=$("#o1why");if(i)i.focus();return;}
+  async keep(k){const why=(($("#o1why")||{}).value||"").trim();/* 2026-12-22 維持現況的原因改選填 */
     const by=await needWho();if(!by)return;const v=valOf(S.docs[SHIP],k);
     try{await ownSet(k,{val:v,why,by,at:Date.now(),src:"ship"});this.stay.add(k);toast(`✔ 已確認 ${k}（維持現況），清單上會留著標 ✔`);this.next(k);}catch(e){toast("⚠ 沒有存進雲端："+e.message,true);}},
   async unkeep(k){try{await ownSet(k,null);this.mode=null;this.paint();}catch(e){toast("⚠ "+e.message,true);}},
