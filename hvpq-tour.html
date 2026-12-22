@@ -98,7 +98,7 @@ body.shot{background:var(--bg)}body.shot .wrap{padding:0;max-width:none}body.sho
   <div class="ctl">
     <button type="button" id="bPrev" title="上一步（←）">⏮ 上一步</button><button type="button" class="pl" id="bPlay" title="播放／暫停（空白鍵）">▶ 播放</button><button type="button" id="bNext" title="下一步（→）">下一步 ⏭</button>
     <label>速度 <select id="spd"><option value="0.75">慢</option><option value="1" selected>正常</option><option value="1.4">快</option></select></label>
-    <label><input type="checkbox" id="voice"> 🔊 中文旁白</label>
+    <label><input type="checkbox" id="voice"> 🔊 中文旁白</label><select id="vsel" title="選擇旁白聲音" style="display:none;max-width:190px;font-size:12px;padding:2px 4px;border:1px solid #c9d3dd;border-radius:6px"></select>
     <a href="hvpq-tour-guide.pdf" target="_blank" style="color:#ffd08a">📄 圖解 PDF</a>
     <span id="pos" style="margin-left:auto"></span>
   </div>
@@ -244,9 +244,12 @@ function ripple(){const d=document.createElement("div");d.className="rip";d.styl
 function stateAt(n){V=INIT();for(let j=0;j<n;j++){const s=S[j];if(s.do)s.do(V);if(s.type&&s.type[0]!=="insp")V[s.type[0]]=s.type[1];if(s.type&&s.type[0]==="insp")V.insp=s.type[1];}}
 /* 打字步驟結束後要保留的值：val 在「存」那一步才用到；reason 在存的時候清掉 */
 let voiceOK=false,vz=null;const synth=window.speechSynthesis;
-function pickVoice(){if(!synth)return;const L=synth.getVoices();vz=L.find(v=>/zh[-_]TW/i.test(v.lang))||L.find(v=>/zh/i.test(v.lang))||null;}
+/* 2026-12-22 旁白：優先用溫柔清楚的女聲（Edge 的「曉臻／曉雨」自然語音最像真人），可在下拉選單換 */
+const VPREF=[/HsiaoChen.*Natural/i,/HsiaoYu.*Natural/i,/Natural.*(zh-TW|Taiwan)/i,/Google.*(國語|臺灣|台灣)/i,/Yating/i,/Meijia/i,/Hanhan/i,/Xiaoxiao.*Natural/i,/Xiaoyi.*Natural/i,/Huihui/i],VMALE=/Zhiwei|YunJhe|Yunxi|Yunyang|Yunjian|Kangkang|Liang/i;
+function vName(v){return v.name.replace(/^Microsoft\s*/i,"").replace(/\s*-\s*Chinese.*$/i,"").replace(/Online \(Natural\)/i,"（自然語音）");}
+function pickVoice(){if(!synth)return;const L=synth.getVoices().filter(v=>/zh|cmn/i.test(v.lang));if(!L.length)return;const F=L.filter(v=>!VMALE.test(v.name));let best=null;for(const r of VPREF){best=F.find(v=>r.test(v.name));if(best)break;}best=best||F.find(v=>/zh[-_]TW/i.test(v.lang))||F[0]||L[0];let saved="";try{saved=localStorage.getItem("tour_voice")||"";}catch(e){}vz=L.find(v=>v.name===saved)||best;const sel=document.getElementById("vsel");if(sel){const ord=[best,...L.filter(v=>v!==best)];sel.innerHTML=ord.map(v=>`<option value="${v.name.replace(/"/g,"&quot;")}">${vName(v)}${v===best?"（建議）":""}</option>`).join("");sel.value=vz.name;sel.style.display="";sel.onchange=()=>{vz=L.find(v=>v.name===sel.value)||best;try{localStorage.setItem("tour_voice",vz.name);}catch(e){}if($("#voice").checked)say("您好，這是旁白聲音試聽，P I Q 和 HVPQ。");};}}
 if(synth){pickVoice();synth.onvoiceschanged=pickVoice;}
-function say(t){return new Promise(res=>{if(!$("#voice").checked||!synth){res(false);return;}synth.cancel();const u=new SpeechSynthesisUtterance(t.replace(/[「」（）]/g," ").replace(/[✔✏️📤🗂📢📌🧾🔍⛶↩💾📥📚🧰⬇✓✅]/gu,""));u.lang="zh-TW";if(vz)u.voice=vz;u.rate=Math.min(1.5,0.95*spd());let ok=false;u.onend=()=>{ok=true;res(true);};u.onerror=()=>res(false);synth.speak(u);setTimeout(()=>{if(!ok)res(true);},20000);});}
+function say(t){return new Promise(res=>{if(!$("#voice").checked||!synth){res(false);return;}synth.cancel();const u=new SpeechSynthesisUtterance(t.replace(/PIQ/g,"P I Q").replace(/[「」（）]/g," ").replace(/[✔✏️📤🗂📢📌🧾🔍⛶↩💾📥📚🧰⬇✓✅]/gu,""));u.lang="zh-TW";if(vz)u.voice=vz;u.rate=Math.min(1.4,0.9*spd());u.pitch=1.05;let ok=false;u.onend=()=>{ok=true;res(true);};u.onerror=()=>res(false);synth.speak(u);setTimeout(()=>{if(!ok)res(true);},20000);});}
 async function run(n){const my=++tok;I=Math.max(0,Math.min(S.length-1,n));done=false;stateAt(I);render();hlOn(null);ui();const s=S[I];
   $("#cap").textContent=s.cap;const sp=say(s.cap);
   await sleep(350);if(my!==tok)return;
