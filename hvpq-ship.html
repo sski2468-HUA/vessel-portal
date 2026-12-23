@@ -964,8 +964,10 @@ const One={col:"all",f:"left",open:null,q:"",only:true,ch:"",stay:new Set(), /* 
       const r={k,q:b.q||"",v,p,ch:k.split(".")[0],it,cat:it?it.cats[it.i]:"",chg:p!=null&&NZ(p)!==NZ(v),dt,ck,ca,ig};
       /* 2026-12-22 1.1.1 HVPQ 完成日期：每次上傳都會變，不算「這一版改了」、也不跟姊妹船比 */
       if(baseQ(k)==="1.1.1"){r.chg=false;r.cat="";}
+      /* 2026-12-23 只有同型船被開過：答案跟同型船不同、或這一版改了，才算要看；本船被開過一律要看 */
+      if(ck&&!citedL(k).some(x=>x.s===SHIP)){const df=S.G.ships.some(s=>s!==SHIP&&S.docs[s]&&(w=>w&&NZ(w)!==NZ(v))(valOf(S.docs[s],k)));if(!df&&!r.chg)r.ck="";}
       {const m=((S.chg||{})[SHIP]||{})[k];r.mk=m&&m.to&&NZ(m.to)!==NZ(v)?m:null;}
-      r.need=!ig&&!!(r.cat||r.chg||dt||ck||r.mk);
+      r.need=!ig&&!!(r.cat||r.chg||dt||r.ck||r.mk);
       r.keep=ownOk(k,v)?((S.ownNote||{})[SHIP]||{})[k]:null;
       r.sent=sm[baseQ(k)]||null;
       r.miss=act.find(x=>x.chk&&x.chk.date===d.date&&(x.chk.miss||[]).includes(baseQ(k)))||null;
@@ -977,7 +979,7 @@ const One={col:"all",f:"left",open:null,q:"",only:true,ch:"",stay:new Set(), /* 
      cf:{t:"跟姊妹船不一樣",d:"或空白，確認本船對不對",c:"#d97a2b",f:r=>!!r.cat},
      ch:{t:"這一版改了",d:"公司上傳更新後的 PDF 時變了，確認改對",c:"#c9a000",f:r=>r.chg},
      dt:{t:"日期要更新",d:"證書／檢驗過期或快到期",c:"#c0392b",f:r=>!!r.dt},
-     nt:{t:"以前被開過",d:"本船／同型船被 SIRE 開過，多看一眼",c:"#5b3a8c",f:r=>!!r.ck}},
+     nt:{t:"以前被開過",d:"本船被開過；或同型船被開過、答案跟同型船不一樣",c:"#5b3a8c",f:r=>!!r.ck}},
   cell(v,k,s){if(v==null)return "";if(/^\d+ 列$/.test(v))return `<a class="lnk" onclick="event.stopPropagation();Tbl.show('${esc(k)}')">${esc(v)} ▸</a>`;return v?esc(v):'<span class="o1-bl">（空白）</span>';},
   stat(r){const e=esc;
     if(r.miss)return `<span class="o1-st x">✗ 更新後的 PDF 還沒改到，公司補改中</span>`;
