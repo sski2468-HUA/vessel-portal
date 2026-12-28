@@ -446,7 +446,7 @@ table.eo td.cur,table.eo th.cur{background:#fff8ec}
       <label class="hint" style="display:flex;align-items:center;gap:4px;cursor:pointer"><input type="checkbox" id="aRej">顯示未採用的送出</label>
       <a class="btn noprint afnew" id="aNew" target="_blank" rel="noopener">＋ 填寫新的外部檢查線上填單</a>
     </div>
-    <div class="banner-air">送出後由海技審核匯入系統。按「👁 查看」可看當時送出的完整內容；內容有誤可按「✎ 修改後重送」（海技審核中，或海技收錄後 30 天內），改完要寫修改原因，一樣先送海技審核，海技確認後只更新有修改的地方。</div>
+    <div class="banner-air">送出後由海技審核匯入系統。按「👁 查看」可看當時送出的完整內容；內容有誤可按「✎ 修改後重送」（海技審核中，或海技收錄後 30 天內），改完要寫修改原因，一樣先送海技審核，海技確認後只更新有修改的地方。填單時忘了存檔，可按「Excel」補下載 After Inspection Review（海技已收錄的是公司整理後的最新內容；公司已確認回覆的缺失，會直接帶公司的中英文回覆）。</div>
     <div class="chips" id="aSum" style="margin-bottom:10px"></div>
     <div id="aList"></div>
   </section>
@@ -1008,12 +1008,12 @@ function renderAir(){
   $("#aSum").innerHTML=`<span class="chip">共送出 <b>${all.length-n("rejected")-n("superseded")}</b> 份</span><span class="chip"><span class="pill ok">海技已收錄</span> <b>${n("imported")}</b></span>${n("pending")?`<span class="chip"><span class="pill warn">審核中</span> <b>${n("pending")}</b></span>`:""}${n("rejected")+n("superseded")?`<span class="chip hint">未採用／已取代 ${n("rejected")+n("superseded")} 份（勾選上方可顯示）</span>`:""}`;
   const base=`${location.href.replace(/[^/]*$/,"")}submit-airform.html`;
   {const need=all.filter(r=>{const c=airCanRevise(r);return c.ok&&c.ret;});if(need.length)$("#aSum").insertAdjacentHTML("afterbegin",`<div style="flex-basis:100%;padding:8px 12px;margin-bottom:6px;background:#fff6e8;border:1px solid #f0d2b0;border-radius:8px;color:#8a4b12;font-size:13.5px">⚠ 公司退回／請你重填：${need.map(r=>`<b>${esc((pd(r.basic.date)||{}).txt||r.basic.date||"")} ${esc(r.basic.itype||"")}</b>${r.co.ret?"（整份）":`（${r.co.redo} 條）`}`).join("、")}。請按「✎ 依公司意見修改」。</div>`);}
-  $("#aList").innerHTML=rows.length?`<div class="tbwrap"><table class="tb"><thead><tr><th>檢查日期</th><th>檢查來源</th><th>缺失數</th><th>狀態</th><th class="noprint">內容</th></tr></thead><tbody>${rows.map(r=>{const b=r.basic,st=AIR_ST[r.status]||AIR_ST.pending,cr=airCanRevise(r);
+  $("#aList").innerHTML=rows.length?`<div class="tbwrap"><table class="tb"><thead><tr><th>檢查日期</th><th>檢查來源</th><th>缺失數</th><th>狀態</th><th class="noprint">內容</th><th class="noprint axl-td">下載</th></tr></thead><tbody>${rows.map(r=>{const b=r.basic,st=AIR_ST[r.status]||AIR_ST.pending,cr=airCanRevise(r);
       return `<tr style="${hide(r.status)?"opacity:.6":""}"><td class="d">${esc((pd(b.date)||{}).txt||b.date||"")}</td><td>${ioTag(b.itype)}${esc(b.itype||"")}${/flag/i.test(b.itype||"")?flagTags(b.flagType):""}${r.revOf?`<div class="hint" style="color:#a05a10">✎ 修訂版（原 #${r.revOf}）${r.revReason?"："+esc(r.revReason):""}</div>`:""}</td><td class="n">${esc(b.ndef??"")}</td><td><span class="pill ${st[0]}">${st[1]}</span>${cr.ret?`<div style="margin-top:4px"><span class="pill" style="background:#fff0de;color:#9a5414;border:1px solid #f0d2b0">${r.co.ret?"↩ 公司退回，請修改":`↩ 公司請你重填 ${r.co.redo} 條`}</span>${r.co.ret&&r.co.ret.reason?`<div class="hint" style="font-size:11.5px;color:#8a4b12;margin-top:2px">${esc(r.co.ret.reason)}</div>`:""}</div>`:""}</td>
-        <td class="noprint" style="white-space:nowrap"><button class="btn sm" onclick="airView(${r.id})">👁 查看</button>
+        <td class="noprint" style="white-space:nowrap"><button class="btn sm" onclick="airView(${r.id})">👁 查看</button> ${window.airExcelBtn?airExcelBtn(r.id,"m"):""}
           ${cr.ok?`<a class="btn sm dark" href="${esc(base)}?rev=${r.id}&ship=${encodeURIComponent(D.ship)}" target="_blank" rel="noopener" title="${cr.ret?"公司退回／請重填，依公司意見修改後重送":cr.left!=null?"還剩 "+cr.left+" 天可修改":"審核中，可修改"}" ${cr.ret?'style="background:#d97a2b;border-color:#d97a2b"':""}>${cr.ret?"✎ 依公司意見修改":"✎ 修改後重送"}</a>${!cr.ret&&cr.left!=null?`<div class="hint" style="font-size:11px">還剩 ${cr.left} 天可改</div>`:""}`:(cr.why?`<span class="hint" style="font-size:11.5px">${esc(cr.why)}</span>`:"")}${(()=>{ /* 2026-12-01 這份填單有被列 Follow Up 追蹤的缺失 → 顯示數量＋前往補傳證據 */
             const L=(D.fu||[]).filter(x=>(x.q||[]).map(String).includes(String(r.id)));if(!L.length)return "";const op=L.filter(x=>x.status!=="closed").length;
-            return `<div style="margin-top:4px"><a class="btn sm" style="${op?"background:#fff3dc;border-color:#e0a54f;color:#8a4b12;font-weight:800":""}" href="${esc(location.href.replace(/[^/]*$/,""))}submit-followup.html?ship=${encodeURIComponent(D.ship)}&q=${r.id}" target="_blank" rel="noopener" title="這份填單有 ${L.length} 項缺失列為 Follow Up 追蹤">🔖 Follow Up ${op?`追蹤中 ${op} 項・補傳證據`:`${L.length} 項已結案`}</a></div>`;})()}</td></tr>`;}).join("")}</tbody></table></div>`
+            return `<div style="margin-top:4px"><a class="btn sm" style="${op?"background:#fff3dc;border-color:#e0a54f;color:#8a4b12;font-weight:800":""}" href="${esc(location.href.replace(/[^/]*$/,""))}submit-followup.html?ship=${encodeURIComponent(D.ship)}&q=${r.id}" target="_blank" rel="noopener" title="這份填單有 ${L.length} 項缺失列為 Follow Up 追蹤">🔖 Follow Up ${op?`追蹤中 ${op} 項・補傳證據`:`${L.length} 項已結案`}</a></div>`;})()}</td><td class="noprint axl-td">${window.airExcelBtn?airExcelBtn(r.id,"c"):""}</td></tr>`;}).join("")}</tbody></table></div>`
     :`<div class="empty">${D.air.length?"沒有符合條件的填單紀錄":"本船還沒有送出過外部檢查線上填單"}</div>`;
 }
 /* 照片大圖：疊在「查看」視窗上面，按 ✕、點黑色背景或按 Esc 關閉 */
@@ -2444,3 +2444,4 @@ nav{border-bottom:2px solid var(--line)!important}
     const tools=[...tabs.children].filter(e=>t.includes(e));if(tools.length)tools[0].before(g());}
   let last="";setInterval(()=>{const k=[...tabs.children].filter(e=>!e.classList.contains("tn-gap")).map(e=>(e.dataset.p||"")+(vis(e)?1:0)).join();if(k!==last){last=k;gaps();}},800);gaps();})();
 </script>
+<script src="air-review-xlsx.js?v=20261228"></script>
