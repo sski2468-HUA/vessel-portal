@@ -1,6 +1,8 @@
 /* ════════ 2026-12-28 外部檢查線上填單紀錄：⬇ 下載 Excel（After Inspection Review）════════
    船上反映填單時忘了下載存檔 → 清單每一列都能補下載。只讀取，不寫入任何資料。
-   ・審核中／未採用：當時送出的內容；海技已收錄：公司整理後的最新內容（跟「查看」相同：合併、順序、修改都同步）
+   ・2026-12-28 使用者決定：要等公司對外回覆全部完成才開放下載，免得船上提早下載到自己填的版本；
+     海技標記「不需對外回覆」或沒有缺失的不用等。按下去時會再向雲端確認一次（airXlCalc，規則在 index.html）
+   ・內容＝公司整理後的最新內容（跟「查看」相同：合併、順序、修改都同步）
    ・公司已確認送出的對外回覆（air_reply_drafts，條件跟「查看」相同）：那一條的 5 個回覆欄位改放公司回覆（中文在上、英文在下），
      不再放船上填寫的；公司還在整理的不帶內容，最後一欄「回覆來源」寫清楚每一條是誰的版本
    ・airReviewBook() 的內容是從 submit-airform.html 的 downloadExcelFile() 原樣取出的，那邊改欄位時這裡要一起改 */
@@ -131,6 +133,8 @@ async function load(id){
   const ship=D.ship,q=encodeURIComponent;
   const r=((await api(`air_submissions?id=eq.${q(id)}&submitted_ship=eq.${q(ship)}&select=id,status,payload`))||[])[0];
   if(!r)throw new Error("找不到這份填單");
+  const li=(D.air||[]).find(y=>String(y.id)===String(id));
+  if(r.status!=="imported")throw {lock:r.status==="pending"?"pending":"off",li};
   const p=r.payload||{};let b=Object.assign({},p.basic||{}),defects=p.defects||[],pos=p.posComments||[],nRep=0;
   if(p.revBase==="company"&&Array.isArray(p.revView))defects=p.revView.map(i=>defects[i]).filter(Boolean).concat(defects.slice((p.baseDefects||[]).length));
   if(r.status==="imported"){
@@ -138,16 +142,21 @@ async function load(id){
     while(!co&&qid&&n++<6){
       const s=await api(`sync_air?select=payload&payload->>ship=eq.${q(ship)}&payload->>importedFromQueueId=eq.${q(qid)}&limit=1`);
       co=s&&s[0]&&s[0].payload||null;
+      if(!co){const m=await api(`sync_air?select=payload&payload->>ship=eq.${q(ship)}&payload->mergedQueueIds=cs.${q(JSON.stringify([+qid]))}&limit=1`);co=m&&m[0]&&m[0].payload||null;} // 併案匯入的
       if(!co){const x=(D.air||[]).find(y=>String(y.id)===String(qid));qid=x&&x.revOf;}
     }
+    if(!co){if(li)li.xl={k:"norec"};throw {lock:"norec",li};}
     if(co){
       const ds=co.defects||[],o=[];
       (Array.isArray(co.viewOrder)?co.viewOrder:[]).map(Number).forEach(i=>{if(i>=0&&i<ds.length&&!o.includes(i))o.push(i);});
       ds.forEach((_,i)=>{if(!o.includes(i))o.push(i);});
       defects=o.filter(i=>ds[i]&&ds[i].mergedInto==null).map(i=>Object.assign({},ds[i],{_i:i}));
       /* 公司對外回覆：讀不到就讓下載失敗重試，不能默默給船上填寫的版本 */
-      if(co.id!=null&&defects.length){
+      if(!defects.length){if(li)li.xl={k:"zero"};}
+      else{
         const rp={};(await api(`air_reply_drafts?air_record_id=eq.${q(co.id)}&select=defect_idx,items,stage,confirmed_at`)||[]).forEach(x=>rp[x.defect_idx]=x);
+        const s=airXlCalc({ds,nr:co.noReply},rp);if(li)li.xl=s;
+        if(s.k==="part"||s.k==="none")throw {lock:s.k,li};
         defects.forEach(d=>{
           const x=rp[d._i];
           if(!x){d._src="船上填寫（公司尚未回覆）";return;}
@@ -185,15 +194,32 @@ window.airExcel=async function(id){
     XLSX.writeFile(airReviewBook(p),f);
     tip("✓ 已下載 "+f+(p.nRep?`（${p.nRep}／${p.defects.length} 項缺失是公司回覆的版本）`:""));
     try{trackAct("下載","外部檢查線上填單",`${D.ship} 下載 Excel：${iso} ${b.itype||""}`);}catch(e){}
-  }catch(e){const m=String(e&&e.message||"");tip("⚠ 下載失敗："+(!m||/fetch|network|load failed/i.test(m)?"網路連線不穩":m)+"，請再試一次",true);}
+    try{renderAir();}catch(e){}
+  }catch(e){if(e&&e.lock){tip("🔒 還不能下載："+note(e.li||{status:e.lock==="pending"?"pending":"imported",xl:{k:e.lock}}).t+(["pending","none","part"].includes(e.lock)?"。公司完成對外回覆後就會開放":""));try{renderAir();}catch(x){}return;}
+    const m=String(e&&e.message||"");tip("⚠ 下載失敗："+(!m||/fetch|network|load failed/i.test(m)?"網路連線不穩":m)+"，請再試一次",true);}
   finally{busy.delete(id);mark(false);}
 };
-window.airExcelBtn=(id,where)=>`<button type="button" class="btn sm axl axl-${where}" data-axl="${id}" onclick="airExcel(${id})" title="下載這份填單的 Excel（After Inspection Review）"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7.5 11l4.5 4.5 4.5-4.5M5 20h14"/></svg> Excel</button>`;
+/* 按鈕旁的註記：ok＝可下載 */
+function note(r){
+  if(r.status==="pending")return {ok:false,t:"海技審核中"};
+  if(r.status!=="imported")return {ok:false,off:true,t:"未採用"};
+  const s=r.xl;if(!s)return {ok:true,t:""}; // 狀態沒讀到：按下去時再確認
+  const d=pd(s.at);
+  return {done:{ok:true,g:true,t:"公司已回覆"+(d?` ${d.m}/${d.d}`:"")},noreply:{ok:true,t:"不需公司回覆"},zero:{ok:true,t:"沒有缺失"},
+    part:{ok:false,t:`公司回覆中 ${s.ok}／${s.n}`},none:{ok:false,t:"等公司回覆"},norec:{ok:false,t:"公司沒有這筆紀錄"}}[s.k]||{ok:true,t:""};
+}
+window.airExcelBtn=(id,where)=>{
+  const r=(D.air||[]).find(x=>String(x.id)===String(id))||{},n=note(r);if(n.off)return "";
+  const ic=n.ok?"M12 4v11M7.5 11l4.5 4.5 4.5-4.5M5 20h14":"M6 11h12v9H6zM8.5 11V8a3.5 3.5 0 0 1 7 0v3";
+  return `<span class="axl-w axl-${where}"><button type="button" class="btn sm axl${n.ok?"":" lock"}" data-axl="${id}" onclick="airExcel(${id})" title="${n.ok?"下載 Excel（After Inspection Review）":n.t+"，還不能下載"}"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="${ic}"/></svg> Excel</button>${n.t?`<small class="${n.g?"g":n.ok?"":"w"}">${n.t}</small>`:""}</span>`;
+};
 /* 電腦：最右邊獨立一欄；手機／平板直向或右邊開著查看視窗時：移到「查看」旁邊，不用左右滑 */
 const st=document.createElement("style");st.id="axl-css";st.textContent=`
-.axl{white-space:nowrap}.axl.ing{opacity:.55;cursor:wait}
+.axl{white-space:nowrap}.axl.lock,.axl.lock:hover{background:#eef1f4;color:#8794a0;border-color:#d5dce2}
+.axl-w{display:inline-block;text-align:center;vertical-align:top}.axl-w small{display:block;font-size:11.5px;line-height:1.4;color:#6b7c88;margin-top:2px;white-space:nowrap}.axl-w small.g{color:#1f6b3e;font-weight:700}.axl-w small.w{color:#9a5b00;font-weight:700}
+.axl.ing{opacity:.55;cursor:wait}
 #p-air .axl-m{display:none}#p-air .axl-td{text-align:right;white-space:nowrap}
-@media(max-width:820px){#p-air .axl-td{display:none}#p-air .axl-m{display:inline-block;min-height:36px}#p-air #aList .btn.sm{min-height:36px}}
+@media(max-width:820px){#p-air .axl-td{display:none}#p-air .axl-m{display:inline-block}#p-air #aList .btn.sm{min-height:36px}}
 @media(max-width:640px){
 #p-air #aList table.tb thead{display:none}
 #p-air #aList table.tb tr{display:grid;grid-template-columns:auto 1fr auto;gap:6px 10px;align-items:center;padding:11px 12px;border-top:1px solid var(--line)}

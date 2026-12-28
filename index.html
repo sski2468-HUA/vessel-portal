@@ -446,7 +446,7 @@ table.eo td.cur,table.eo th.cur{background:#fff8ec}
       <label class="hint" style="display:flex;align-items:center;gap:4px;cursor:pointer"><input type="checkbox" id="aRej">顯示未採用的送出</label>
       <a class="btn noprint afnew" id="aNew" target="_blank" rel="noopener">＋ 填寫新的外部檢查線上填單</a>
     </div>
-    <div class="banner-air">送出後由海技審核匯入系統。按「👁 查看」可看當時送出的完整內容；內容有誤可按「✎ 修改後重送」（海技審核中，或海技收錄後 30 天內），改完要寫修改原因，一樣先送海技審核，海技確認後只更新有修改的地方。填單時忘了存檔，可按「Excel」補下載 After Inspection Review（海技已收錄的是公司整理後的最新內容；公司已確認回覆的缺失，會直接帶公司的中英文回覆）。</div>
+    <div class="banner-air">送出後由海技審核匯入系統。按「👁 查看」可看當時送出的完整內容；內容有誤可按「✎ 修改後重送」（海技審核中，或海技收錄後 30 天內），改完要寫修改原因，一樣先送海技審核，海技確認後只更新有修改的地方。<b>公司完成對外回覆後</b>，才開放按「Excel」下載含公司中英文回覆的 After Inspection Review；還沒回覆完成的會顯示鎖頭和目前進度。</div>
     <div class="chips" id="aSum" style="margin-bottom:10px"></div>
     <div id="aList"></div>
   </section>
@@ -708,11 +708,22 @@ async function loadAll(code){
 }
 /* 2026-12-03 線上填單清單的缺失數：海技已收錄的，直接用公司整理後的數字（合併過的不算），不用先點「查看」。
    只讀本船自己的 sync_air；讀不到就維持船上送出時的數字。 */
+/* 2026-12-28 Excel 下載要等公司回覆完成（使用者決定）：c＝公司那一筆 {ds,nr}，rep＝{缺失原始序號:{stage,confirmed_at}}。
+   k：done 全部回覆完成／noreply 海技標記不需回覆／zero 沒有缺失 → 可下載；part 只回覆一部分／none 尚未回覆 → 先鎖住 */
+function airXlCalc(c,rep){
+  const v=(c.ds||[]).map((d,i)=>({d,i})).filter(x=>x.d&&x.d.mergedInto==null);if(!v.length)return {k:"zero"};
+  const ok=v.map(x=>rep[x.i]).filter(x=>x&&(+x.stage>=3||x.confirmed_at)),at=ok.map(x=>x.confirmed_at||"").sort().pop()||"";
+  if(ok.length===v.length)return {k:"done",n:v.length,ok:ok.length,at};
+  return c.nr?{k:"noreply",n:v.length,ok:ok.length}:{k:ok.length?"part":"none",n:v.length,ok:ok.length};
+}
 async function airCoNdef(code){
   const imp=(D.air||[]).filter(r=>r.status==="imported");if(!imp.length)return;
   const ids=new Set();imp.forEach(r=>{let q=r,k=0;while(q&&k++<6){ids.add(String(q.id));q=q.revOf?(D.air||[]).find(x=>String(x.id)===String(q.revOf)):null;}});
   let rows=[];
-  try{rows=await api(`sync_air?select=qid:payload->>importedFromQueueId,ds:payload->defects,ret:payload->returnReq&payload->>ship=eq.${encodeURIComponent(code)}&payload->>importedFromQueueId=in.(${[...ids].map(encodeURIComponent).join(",")})&limit=500`)||[];}catch(e){return;}
+  try{rows=await api(`sync_air?select=id:payload->>id,qid:payload->>importedFromQueueId,mq:payload->mergedQueueIds,nr:payload->noReply,ds:payload->defects,ret:payload->returnReq&payload->>ship=eq.${encodeURIComponent(code)}&payload->>importedFromQueueId=not.is.null&limit=500`)||[];}catch(e){return;}
+  let rp=null;try{rp={};const ci=rows.map(x=>x.id).filter(Boolean);if(ci.length)(await api(`air_reply_drafts?air_record_id=in.(${ci.map(encodeURIComponent).join(",")})&select=air_record_id,defect_idx,stage,confirmed_at&limit=5000`)||[]).forEach(x=>{(rp[x.air_record_id]=rp[x.air_record_id]||{})[x.defect_idx]=x;});}catch(e){rp=null;}
+  const xl={};if(rp)rows.forEach(x=>{const s=airXlCalc(x,rp[x.id]||{});[x.qid,...(x.mq||[])].forEach(q=>{if(q!=null)xl[String(q)]=s;});});
+  imp.forEach(r=>{let q=r,k=0,s=null;while(rp&&q&&k++<6&&!s){s=xl[String(q.id)];if(!s)q=q.revOf?(D.air||[]).find(x=>String(x.id)===String(q.revOf)):null;}if(rp)r.xl=s||{k:"norec"};});
   const by={},cob={};rows.forEach(x=>{if(x&&x.qid!=null&&Array.isArray(x.ds)){const vis=x.ds.filter(d=>d&&d.mergedInto==null);by[String(x.qid)]=vis.length;
     /* 2026-12-03 公司退回／請重填：ret＝整份退回；redo＝請重填的條數 */
     cob[String(x.qid)]={ret:x.ret||null,redo:vis.filter(d=>d.redo).length};}});
@@ -1117,7 +1128,7 @@ function renderInsp(){
   const ext=rows.filter(r=>!isInt(r.itype)).length;
   $("#iSum").innerHTML=`<span class="chip">共 <b>${rows.length}</b> 次</span><span class="chip"><span class="io e">外</span>外部 <b>${ext}</b></span><span class="chip"><span class="io i">內</span>內部 <b>${rows.length-ext}</b></span><span class="chip">缺失合計 <b>${rows.reduce((s,r)=>s+(+r.ndef||0),0)}</b></span>`;
   $("#iTb").innerHTML=`<thead><tr><th>檢查日期</th><th>檢查來源</th><th>地點</th><th>檢查員</th><th>檢查單位／油公司</th><th>缺失數</th><th>正面評價</th></tr></thead><tbody>`+
-    (rows.map(r=>`<tr><td class="d">${dateRange(r)}</td><td>${ioTag(r.itype)}${esc(r.itype)}${/flag/i.test(r.itype||"")?flagTags(r.flagType):""}${r.remote&&/^onboard\s*visit$/i.test(String(r.itype||"").trim())?`<span style="display:inline-block;margin-left:6px;font-size:11px;font-weight:700;color:#1a4c75;background:#e6f0f8;border:1px solid #b9d0e3;border-radius:10px;padding:0 7px;white-space:nowrap">🖥 遠端訪船</span>`:""}</td><td>${esc(r.loc)}</td><td>${esc(r.inspector)}</td><td>${esc(r.unit)}</td><td class="n" style="${(+r.ndef||0)>=4?"color:var(--bad);font-weight:700":""}">${esc(r.ndef||0)}</td><td class="n">${+r.npos?esc(r.npos):"—"}</td></tr>`).join("")||`<tr><td colspan="7" class="empty">沒有符合條件的檢查紀錄</td></tr>`)+`</tbody>`;
+    (rows.map(r=>`<tr${window.inspCur?inspCur(r):""}><td class="d">${dateRange(r)}</td><td>${ioTag(r.itype)}${esc(r.itype)}${/flag/i.test(r.itype||"")?flagTags(r.flagType):""}${r.remote&&/^onboard\s*visit$/i.test(String(r.itype||"").trim())?`<span style="display:inline-block;margin-left:6px;font-size:11px;font-weight:700;color:#1a4c75;background:#e6f0f8;border:1px solid #b9d0e3;border-radius:10px;padding:0 7px;white-space:nowrap">🖥 遠端訪船</span>`:""}</td><td>${esc(r.loc)}</td><td>${esc(r.inspector)}</td><td>${esc(r.unit)}</td><td class="n" style="${(+r.ndef||0)>=4?"color:var(--bad);font-weight:700":""}">${window.inspN?inspN(r):esc(r.ndef||0)}</td><td class="n">${window.inspP?inspP(r):+r.npos?esc(r.npos):"—"}</td></tr>`).join("")||`<tr><td colspan="7" class="empty">沒有符合條件的檢查紀錄</td></tr>`)+`</tbody>`;
 }
 
 /* ════════ 正面評價 ════════ */
@@ -1822,7 +1833,7 @@ header h1 .ic{width:22px;height:22px;margin-right:6px;vertical-align:-.2em}
     const ext=list.filter(([k])=>!isInt(k)),int=list.filter(([k])=>isInt(k));
     el.className="";
     el.innerHTML=(PICK.insp?`<button type="button" class="st2-all" onclick="pickSrc('insp',${js(PICK.insp)})">✕ 取消只看「${esc(PICK.insp)}」</button>`:"")+
-      `<div class="st2">${tbl("e","外部",ext)}${tbl("i","內部",int)}</div><div class="st2-hint">點表格裡的檢查來源（或數字）＝只看那種檢查，再點一次取消。統計會跟著上面的年份、外部／內部、搜尋變動。</div>`;
+      `<div class="st2">${tbl("e","外部",ext)}${tbl("i","內部",int)}</div><div class="st2-hint">點表格裡的檢查來源（或數字）＝只看那種檢查，再點一次取消。統計會跟著上面的年份、外部／內部、搜尋變動。<br><b>點下面清單的缺失數、正面評價數</b>，可看那次檢查的內容。</div>`;
     const h=el.previousElementSibling;if(h&&/點下方卡片/.test(h.textContent))h.style.display="none";
   };
   try{if(document.getElementById("iCards")&&typeof renderInsp==="function"&&window.D&&D.insp)renderInsp();}catch(e){}
@@ -2446,4 +2457,5 @@ nav{border-bottom:2px solid var(--line)!important}
     const tools=[...tabs.children].filter(e=>t.includes(e));if(tools.length)tools[0].before(g());}
   let last="";setInterval(()=>{const k=[...tabs.children].filter(e=>!e.classList.contains("tn-gap")).map(e=>(e.dataset.p||"")+(vis(e)?1:0)).join();if(k!==last){last=k;gaps();}},800);gaps();})();
 </script>
-<script src="air-review-xlsx.js?v=20261228b"></script>
+<script src="air-review-xlsx.js?v=20261228c"></script>
+<script src="insp-defects.js?v=20261228b"></script>
