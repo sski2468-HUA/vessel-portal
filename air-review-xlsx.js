@@ -132,6 +132,7 @@ async function load(id){
   const r=((await api(`air_submissions?id=eq.${q(id)}&submitted_ship=eq.${q(ship)}&select=id,status,payload`))||[])[0];
   if(!r)throw new Error("找不到這份填單");
   const p=r.payload||{};let b=Object.assign({},p.basic||{}),defects=p.defects||[],pos=p.posComments||[],nRep=0;
+  if(p.revBase==="company"&&Array.isArray(p.revView))defects=p.revView.map(i=>defects[i]).filter(Boolean).concat(defects.slice((p.baseDefects||[]).length));
   if(r.status==="imported"){
     let co=null,qid=id,n=0;
     while(!co&&qid&&n++<6){

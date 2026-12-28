@@ -1777,19 +1777,21 @@ const AFCO={on:false,co:null,base:null,formPayload:null,mode:"",sig:"",
   },
   vis(co){const ds=co.defects||[],n=ds.length,o=[];(Array.isArray(co.viewOrder)?co.viewOrder:[]).map(Number).forEach(i=>{if(i>=0&&i<n&&!o.includes(i))o.push(i);});for(let i=0;i<n;i++)if(!o.includes(i))o.push(i);return o.filter(i=>ds[i]&&ds[i].mergedInto==null);},
   strip(d){const x=JSON.parse(JSON.stringify(d||{}));delete x.redo;return x;},
-  apply(r,co){
-    this.on=true;this.co=co;const ds=co.defects||[];const V=this.vis(co);
+  /* pend：上一份修訂還在審核中又要再改 → 內容用那份修訂的，比對基準沿用它當時的公司版本 */
+  apply(r,co,pend){
+    this.on=true;this.co=co;const ds=co.defects||[];const V=pend?pend.revView.filter(i=>pend.defects[i]):this.vis(co);
     const b=Object.assign({},(r.payload||{}).basic||{});
     ["vtype","itype","date","place","oilco","inspector","flagType"].forEach(k=>{if(co[k]!=null&&co[k]!=="")b[k]=co[k];});
     this.base={basic:b,defects:ds.map(d=>this.strip(d))};
     this.redoIdx=V.filter(i=>ds[i].redo);
     this.mode=co.returnReq?"whole":(this.redoIdx.length?"single":"view");
-    this.formPayload={basic:Object.assign({},b,{ndef:V.length,npos:(co.posComments||[]).length}),defects:V.map(i=>this.strip(ds[i])),posComments:co.posComments||((r.payload||{}).posComments)||[]};
-    this.sig=JSON.stringify([co.updatedAt||co._editedAt||"",co.viewOrder||[],ds.map(d=>[d.mergedInto==null?"":d.mergedInto,d.redo?d.redo.at:""]),co.returnReq?co.returnReq.at:""]);
+    if(pend)this.base={basic:pend.baseBasic||b,defects:pend.baseDefects};this.V=V;
+    this.formPayload=pend?{basic:Object.assign({},pend.basic),defects:V.map(i=>this.strip(pend.defects[i])).concat(pend.defects.slice(pend.baseDefects.length)),posComments:pend.posComments||[]}:{basic:Object.assign({},b,{ndef:V.length,npos:(co.posComments||[]).length}),defects:V.map(i=>this.strip(ds[i])),posComments:co.posComments||((r.payload||{}).posComments)||[]};
+    this.sig=(pend?"p"+r.id+"|":"")+JSON.stringify([co.updatedAt||co._editedAt||"",co.viewOrder||[],ds.map(d=>[d.mergedInto==null?"":d.mergedInto,d.redo?d.redo.at:""]),co.returnReq?co.returnReq.at:""]);
     let meta=null;try{meta=JSON.parse(localStorage.getItem(LS_KEY+"_co")||"null");}catch(e){}
     const keep=REV_HAD_DRAFT&&meta&&meta.sig===this.sig&&Array.isArray(meta.cis)&&meta.cis.length===document.querySelectorAll(".defbox").length;
     if(keep){[...document.querySelectorAll(".defbox")].forEach((bx,k)=>{bx.dataset.ci=meta.cis[k]==null?"":meta.cis[k];});}
-    else{applyPayloadToForm(JSON.parse(JSON.stringify(this.formPayload)),{reset:true});[...document.querySelectorAll(".defbox")].forEach((bx,k)=>{bx.dataset.ci=V[k];});try{saveDraft();}catch(e){}}
+    else{applyPayloadToForm(JSON.parse(JSON.stringify(this.formPayload)),{reset:true});[...document.querySelectorAll(".defbox")].forEach((bx,k)=>{bx.dataset.ci=V[k]==null?"":V[k];});try{saveDraft();}catch(e){}}
     this.decorate();this.watch();
   },
   barHtml(){
@@ -1843,7 +1845,7 @@ const AFCO={on:false,co:null,base:null,formPayload:null,mode:"",sig:"",
     const cis=[...document.querySelectorAll(".defbox")].map(b=>b.dataset.ci);
     const full=this.base.defects.map(d=>JSON.parse(JSON.stringify(d)));
     (p.defects||[]).forEach((d,k)=>{const ci=cis[k];if(ci!==""&&ci!=null&&full[+ci])full[+ci]=Object.assign({},full[+ci],d);else full.push(d);});
-    return Object.assign({},p,{defects:full,revBase:"company",revMode:this.mode,baseDefects:this.base.defects,baseBasic:this.base.basic,
+    return Object.assign({},p,{defects:full,revBase:"company",revView:this.V,revMode:this.mode,baseDefects:this.base.defects,baseBasic:this.base.basic,
       basic:Object.assign({},p.basic,{ndef:full.filter(x=>x&&x.mergedInto==null).length})});
   }
 };
@@ -1864,7 +1866,9 @@ const AFCO={on:false,co:null,base:null,formPayload:null,mode:"",sig:"",
     if(SHIP_PARAM&&r.submitted_ship&&r.submitted_ship!==SHIP_PARAM){lock("⚠ 這份送出不是本船的，無法修改。");return;}
     if(r.status==="rejected"||r.status==="superseded"){lock("⚠ 這份送出"+(r.status==="rejected"?"未被採用":"已被較新的修訂版取代")+"，無法再修改。");return;}
     /* 2026-12-03 海技已收錄的：改用公司整理後的版本（條數、順序、合併、公司修改）；公司退回／請重填時不受 30 天限制 */
-    let CO=null;if(r.status==="imported"){try{CO=await AFCO.load(r);}catch(e){CO=null;}}
+    let CO=null;const PEND=r.status==="pending"&&(r.payload||{}).revBase==="company"&&Array.isArray(r.payload.revView)&&Array.isArray(r.payload.baseDefects)?r.payload:null;
+    if(r.status==="imported"||PEND){try{CO=await AFCO.load(r);}catch(e){CO=null;}
+      if(PEND&&!CO)throw new Error("讀不到公司版本");}
     const coRet=!!(CO&&(CO.returnReq||(CO.defects||[]).some(x=>x&&x.redo&&x.mergedInto==null)));
     if(r.status==="imported"&&r.imported_at&&!coRet){
       // 30 天從「第一次收錄」算起：這份若本身是修訂版，往回找最早那一份的收錄日
@@ -1877,7 +1881,7 @@ const AFCO={on:false,co:null,base:null,formPayload:null,mode:"",sig:"",
       if(days>REV_DAYS){lock(`⚠ 這份已由海技收錄超過 ${REV_DAYS} 天（收錄於 ${new Date(at).toLocaleDateString("zh-TW")}），不能再線上修改；如需更正請通知海技組。`);return;}
     }
     REV_ORIG=r;
-    if(CO){AFCO.apply(r,CO);}
+    if(CO){AFCO.apply(r,CO,PEND);}
     else if(!REV_HAD_DRAFT){applyPayloadToForm(JSON.parse(JSON.stringify(r.payload||{})),{reset:true});saveDraft();}
     // 檢查來源／油公司下拉清單若已先從雲端載入完，要再套一次，否則會顯示「請選擇」、值跑到自訂框
     const _bsrc=CO?AFCO.formPayload:((REV_HAD_DRAFT?loadDraft():r.payload)||{});
@@ -1992,7 +1996,7 @@ document.getElementById("btnSubmit").addEventListener("click", async ()=>{
         "apikey": CLOUD.key, "Authorization": "Bearer "+CLOUD.key,
         "Content-Type": "application/json", "Prefer": "return=minimal"
       },
-      body: JSON.stringify([{ payload:(REV_ID&&window.AFCO&&AFCO.on)?AFCO.mapPayload(payload):payload, submitted_ship: payload.basic.ship, status: "pending" }])
+      body: JSON.stringify([{ payload:(REV_ID&&AFCO.on)?AFCO.mapPayload(payload):payload, submitted_ship: payload.basic.ship, status: "pending" }])
     });
     if(!res.ok){ const t = await res.text().catch(()=>""); throw new Error(t.slice(0,200)); }
     try{ localStorage.removeItem(LS_KEY); localStorage.removeItem(LS_KEY+"_co"); }catch(e){}

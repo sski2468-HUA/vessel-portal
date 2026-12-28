@@ -1036,7 +1036,9 @@ async function airView(id){
   try{
     const r=(await api(`air_submissions?id=eq.${id}&submitted_ship=eq.${encodeURIComponent(D.ship)}&select=id,status,created_at,imported_at,payload`))[0];
     if(!r)throw new Error("找不到這份送出");
-    let p=r.payload||{},b=p.basic||{},co=null;const nl=s=>esc(s||"").replace(/\n/g,"<br>");
+    let p=r.payload||{},b=p.basic||{},co=null;
+    if(p.revBase==="company"&&Array.isArray(p.revView))p=Object.assign({},p,{defects:p.revView.map(i=>p.defects[i]).filter(Boolean).concat(p.defects.slice((p.baseDefects||[]).length))}); /* 2026-12-28 照公司版本修改的修訂：照船上看到的順序，不列已合併的 */
+    const nl=s=>esc(s||"").replace(/\n/g,"<br>");
     /* 2026-12-02 海技已收錄的：改顯示公司整理後的最新內容（海技有修改、合併缺失、調整順序都同步），只讀本船自己的那一筆 */
     if(r.status==="imported"){try{
       let qid=id,seen=0;
@@ -2444,4 +2446,4 @@ nav{border-bottom:2px solid var(--line)!important}
     const tools=[...tabs.children].filter(e=>t.includes(e));if(tools.length)tools[0].before(g());}
   let last="";setInterval(()=>{const k=[...tabs.children].filter(e=>!e.classList.contains("tn-gap")).map(e=>(e.dataset.p||"")+(vis(e)?1:0)).join();if(k!==last){last=k;gaps();}},800);gaps();})();
 </script>
-<script src="air-review-xlsx.js?v=20261228"></script>
+<script src="air-review-xlsx.js?v=20261228b"></script>
