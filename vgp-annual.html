@@ -950,6 +950,8 @@ function daysLeft(){const d=new Date(YEAR+1,1,28,23,59);return Math.ceil((d-new 
 function renderList(){paintTop();$("tShip").textContent="公司：US VGP年報";
   const cur=curYear(),ys=[...new Set([cur,...((CFG&&CFG.uploads)||[]).map(u=>+u.year)])].sort((a,b)=>b-a);
   const up=upOf(YEAR),cnt={};LIST.forEach(x=>{const s=stOf(x);cnt[s]=(cnt[s]||0)+1;});const left=daysLeft();
+  /* 2026-12-30 回報主系統「海技審核」紅字，按確認、退回後馬上變 */
+  if(OFFICE&&+YEAR===+cur)try{const w=window.parent;if(w&&w!==window&&w.RvTodo)w.RvTodo.setVgp({sub:cnt.sub,chk:cnt.chk});}catch(e){}
   const notSent=(cnt.none||0)+(cnt.draft||0)+(cnt.ret||0);
   const tabs=[["prog","① 填報進度"],["exp","② 匯出上傳 EPA"],["set","③ 填報船舶設定"],["hist","④ 歷年紀錄"]];
   let h=`<div class="lay" style="display:block"><div class="card"><div class="act" style="justify-content:space-between;margin:0 0 6px"><h2 style="margin:0">🧾 US VGP年報（EPA Annual Report）</h2>
@@ -959,7 +961,7 @@ function renderList(){paintTop();$("tShip").textContent="公司：US VGP年報";
     ${up?`<div class="ban i">✅ ${YEAR} 年度已在 ${E(up.date||fmtT(up.at))} 上傳 EPA（${up.n} 艘，${E(up.by||"")} 標記）。這年度已鎖定，只能查看。</div>`
       :`<div class="ban ${left<=30?"w":"i"}">⏰ 距離 EPA 期限還有 <b>${Math.max(0,left)} 天</b>：名單內 ${LIST.length} 艘，已確認 ${cnt.ok||0} 艘、待確認 <b>${(cnt.sub||0)+(cnt.chk||0)}</b> 艘、還沒送出 ${notSent} 艘。</div>`}
     ${!CFG&&OTAB!=="set"?`<div class="ban w">還沒有設定填報船舶名單，目前先用「上次紀錄」的 ${cfgShips().length} 艘。請到「③ 填報船舶設定」確認後儲存。</div>`:""}
-    <div class="otabs">${tabs.map(([k,t])=>`<button data-ot="${k}" class="${OTAB===k?"on":""}">${t}${k==="prog"&&cnt.sub?` <span class="pill p-sub" title="已送出還沒開始確認">${cnt.sub}</span>`:""}</button>`).join("")}</div>`;
+    <div class="otabs">${tabs.map(([k,t])=>`<button data-ot="${k}" class="${OTAB===k?"on":""}">${t}${k==="prog"&&(cnt.sub||cnt.chk)?` <span class="pill p-sub" title="已送出，等公司確認 ${cnt.sub||0}、公司確認中 ${cnt.chk||0}">${(cnt.sub||0)+(cnt.chk||0)}</span>`:""}</button>`).join("")}</div>`;
   h+=OTAB==="exp"?tabExp(up):OTAB==="set"?tabSet():OTAB==="hist"?tabHist():tabProg(cnt);
   $("app").innerHTML=h+`</div></div>`;labelOl();}
 /* 手機版清單表格變成卡片時，每格前面顯示欄位名稱 */
