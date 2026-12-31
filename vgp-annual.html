@@ -778,6 +778,9 @@ function render(){if(VIEW==="list")return renderList();if(!M){$("app").innerHTML
   const i=secs.findIndex(s=>s.id===CUR),prev=secs[i-1],next=secs[i+1];
   const bans=[];
   if(RO&&!OFFICE){const s=DOC&&DOC.st;bans.push(`<div class="ban ${s==="ok"||s==="up"?"g":"i"}">${s==="up"?`✅ ${YEAR} 年度公司已上傳 EPA，只能查看。`:locked(YEAR)?`${YEAR} 年度已結束收件，只能查看。`:s==="ok"?"✔ 公司已確認本年度年報，等公司上傳 EPA。如需修改請聯絡公司。":s==="chk"?"🔎 公司確認中，請稍候；如需修改請聯絡公司。":"📤 已送出給公司，等公司確認。公司開始確認前，可以按「✅ 檢查與送出」裡的「撤回修改」。"}</div>`);}
+  if(!RO&&!OFFICE&&CUR!=="arch"){const du=dueOf(YEAR);
+    if(du)bans.push(`<div class="ban ${dayTo(du)<0?"e":"w"}">⏰ ${YEAR} 年度請在 <b>${dSl(du)}</b> 前送出給公司（${dueTxt(du)}）。</div>`);
+    else if(new Date()<new Date(YEAR+1,0,1))bans.push(`<div class="ban i">📅 現在是 ${YEAR} 年度。請等 ${YEAR} 年結束、全年資料齊全後再送出；公司會再通知回傳期限。</div>`);}
   if(!OFFICE&&CUR!=="arch"&&needYears().length)bans.push(`<div class="ban g">📁 公司請本輪下載 <b>${needYears().map(u=>u.year).join("、")} 年度</b> 上傳 EPA 的存檔檔案。<button class="btn sm" data-go="arch" style="margin-left:6px">📁 前往下載</button></div>`);
   if(BASE&&CUR!=="review"&&CUR!=="arch"&&!RO)bans.push(`<div class="ban i">已帶入 <b>${E(BIDX&&BIDX.year||"上次")} 年度 EPA 收件版</b>的資料；欄位下方「<span style="color:#8a6d2b">去年：</span>」是和上次不一樣的地方。請逐項確認改成今年（${YEAR}）的情況，每段最後勾「本段已確認」。</div>`);
   if(!BASE&&!OFFICE&&CUR==="vessel")bans.push(`<div class="ban w">找不到本船上次的 EPA 年報紀錄，請從頭填寫（有問題請聯絡公司）。</div>`);
@@ -868,6 +871,8 @@ async function act(a,b){const arr=b.dataset.arr,i=+b.dataset.i,p2=b.dataset.p2;i
     case "bak":backupAll();break;
     case "cfgSave":await saveCfgTable();break;
     case "certSave":await saveCert();break;
+    case "dueSave":await saveDue();break;
+    case "dueClear":await saveDue(true);break;
     case "markUp":await markUploaded();break;
     case "expXls":await exportSelXls();break;
     case "reDl":await reDownload(+b.dataset.y);break;
@@ -929,6 +934,12 @@ async function loadCfg(){try{CFG=await getKeyP("vgp_cfg");}catch(e){CFG=null;}re
 function curYear(){return (CFG&&CFG.cur)||(BIDX&&BIDX.year?(+BIDX.year)+1:defYear());}
 function upOf(y){return ((CFG&&CFG.uploads)||[]).find(u=>+u.year===+y)||null;}
 const locked=y=>!!upOf(y);
+/* 2026-12-31 船上回傳期限：vgp_cfg.due = {年度:{d:"YYYY-MM-DD",at,by}}，③ 填報船舶設定 上方由海技組設定；船舶平台首頁、本頁船上畫面、① 填報進度都看這個 */
+const dueOf=y=>{const d=CFG&&CFG.due&&CFG.due[y];return (d&&d.d)||"";};
+const dSl=s=>String(s||"").replace(/-/g,"/");
+const dayTo=s=>{const p=String(s).split("-").map(Number),t=new Date();return Math.round((new Date(p[0],p[1]-1,p[2])-new Date(t.getFullYear(),t.getMonth(),t.getDate()))/864e5);};
+const dueTxt=s=>{const n=dayTo(s);return n>0?`還有 ${n} 天`:n===0?"就是今天":`已超過 ${-n} 天`;};
+const isLate=(st,y)=>/^(none|draft|ret)$/.test(st)&&!!dueOf(y)&&!locked(y)&&dayTo(dueOf(y))<0;
 /* 讀最新 → 只改要改的 → 寫回（避免兩個人同時改蓋掉對方） */
 async function mutateCfg(fn,by,what){let c=null;try{c=await getKeyP("vgp_cfg");}catch(e){throw new Error("連不上系統（請確認網路）："+e.message);}
   c=c||defaultCfg();fn(c);c.at=Date.now();c.by=by;c.log=(c.log||[]).slice(-300);if(what)c.log.push({at:c.at,by,what});await setKey("vgp_cfg",c,by);CFG=c;return c;}
@@ -959,7 +970,7 @@ function renderList(){paintTop();$("tShip").textContent="公司：US VGP年報";
     <p class="lead">船上在船舶平台填寫，海技組在這裡確認、匯出 XML 上傳 EPA eNOI（${YEAR} 年度要在 <b>${YEAR+1}/02/28</b> 前上傳）。</p>
     ${!CAN()?`<div class="ban i">只有海技組（Owner／管理員）可以修改；目前是唯讀。</div>`:""}
     ${up?`<div class="ban i">✅ ${YEAR} 年度已在 ${E(up.date||fmtT(up.at))} 上傳 EPA（${up.n} 艘，${E(up.by||"")} 標記）。這年度已鎖定，只能查看。</div>`
-      :`<div class="ban ${left<=30?"w":"i"}">⏰ 距離 EPA 期限還有 <b>${Math.max(0,left)} 天</b>：名單內 ${LIST.length} 艘，已確認 ${cnt.ok||0} 艘、待確認 <b>${(cnt.sub||0)+(cnt.chk||0)}</b> 艘、還沒送出 ${notSent} 艘。</div>`}
+      :`<div class="ban ${left<=30?"w":"i"}">⏰ 距離 EPA 期限還有 <b>${Math.max(0,left)} 天</b>：名單內 ${LIST.length} 艘，已確認 ${cnt.ok||0} 艘、待確認 <b>${(cnt.sub||0)+(cnt.chk||0)}</b> 艘、還沒送出 ${notSent} 艘。<br>📅 船上回傳期限：${dueOf(YEAR)?`<b>${dSl(dueOf(YEAR))}</b>（${dueTxt(dueOf(YEAR))}）${notSent&&dayTo(dueOf(YEAR))<0?`，<b style="color:var(--red)">${notSent} 艘逾期還沒送出</b>`:""}`:`還沒設定${CAN()&&YEAR===cur&&OTAB!=="set"?` <button class="btn sm" data-ot="set" style="margin-left:4px">到 ③ 設定</button>`:""}`}</div>`}
     ${!CFG&&OTAB!=="set"?`<div class="ban w">還沒有設定填報船舶名單，目前先用「上次紀錄」的 ${cfgShips().length} 艘。請到「③ 填報船舶設定」確認後儲存。</div>`:""}
     <div class="otabs">${tabs.map(([k,t])=>`<button data-ot="${k}" class="${OTAB===k?"on":""}">${t}${k==="prog"&&(cnt.sub||cnt.chk)?` <span class="pill p-sub" title="已送出，等公司確認 ${cnt.sub||0}、公司確認中 ${cnt.chk||0}">${(cnt.sub||0)+(cnt.chk||0)}</span>`:""}</button>`).join("")}</div>`;
   h+=OTAB==="exp"?tabExp(up):OTAB==="set"?tabSet():OTAB==="hist"?tabHist():tabProg(cnt);
@@ -977,7 +988,7 @@ function tabProg(cnt){const ks=["none","draft","sub","chk","ret","ok"].concat(cn
   ${ufb}<p class="mut" style="margin:0 0 6px">點上面的方塊可以篩選${FILT?`（目前：${ST[FILT][0]}，<a href="#" data-filt="">看全部</a>）`:""}</p>
   <div class="tw"><table class="ol"><thead><tr><th>船名</th><th>今年美國水域</th><th title="上次上傳 EPA 的年報">上次 EPA</th><th>狀態</th><th>錯誤</th><th>最後更新</th><th></th></tr></thead><tbody>
   ${rows.map(x=>{const d=x.doc,st=stOf(x),m=d&&d.M;
-    return `<tr><td><b>${E(x.name)}</b>${x.code?` <span class="mut">${E(x.code)}</span>`:""}${!x.on&&!locked(YEAR)?' <span class="pill p-none">已移出名單</span>':""}</td><td>${uswTag(uswOf(x))}</td><td>${uswTag(lastUsw(x),1)}</td><td>${stPill(st)}</td>
+    return `<tr><td><b>${E(x.name)}</b>${x.code?` <span class="mut">${E(x.code)}</span>`:""}${!x.on&&!locked(YEAR)?' <span class="pill p-none">已移出名單</span>':""}</td><td>${uswTag(uswOf(x))}</td><td>${uswTag(lastUsw(x),1)}</td><td>${stPill(st)}${isLate(st,YEAR)?' <span class="pill p-ret">逾期</span>':""}</td>
     <td>${d?(d.nerr?`<span class="pill p-ret">${d.nerr}</span>`:`<span class="pill p-ok">0</span>`):""}</td><td class="mut">${d?E(d.by||"")+" "+fmtT(d.at):""}</td>
     <td><button class="btn sm${st==="sub"||st==="chk"?" org":""}" data-open="${E(x.norm)}">${(st==="sub"||st==="chk")&&CAN()?"審核":"開啟"}</button></td></tr>`;}).join("")||`<tr><td colspan="7" class="mut">沒有船舶</td></tr>`}
   </tbody></table></div>`;}
@@ -1096,7 +1107,12 @@ function tabSet(){const dis=CAN()?"":" disabled";const sh=cfgShips();
   sh.filter(s=>!used.has(s)).forEach(s=>rows.push({f:null,s}));
   const yrsOf=n=>{const a=((CFG&&CFG.uploads)||[]).filter(u=>(u.ships||[]).includes(n)).map(u=>u.year);if(BIDX&&(BIDX.ships||[]).some(x=>x.norm===n)&&!a.includes(+BIDX.year))a.push(+BIDX.year);return a.sort().join("、");};
   const cc=coCert()||{};
-  return `<div class="certbox"><div class="act" style="justify-content:space-between;margin:0 0 8px"><b>✍ 認證人（全船隊共用，船上只能看）</b><span class="mut">${CFG&&CFG.certAt?`上次修改：${E(CFG.certBy||"")} ${fmtT(CFG.certAt)}`:CFG&&CFG.cert?"":"目前用上次 EPA 紀錄的認證人"}</span></div>
+  const cy=curYear(),du=dueOf(cy),dm=(CFG&&CFG.due&&CFG.due[cy])||{};
+  return `<div class="certbox"><div class="act" style="justify-content:space-between;margin:0 0 8px"><b>📅 船上回傳期限（${cy} 年度）</b><span class="mut">${du?`${dueTxt(du)}・${E(dm.by||"")} ${fmtT(dm.at)} 設定`:"還沒設定"}</span></div>
+   <div class="act" style="justify-content:flex-start;margin:0;flex-wrap:wrap"><span>請船上在</span><input type="date" id="dueD" value="${E(du)}" max="${cy+1}-02-28" style="width:170px"${dis}><span>前送出給公司</span><button class="btn navy sm" data-act="dueSave"${dis}>💾 儲存期限</button>${du?`<button class="btn sm" data-act="dueClear"${dis}>清除</button>`:""}</div>
+   <p class="mut" style="margin:8px 0 0">存好後，名單內還沒送出的船，在船舶平台首頁和 US VGP年報 都會看到期限和剩餘天數。要延期，改日期再存一次就好。期限過了船上還是可以送出，清單會標「逾期」。</p>
+   <p class="mut" style="margin:4px 0 0">🔄 <b>換到 ${cy+1} 年度：</b>${cy} 年度上傳 EPA 後，到「② 匯出上傳 EPA」按「✅ 標記已上傳 EPA」，船上就會自動換成 ${cy+1} 年度，再回到這裡設定新的期限。</p></div>
+  <div class="certbox"><div class="act" style="justify-content:space-between;margin:0 0 8px"><b>✍ 認證人（全船隊共用，船上只能看）</b><span class="mut">${CFG&&CFG.certAt?`上次修改：${E(CFG.certBy||"")} ${fmtT(CFG.certAt)}`:CFG&&CFG.cert?"":"目前用上次 EPA 紀錄的認證人"}</span></div>
    <div class="cg"><label>名 First Name<input id="crF" value="${E(cc.first||"")}"${dis}></label><label>姓 Last Name<input id="crL" value="${E(cc.last||"")}"${dis}></label><label>職稱 Title<input id="crT" value="${E(cc.title||"")}"${dis}></label><label>Email<input id="crE" value="${E(cc.email||"")}"${dis}></label></div>
    <div class="act" style="justify-content:flex-start;margin-top:8px"><button class="btn navy sm" data-act="certSave"${dis}>💾 儲存認證人</button><span class="mut">儲存後，還沒上傳 EPA 的年報打開時都會換成這位認證人。</span></div></div>
   <div class="act" style="justify-content:space-between;margin:0 0 8px"><span>打開「要填報」的船，船舶平台<b>整年</b>都會顯示「🧾 US VGP年報」；關掉就隱藏，資料都保留。</span><span class="pill p-none">🔒 只有海技組能修改</span></div>
@@ -1113,6 +1129,10 @@ function tabSet(){const dis=CAN()?"":" disabled";const sh=cfgShips();
    <div class="act" style="justify-content:flex-start;margin-top:8px"><button class="btn" data-act="imp"${dis}>📥 匯入上次 XML</button><span class="mut">${BIDX?`目前的上次紀錄：${E(BIDX.year)} 年度（${E(BIDX.file||"")}）`:"還沒有上次紀錄"}</span></div></details>`;}
 function cfgFromTable(){const out=[];document.querySelectorAll("#setT tbody tr").forEach(tr=>{const on=tr.querySelector('[data-c="on"]').checked,name=tr.querySelector('[data-c="name"]').value.trim(),why=tr.querySelector('[data-c="why"]').value.trim(),code=tr.dataset.code;
   if(on||name||why)out.push({code,name,on,why});});return out;}
+async function saveDue(clear){if(!CAN())return toast("只有海技組可以修改",true);const y=curYear(),d=clear?"":(($("dueD")&&$("dueD").value)||"");
+  if(!clear){if(!/^\d{4}-\d{2}-\d{2}$/.test(d))return toast("請選日期",true);if(dayTo(d)<0)return toast("這個日期已經過了",true);if(d>`${y+1}-02-28`)return toast(`不能晚於 EPA 期限 ${y+1}/02/28`,true);}
+  byName(async w=>{try{await mutateCfg(x=>{if(!x.cur)x.cur=y;x.due=x.due||{};if(clear)delete x.due[y];else x.due[y]={d,at:Date.now(),by:w};},w,clear?`清除 ${y} 年度船上回傳期限`:`${y} 年度船上回傳期限：${dSl(d)}`);
+    toast(NOWRITE?"預覽模式：只存在這台電腦":clear?"期限已清除 ✔":`期限已儲存 ✔ 船上重新整理就會看到 ${dSl(d)}`);loadList();}catch(e){toast("儲存失敗："+e.message,true);}});}
 async function saveCert(){if(!CAN())return toast("只有海技組可以修改",true);
   const g=id=>($(id)&&$(id).value||"").trim(),c={first:g("crF"),last:g("crL"),title:g("crT"),email:g("crE")};
   if(!c.first||!c.last||!c.title||!c.email)return toast("認證人四個欄位都要填",true);
