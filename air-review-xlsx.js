@@ -1,5 +1,5 @@
 /* ════════ 2026-12-28 外部檢查線上填單紀錄：⬇ 下載 Excel（After Inspection Review）════════
-   船上反映填單時忘了下載存檔 → 清單每一列都能補下載。只讀取，不寫入任何資料。
+   船上反映填單時忘了下載存檔 → 清單每一列都能補下載。只讀取，不寫入任何資料。2026-12-31 Excel 加「照片證據」工作表，另可下載 CAR Word（含照片）。
    ・2026-12-28 使用者決定：要等公司對外回覆全部完成才開放下載，免得船上提早下載到自己填的版本；
      海技標記「不需對外回覆」或沒有缺失的不用等。按下去時會再向雲端確認一次（airXlCalc，規則在 index.html）
    ・內容＝公司整理後的最新內容（跟「查看」相同：合併、順序、修改都同步）
@@ -176,24 +176,37 @@ async function load(id){
   defects=defects.map(d=>{const x={};Object.keys(d).forEach(k=>x[k]=keep.includes(k)?d[k]:flat(d[k]));return x;});
   return {basic:b,defects,posComments:pos,nRep};
 }
-function tip(msg,bad){
+const enDate=s=>{const d=pd(s);return d&&d.y?`${d.d}-${["January","February","March","April","May","June","July","August","September","October","November","December"][d.m-1]}-${d.y}`:String(s||"");};
+function shipNm(c){let n="";try{const s=SHIPS.find(x=>x.code===c),z=s&&(s.en||s.label)||"";n=z.trim();}catch(e){}return n||c;}
+function tip(msg,bad,stay){
   let t=document.getElementById("axlTip");
   if(!t){t=document.createElement("div");t.id="axlTip";t.setAttribute("role","status");document.body.appendChild(t);}
-  t.textContent=msg;t.className=bad?"bad":"";t.style.display="block";clearTimeout(tip.t);tip.t=setTimeout(()=>t.style.display="none",bad?8000:4500);
+  t.textContent=msg;t.className=bad?"bad":"";t.style.display="block";clearTimeout(tip.t);if(!stay)tip.t=setTimeout(()=>t.style.display="none",bad?9000:5000);
 }
 const busy=new Set();
-window.airExcel=async function(id){
+/* 2026-12-31 使用者：Excel 要包含照片，也讓船上下載 CAR 的 Word → kind："xlsx"／"car"；照片和 Word 由 car-word.js 處理（主系統同一份） */
+function carItems(p){ // 有公司回覆的用公司版本（中、英分開）；不需公司回覆的用船上填寫的
+  return p.defects.map((d,i)=>({df:d._rep?Object.assign({},d,{rootCause:"",corrective:"",preventive:""}):d,i,no:i+1,rp:d._rep||{opCommentCn:d.opComment,immediateCauseCn:d.immediateCause}}));
+}
+function save(blob,f){const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=f;a.style.display="none";document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},8000);}
+window.airExcel=async function(id,kind){
+  const car=kind==="car";
   if(busy.has(id))return;busy.add(id);
   const mark=on=>document.querySelectorAll(`[data-axl="${id}"]`).forEach(e=>{e.disabled=on;e.classList.toggle("ing",on);});
   mark(true);
   try{
-    const [p]=await Promise.all([load(id),lib()]);
+    if(typeof CarWord==="undefined")throw new Error("下載元件沒有載入，請重新整理頁面");
+    const [p]=await Promise.all([load(id),car?null:lib()]);
+    if(car&&!p.defects.length){tip("這份沒有缺失，不用 CAR；需要存檔請下載 Excel");return;}
     const b=p.basic,safe=s=>String(s||"").trim().replace(/[\\\/:*?"<>|\s]+/g,"-");
     const iso=(pd(b.date)||{}).iso||safe(b.date);
-    const f=["AfterInspectionReview",safe(b.ship),iso,safe(b.itype),p.nRep?"公司回覆":""].filter(Boolean).join("_")+".xlsx";
-    XLSX.writeFile(airReviewBook(p),f);
-    tip("✓ 已下載 "+f+(p.nRep?`（${p.nRep}／${p.defects.length} 項缺失是公司回覆的版本）`:""));
-    try{trackAct("下載","外部檢查線上填單",`${D.ship} 下載 Excel：${iso} ${b.itype||""}`);}catch(e){}
+    const f=[car?"CAR":"AfterInspectionReview",safe(b.ship),iso,safe(b.itype),p.nRep?"公司回覆":""].filter(Boolean).join("_")+(car?".docx":".xlsx");
+    const nf=CarWord.count(p.defects);if(nf)tip(`照片讀取中…（共 ${nf} 個檔案，網路慢時請稍候）`,0,1);
+    const ev=await CarWord.evidence(p.defects,(i,m)=>tip(`照片讀取中…（${i}／${m}）`,0,1));if(nf)tip("檔案製作中…",0,1);
+    save(car?await CarWord.docx(CarWord.carBody(carItems(p),{vessel:shipNm(b.ship),itype:b.itype,place:b.place,date:enDate(b.date),bilingual:true},ev),{ev,lang:"bi"}):await CarWord.photoXlsx(airReviewBook(p),p.defects,ev),f);
+    if(ev.failN)tip(`⚠ 已下載，但有 ${ev.failN} 個照片／附件讀取失敗，沒有放進檔案（檔案裡有註明）。網路穩定時請再下載一次`,true);
+    else tip("✓ 已下載 "+f+(ev.total?`（含照片／附件 ${ev.total} 個${ev.cutN?`；${ev.cutN} 份 PDF 只放前 10 頁`:""}）`:"（這份沒有附照片）"));
+    try{trackAct("下載","外部檢查線上填單",`${D.ship} 下載 ${car?"CAR Word":"Excel"}：${iso} ${b.itype||""}`);}catch(e){}
     try{renderAir();}catch(e){}
   }catch(e){if(e&&e.lock){tip("🔒 還不能下載："+note(e.li||{status:e.lock==="pending"?"pending":"imported",xl:{k:e.lock}}).t+(["pending","none","part"].includes(e.lock)?"。公司完成對外回覆後就會開放":""));try{renderAir();}catch(x){}return;}
     const m=String(e&&e.message||"");tip("⚠ 下載失敗："+(!m||/fetch|network|load failed/i.test(m)?"網路連線不穩":m)+"，請再試一次",true);}
@@ -211,11 +224,13 @@ function note(r){
 window.airExcelBtn=(id,where)=>{
   const r=(D.air||[]).find(x=>String(x.id)===String(id))||{},n=note(r);if(n.off)return "";
   const ic=n.ok?"M12 4v11M7.5 11l4.5 4.5 4.5-4.5M5 20h14":"M6 11h12v9H6zM8.5 11V8a3.5 3.5 0 0 1 7 0v3";
-  return `<span class="axl-w axl-${where}"><button type="button" class="btn sm axl${n.ok?"":" lock"}" data-axl="${id}" onclick="airExcel(${id})" title="${n.ok?"下載 Excel（After Inspection Review）":n.t+"，還不能下載"}"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="${ic}"/></svg> Excel</button>${n.t?`<small class="${n.g?"g":n.ok?"":"w"}">${n.t}</small>`:""}</span>`;
+  const bt=(k,t,h)=>`<button type="button" class="btn sm axl${n.ok?"":" lock"}" data-axl="${id}" onclick="airExcel(${id},'${k}')" title="${n.ok?h:n.t+"，還不能下載"}"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="${ic}"/></svg> ${t}</button>`;
+  const zero=!!r.xl&&r.xl.k==="zero";
+  return `<span class="axl-w axl-${where}"><span class="axl-b">${bt("xlsx","Excel","下載 Excel（After Inspection Review，含照片）")}${zero?"":bt("car","CAR Word","下載 CAR Word 檔（中英文對照，含照片）")}</span>${n.t?`<small class="${n.g?"g":n.ok?"":"w"}">${n.t}</small>`:""}</span>`;
 };
 /* 電腦：最右邊獨立一欄；手機／平板直向或右邊開著查看視窗時：移到「查看」旁邊，不用左右滑 */
 const st=document.createElement("style");st.id="axl-css";st.textContent=`
-.axl{white-space:nowrap}.axl.lock,.axl.lock:hover{background:#eef1f4;color:#8794a0;border-color:#d5dce2}
+.axl{white-space:nowrap}.axl-b{display:inline-flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}.axl.lock,.axl.lock:hover{background:#eef1f4;color:#8794a0;border-color:#d5dce2}
 .axl-w{display:inline-block;text-align:center;vertical-align:top}.axl-w small{display:block;font-size:11.5px;line-height:1.4;color:#6b7c88;margin-top:2px;white-space:nowrap}.axl-w small.g{color:#1f6b3e;font-weight:700}.axl-w small.w{color:#9a5b00;font-weight:700}
 .axl.ing{opacity:.55;cursor:wait}
 #p-air .axl-m{display:none}#p-air .axl-td{text-align:right;white-space:nowrap}
